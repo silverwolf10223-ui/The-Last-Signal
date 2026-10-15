@@ -1,0 +1,221 @@
+
+name: The Last Signal - Automatic APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-apk-test
+    paths:
+      - 'The-Last-Signal-Android-v*.zip'
+      - '.github/workflows/build-last-signal-permanent.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: last-signal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Find and validate newest Android source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="$(find . -maxdepth 1 -type f -name 'The-Last-Signal-Android-v*.zip' -printf '%f\n' | sort -V | tail -n 1)"
+
+          if [[ -z "$ZIP" ]]; then
+            echo '::error::No Android source ZIP found.'
+            exit 1
+          fi
+
+          echo "Building source: $ZIP"
+
+          unzip -t "$ZIP" >/dev/null
+          mkdir -p unpacked
+          unzip -q "$ZIP" -d unpacked
+
+          PROJECT_FILE="$(find unpacked -type f -path '*/android/app/build.gradle' -print -quit)"
+
+          if [[ -z "$PROJECT_FILE" ]]; then
+            echo '::error::Android Gradle project not found.'
+            exit 1
+          fi
+
+          ANDROID_DIR="$(dirname "$(dirname "$PROJECT_FILE")")"
+
+          if [[ ! -f "$ANDROID_DIR/settings.gradle" && ! -f "$ANDROID_DIR/settings.gradle.kts" ]]; then
+            echo '::error::Android project is missing settings.gradle.'
+            exit 1
+          fi
+
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+          echo "SOURCE_ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sdkmanager \
+            'platforms;android-35' \
+            'build-tools;35.0.0' \
+            'ndk;27.2.12479018' \
+            'cmake;3.22.1'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Fetch offline AI engine source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ENGINE_DIR="$ANDROID_DIR/app/src/main/cpp/llama.cpp"
+
+          if [[ ! -f "$ENGINE_DIR/CMakeLists.txt" ]]; then
+            if [[ -e "$ENGINE_DIR" ]]; then
+              echo '::error::Incomplete AI engine directory.'
+              exit 1
+            fi
+
+            git clone --depth 1 \
+              https://github.com/ggml-org/llama.cpp.git \
+              "$ENGINE_DIR"
+          fi
+
+      - name: Configure permanent signing or testing build
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          supplied=0
+
+          for value in "$TLS_KEYSTORE_B64" "$TLS_RELEASE_STORE_PASSWORD" "$TLS_RELEASE_KEY_ALIAS" "$TLS_RELEASE_KEY_PASSWORD"; do
+            if [[ -n "$value" ]]; then
+              supplied=$((supplied+1))
+            fi
+          done
+
+          if [[ "$supplied" -eq 4 ]]; then
+
+            printf '%s' "$TLS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lastsignal-release.jks"
+
+            echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/lastsignal-release.jks" >> "$GITHUB_ENV"
+            echo 'APK_BUILD_TYPE=release' >> "$GITHUB_ENV"
+
+            echo 'Permanent release signing configured.'
+
+          elif [[ "$supplied" -eq 0 ]]; then
+
+            echo 'APK_BUILD_TYPE=debug' >> "$GITHUB_ENV"
+            echo '::warning::Debug APK selected. Permanent signing is not configured.'
+
+          else
+
+            echo '::error::Some release-signing secrets are missing.'
+            exit 1
+
+          fi
+
+      - name: Compile and package Android APK
+        shell: bash
+        env:
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          cd "$ANDROID_DIR"
+
+          if [[ "$APK_BUILD_TYPE" == 'release' ]]; then
+            TASK=assembleRelease
+          else
+            TASK=assembleDebug
+          fi
+
+          echo "Running $TASK..."
+
+          if ! gradle --no-daemon --console=plain "$TASK" > "$RUNNER_TEMP/gradle-output.txt" 2>&1; then
+
+            echo '::group::BUILD ERROR - KEY LINES'
+
+            grep -n -m 40 -E '(^| )error:|What went wrong|Execution failed|CMake Error|FAILED|cannot find symbol|Could not resolve' "$RUNNER_TEMP/gradle-output.txt" || true
+
+            echo '::endgroup::'
+
+            tail -n 100 "$RUNNER_TEMP/gradle-output.txt"
+
+            echo '::error::Android APK compilation failed. Review the saved build log.'
+            exit 1
+          fi
+
+          tail -n 35 "$RUNNER_TEMP/gradle-output.txt"
+
+      - name: Save diagnostic build log if compilation fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-build-error-log
+          path: ${{ runner.temp }}/gradle-output.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Prepare finished APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p final-apk
+
+          FILE="$ANDROID_DIR/app/build/outputs/apk/$APK_BUILD_TYPE/app-$APK_BUILD_TYPE.apk"
+
+          if [[ ! -f "$FILE" ]]; then
+            echo "::error::Expected Android APK not found: $FILE"
+            exit 1
+          fi
+
+          cp "$FILE" "final-apk/The-Last-Signal-$APK_BUILD_TYPE.apk"
+
+          (
+            cd final-apk
+            sha256sum "The-Last-Signal-$APK_BUILD_TYPE.apk" > SHA256SUMS.txt
+          )
+
+          echo "APK_TYPE=$APK_BUILD_TYPE" >> "$GITHUB_ENV"
+
+      - name: Upload downloadable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-${{ env.APK_TYPE }}-APK
+          path: final-apk/
+          if-no-files-found: error
+          retention-days: 30
