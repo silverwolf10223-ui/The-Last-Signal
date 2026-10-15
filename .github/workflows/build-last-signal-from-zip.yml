@@ -15,6 +15,7 @@ jobs:
   android-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -32,7 +33,9 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -41,13 +44,11 @@ jobs:
 
       - name: Install native Android build tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1' 'platforms;android-35'
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Download local AI engine source
         run: |
-          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git \
-            unpacked/The-Last-Signal-main/android/app/src/main/cpp/llama.cpp
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git             unpacked/The-Last-Signal-main/android/app/src/main/cpp/llama.cpp
 
       - name: Compile debug APK
         working-directory: unpacked/The-Last-Signal-main/android
@@ -59,4 +60,3 @@ jobs:
           name: The-Last-Signal-debug-APK
           path: unpacked/The-Last-Signal-main/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
