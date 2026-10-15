@@ -1,0 +1,129 @@
+
+name: Build Last Signal 2.5.1 APK - Update Center
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-apk-test]
+    paths:
+      - 'The-Last-Signal-Android-v2.5.1-Update-Center-source.zip'
+      - '.github/workflows/build-last-signal-update-center.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Extract app source from ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP='The-Last-Signal-Android-v2.5.1-Update-Center-source.zip'
+
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::Missing ZIP: $ZIP"
+            exit 1
+          fi
+
+          mkdir -p unpacked
+          unzip -t "$ZIP"
+          unzip -q "$ZIP" -d unpacked
+
+          test -f unpacked/The-Last-Signal-main/android/app/build.gradle
+          test -f unpacked/The-Last-Signal-main/android/app/src/main/java/com/lastsignal/story/UpdateBridge.java
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager \
+            'platforms;android-35' \
+            'build-tools;35.0.0' \
+            'ndk;27.2.12479018' \
+            'cmake;3.22.1'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Download AI engine source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 \
+            https://github.com/ggml-org/llama.cpp.git \
+            unpacked/The-Last-Signal-main/android/app/src/main/cpp/llama.cpp
+
+      - name: Configure release signing
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$TLS_KEYSTORE_B64" && -n "$TLS_RELEASE_STORE_PASSWORD" && -n "$TLS_RELEASE_KEY_ALIAS" && -n "$TLS_RELEASE_KEY_PASSWORD" ]]; then
+            printf '%s' "$TLS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lastsignal-release.jks"
+            echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/lastsignal-release.jks" >> "$GITHUB_ENV"
+            echo 'TLS_HAS_RELEASE_KEY=true' >> "$GITHUB_ENV"
+            echo "Release signing configured."
+          else
+            echo 'TLS_HAS_RELEASE_KEY=false' >> "$GITHUB_ENV"
+            echo "Debug APK build selected."
+          fi
+
+      - name: Build Android APK
+        working-directory: unpacked/The-Last-Signal-main/android
+        shell: bash
+        env:
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$TLS_HAS_RELEASE_KEY" == 'true' ]]; then
+            gradle --no-daemon --stacktrace assembleRelease
+          else
+            gradle --no-daemon --stacktrace assembleDebug
+          fi
+
+      - name: Upload signed release APK
+        if: success() && env.TLS_HAS_RELEASE_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-v2.5.1-signed-release
+          path: unpacked/The-Last-Signal-main/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload debug APK
+        if: success() && env.TLS_HAS_RELEASE_KEY != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-v2.5.1-debug-test-only
+          path: unpacked/The-Last-Signal-main/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+          
