@@ -1,0 +1,56 @@
+
+name: Install The Last Signal Render ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install-site:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Expand the site package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP='The-Last-Signal-Render-v2.6.1-Matching-App-site.zip'
+
+          if [[ ! -f "$ZIP" ]]; then
+            echo "::error::Upload $ZIP to the repository root first."
+            exit 1
+          fi
+
+          unzip -t "$ZIP" >/dev/null
+          unzip -o "$ZIP" -d .
+
+          test -f index.html
+          test -f server.mjs
+          test -f package.json
+
+          node --check server.mjs
+
+      - name: Commit updated game files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo 'No changes to deploy.'
+          else
+            git commit -m 'Deploy Last Signal v2.6.1 UI and API'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
