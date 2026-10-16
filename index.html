@@ -1080,7 +1080,20 @@ renderLibrary();
   if(typeof renderLibrary==='function'){libraryPage=0;renderLibrary();}
   if($('settingsAdultToggle'))$('settingsAdultToggle').checked=p.mature;
   if($('settingsNudityToggle')){$('settingsNudityToggle').disabled=!p.mature;$('settingsNudityToggle').checked=p.allowNudity;}
-  if(show){$('profileStatus').textContent='Preferences saved! You can change them later.';closeProfile();}
+  if(show){
+   $('profileStatus').textContent='Preferences saved! You can change them later.';
+   const firstEntry=setupFirstRun;
+   closeProfile();
+   // v3.4.1 FIX: age setup must enter home-screen mode after closing.
+   // Without this class, tls-v32.css hides the entire menu hero.
+   if(firstEntry && !document.body.classList.contains('playing')){
+    document.body.classList.add('tls-home-screen');
+    document.getElementById('entryOptions')?.classList.remove('hide');
+    document.getElementById('storySelection')?.classList.add('hide');
+    document.getElementById('customStoryPanel')?.classList.add('hide');
+    document.getElementById('myStoriesPanel')?.classList.add('hide');
+   }
+  }
   return true;
  }
  function loadProfile(){
@@ -1125,6 +1138,12 @@ renderLibrary();
  function wire(){
   loadProfile();
   if(getProfile().age===null)openProfile();
+  else if(!document.body.classList.contains('playing')){
+   // v3.4.1 FIX: returning users with saved profiles need a visible home menu.
+   const sections=['storySelection','customStoryPanel','myStoriesPanel'];
+   const onHome=sections.every(id=>document.getElementById(id)?.classList.contains('hide')!==false);
+   if(onHome){document.getElementById('entryOptions')?.classList.remove('hide');document.body.classList.add('tls-home-screen');}
+  }
   $('saveProfileBtn')?.addEventListener('click',()=>saveProfile(true));
   $('closeProfileBtn')?.addEventListener('click',closeProfile);
   $('playerAge')?.addEventListener('input',()=>{const age=validAge($('playerAge').value);applyMatureRules(age);if(age!==null&&!setupFirstRun)saveProfile(false);});

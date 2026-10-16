@@ -53,14 +53,22 @@ function installAIStatus(){const settings=document.querySelector('.tls-v28-model
  }
  refresh();const timer=setInterval(refresh,4000);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
 }
-function boot(){cleanHome();paintCards();paintScene();installAIStatus();
+function recoverHome(){
+ const b=document.body, profile=document.getElementById('playerProfile'), entry=document.getElementById('entryOptions');
+ if(!profile||!entry||b.classList.contains('playing')||b.classList.contains('tls-setup-open')||!profile.classList.contains('hide'))return;
+ const otherPanels=['storySelection','customStoryPanel','myStoriesPanel'];
+ if(otherPanels.some(id=>document.getElementById(id)&&!document.getElementById(id).classList.contains('hide')))return;
+ entry.classList.remove('hide');b.classList.add('tls-home-screen');
+}
+function boot(){cleanHome();recoverHome();paintCards();paintScene();installAIStatus();
  const grid=document.getElementById('storyGrid');if(grid){new MutationObserver(paintCards).observe(grid,{childList:true});}
  const bodyObs=new MutationObserver(()=>{const w=activeWorld();if(document.body.classList.contains('playing')&&w){if(lastStory!==w.id){lastStory=w.id;theme(w);lastScene='';}paintScene();}});
  bodyObs.observe(document.body,{attributes:true,attributeFilter:['class']});
  const art=document.querySelector('#stage .scene-art');if(art)new MutationObserver(()=>{lastScene='';paintScene()}).observe(art,{attributes:true,attributeFilter:['data-scene-key']});
  // Close the splash only after DOM and render are viable. A built-in fallback also prevents permanent blocking.
  requestAnimationFrame(()=>setTimeout(()=>window.TLSV34HideSplash?.(),500));
- window.TLSV34={paintCards,paintScene,theme,hideSplash:()=>window.TLSV34HideSplash?.()};
+ document.getElementById('saveProfileBtn')?.addEventListener('click',()=>queueMicrotask(recoverHome));
+ window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
