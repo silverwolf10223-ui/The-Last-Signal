@@ -1,0 +1,17 @@
+/* Neon anime visual refresh, intentionally high-contrast and phone-friendly */
+:root{--bg:#070815;--panel:#10132b;--line:#6346a1;--cyan:#79d9ff;--pink:#ff75c9;--tls-v3-accent:#b28bff;--tls-v3-glow:#853cff}
+body{background:radial-gradient(ellipse at 16% 0%,#3b1a62 0%,transparent 35%),radial-gradient(ellipse at 90% 18%,#123b6e 0%,transparent 38%),#070815!important;color:#f7f3ff}
+.app{background:linear-gradient(180deg,#0b102599,transparent 55%)}
+.tls-home-hero,#tlsV30Dash{border:1px solid #bd82ff!important;box-shadow:0 0 25px #a449ff40,0 18px 60px #0009!important;background:linear-gradient(135deg,#251047ee,#102047f2)!important}
+.tls-menu-card,.story-card,.panel,.settings-card,.tls-drawer-content{border-color:#6e57a9!important;background:linear-gradient(145deg,#1b1941,#10172e)!important;box-shadow:0 7px 28px #040513aa,0 0 14px #9145ff1c}
+.btn.primary,.tls-v30-btn.accent{background:linear-gradient(115deg,#5429ee,#ac37ee)!important;border-color:#c68bff!important;box-shadow:0 0 14px #a44aff55;color:#fff!important}
+.story-card .poster{height:155px;background-position:center 30%;border-bottom:1px solid #7147a0}
+.story-card strong{color:#fff;font-weight:800}
+.story-card:focus-visible,.btn:focus-visible{outline:2px solid #f6a5ff;outline-offset:2px}
+body.playing .story-overlay{background:linear-gradient(180deg,#1b123bea,#080c20f7 55%)!important;border-color:#a66be7!important;box-shadow:0 -14px 48px #6b25bf40}
+body.playing .story-overlay .choice{background:#151d43ed!important;border-color:#7057bb!important}
+body.playing .story-topbar .btn{background:#140f31dc!important;border:1px solid #a07af2!important}
+.tls-v32-story-chat{background:linear-gradient(115deg,#612bea,#ae3ad6)!important;color:white!important;font-weight:800!important;border:1px solid #df9aff!important}
+.tls-v32-nav{width:100%;grid-column:1/-1;background:linear-gradient(115deg,#47239c,#1a3571)!important;color:white!important}
+#tlsV28OpenImageStudio{display:none!important}
+@media(max-width:620px){.story-card .poster{height:145px}.tls-v32-story-chat{font-size:11px!important;padding:8px!important}}
