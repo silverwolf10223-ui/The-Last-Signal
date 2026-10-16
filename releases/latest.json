@@ -1,7 +1,7 @@
 {
-  "apkFile": "the-last-signal-3.2.6.apk",
-  "versionCode": 18,
-  "versionName": "3.2.6",
-  "sha256": "d6a175d43ce0fc4f06ee8b426fc128dbd9ff6d3dde72d517d1c6d7e051569d5d",
+  "apkFile": "the-last-signal-3.2.7.apk",
+  "versionCode": 19,
+  "versionName": "3.2.7",
+  "sha256": "66dd346e6a19dbc871cf73ece7280b042f1e590e33b136eee27ade5acc20ec34",
   "notes": "Signed Android update for The Last Signal."
 }
