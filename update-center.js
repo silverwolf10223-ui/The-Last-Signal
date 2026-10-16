@@ -44,7 +44,7 @@ function boot(){
  document.head.append(style);document.body.append(root);
  const $=id=>document.getElementById(id);
  const feed=$('tlsUpdateFeed'),status=$('tlsUpdateStatus'),download=$('tlsUpdateDownload'),install=$('tlsUpdateInstall'),notes=$('tlsUpdateNotes');
- feed.value=localStorage.getItem(KEY)||'';
+ feed.value=localStorage.getItem(KEY)||'https://the-last-signal-1.onrender.com/api/app-update';
  $('tlsUpdateAuto').checked=localStorage.getItem(AUTO)==='1';
  const save=()=>{
   localStorage.setItem(KEY,feed.value.trim());

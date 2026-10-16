@@ -1,0 +1,93 @@
+name: Publish Last Signal 2.7 App Update
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract full app source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP='The-Last-Signal-v2.7.0-App-Update-source.zip'
+          test -f "$ZIP" || { echo "::error::Upload $ZIP to the repository root first"; exit 1; }
+          unzip -t "$ZIP" > /dev/null
+          unzip -o "$ZIP" -d .
+          test -f android/app/build.gradle
+          test -f server.mjs
+          test -f tls-v27.js
+          node --check server.mjs
+          node --check tls-v27.js
+      - name: Configure Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Retrieve on-device AI engine
+        run: git clone --depth 1 https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/llama.cpp
+      - name: Load permanent release signing key
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$TLS_KEYSTORE_B64" ] || [ -z "$TLS_RELEASE_STORE_PASSWORD" ] || [ -z "$TLS_RELEASE_KEY_ALIAS" ] || [ -z "$TLS_RELEASE_KEY_PASSWORD" ]; then
+            echo '::error::Release signing secrets are required to publish an in-app update. Do not use a different debug signing key.'
+            exit 1
+          fi
+          echo "$TLS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tls-release.jks"
+          echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/tls-release.jks" >> "$GITHUB_ENV"
+          echo "TLS_RELEASE_STORE_PASSWORD=$TLS_RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "TLS_RELEASE_KEY_ALIAS=$TLS_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "TLS_RELEASE_KEY_PASSWORD=$TLS_RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Compile permanently signed app
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: Publish APK and checksum manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$FILE" || { echo '::error::Signed APK not found'; exit 1; }
+          mkdir -p releases
+          OUT='the-last-signal-2.7.0.apk'
+          cp "$FILE" "releases/$OUT"
+          SHA="$(sha256sum "releases/$OUT" | cut -d' ' -f1)"
+          node -e 'const fs=require("fs");fs.writeFileSync("releases/latest.json",JSON.stringify({versionCode:12,versionName:"2.7.0",apkFile:"the-last-signal-2.7.0.apk",sha256:process.argv[1],notes:"Live scene backgrounds, preset scenery themes, in-game character conversation and built-in offline AI settings"},null,2)+"\n")' "$SHA"
+          test "$(stat -c%s "releases/$OUT")" -lt 90000000 || { echo '::error::APK is too large to store in GitHub. Publish to a release CDN instead.'; exit 1; }
+      - name: Commit app and release for Render
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Exclude workflow modifications; normal GITHUB_TOKEN cannot modify them.
+          git add -A -- . ':(exclude).github/**' ':(exclude)android/app/src/main/cpp/llama.cpp/**'
+          git diff --cached --quiet && { echo 'Already published'; exit 0; }
+          git commit -m 'Publish The Last Signal 2.7.0 Android update and live scenery'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-v2.7.0-signed-apk
+          path: releases/the-last-signal-2.7.0.apk
+          if-no-files-found: error

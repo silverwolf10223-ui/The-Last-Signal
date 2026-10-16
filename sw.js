@@ -1,7 +1,7 @@
-// The Last Signal v2.6: offline-first library data and fixed artwork.
+// The Last Signal v2.8: offline-first library data and fixed artwork.
 // NEVER cache AI responses, generated pictures, or private API output.
-const APP_CACHE = 'last-signal-v2.6-shell-1';
-const APP_FILES = ['/', '/index.html', '/age-story-packs.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/art/menu-duo.webp', '/tls-v26.js', '/tls-v26.css', '/update-center.js', '/admin-workspace.js', '/admin-workspace.css'];
+const APP_CACHE = 'last-signal-v3.1-shell-1';
+const APP_FILES = ['/', '/index.html', '/age-story-packs.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/art/menu-duo.webp', '/tls-v26.js', '/tls-v26.css', '/tls-v27.js', '/tls-v27.css', '/tls-v28.js', '/tls-v28.css', '/tls-v28-shared.js', '/conversation-generator.js', '/conversation-generator.css', '/tls-v30.js', '/tls-v30.css', '/tls-v31.js', '/tls-v31.css', '/update-center.js', '/admin-workspace.js', '/admin-workspace.css'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(APP_CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting())
 ));
@@ -12,7 +12,7 @@ self.addEventListener('fetch', event => {
   const req=event.request,url=new URL(req.url);
   if(req.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
   // Fixed cover and scene assets are immutable for this version; keep them on device.
-  const art=url.pathname.startsWith('/covers/')||url.pathname.startsWith('/scene-art/');
+  const art=(url.pathname.startsWith('/covers/') && !url.pathname.startsWith('/covers/live/'))||url.pathname.startsWith('/scene-art/');
   if(art){event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(response=>{
     if(response.ok){const copy=response.clone();caches.open(APP_CACHE).then(c=>c.put(req,copy)).catch(()=>{});}
     return response;

@@ -1,0 +1,1895 @@
+{
+  "count": 235,
+  "groups": {
+    "shared": 100,
+    "younger": 67,
+    "adult": 68
+  },
+  "oldWords": 110212,
+  "newWords": 1853365,
+  "oldScenes": 2301,
+  "newScenes": 6903,
+  "choices": 28576,
+  "perStory": [
+    {
+      "id": "signal",
+      "oldWords": 342,
+      "newWords": 6247,
+      "oldScenes": 9,
+      "newScenes": 27,
+      "options": 116
+    },
+    {
+      "id": "neon",
+      "oldWords": 214,
+      "newWords": 4227,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "ember",
+      "oldWords": 198,
+      "newWords": 3637,
+      "oldScenes": 5,
+      "newScenes": 15,
+      "options": 66
+    },
+    {
+      "id": "heart",
+      "oldWords": 197,
+      "newWords": 3660,
+      "oldScenes": 5,
+      "newScenes": 15,
+      "options": 65
+    },
+    {
+      "id": "noir",
+      "oldWords": 190,
+      "newWords": 3523,
+      "oldScenes": 5,
+      "newScenes": 15,
+      "options": 65
+    },
+    {
+      "id": "orbit",
+      "oldWords": 166,
+      "newWords": 3470,
+      "oldScenes": 5,
+      "newScenes": 15,
+      "options": 66
+    },
+    {
+      "id": "moonlit-academy",
+      "oldWords": 165,
+      "newWords": 4204,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "spirit-train",
+      "oldWords": 157,
+      "newWords": 4276,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "glass-kingdom",
+      "oldWords": 158,
+      "newWords": 4299,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "abyssal-echo",
+      "oldWords": 151,
+      "newWords": 4078,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "idol-exe",
+      "oldWords": 157,
+      "newWords": 4059,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "wildwood-pact",
+      "oldWords": 147,
+      "newWords": 4268,
+      "oldScenes": 6,
+      "newScenes": 18,
+      "options": 78
+    },
+    {
+      "id": "bonus-world-0",
+      "oldWords": 447,
+      "newWords": 7402,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-1",
+      "oldWords": 472,
+      "newWords": 7602,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-2",
+      "oldWords": 459,
+      "newWords": 7426,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-3",
+      "oldWords": 465,
+      "newWords": 7535,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-4",
+      "oldWords": 467,
+      "newWords": 7568,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-5",
+      "oldWords": 454,
+      "newWords": 7604,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-6",
+      "oldWords": 454,
+      "newWords": 7451,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-7",
+      "oldWords": 478,
+      "newWords": 7690,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-8",
+      "oldWords": 454,
+      "newWords": 7451,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-9",
+      "oldWords": 480,
+      "newWords": 7733,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-10",
+      "oldWords": 466,
+      "newWords": 7545,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-11",
+      "oldWords": 453,
+      "newWords": 7650,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-12",
+      "oldWords": 468,
+      "newWords": 7647,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-13",
+      "oldWords": 479,
+      "newWords": 7689,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-14",
+      "oldWords": 460,
+      "newWords": 7487,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-15",
+      "oldWords": 470,
+      "newWords": 7532,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-16",
+      "oldWords": 450,
+      "newWords": 7577,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-17",
+      "oldWords": 488,
+      "newWords": 7732,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-18",
+      "oldWords": 473,
+      "newWords": 7453,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-19",
+      "oldWords": 478,
+      "newWords": 7501,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-20",
+      "oldWords": 458,
+      "newWords": 7507,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-21",
+      "oldWords": 483,
+      "newWords": 7667,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-22",
+      "oldWords": 470,
+      "newWords": 7511,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-23",
+      "oldWords": 476,
+      "newWords": 7620,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-24",
+      "oldWords": 478,
+      "newWords": 7633,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-25",
+      "oldWords": 465,
+      "newWords": 7709,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-26",
+      "oldWords": 465,
+      "newWords": 7556,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-27",
+      "oldWords": 489,
+      "newWords": 7775,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-28",
+      "oldWords": 465,
+      "newWords": 7516,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-29",
+      "oldWords": 491,
+      "newWords": 7798,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-30",
+      "oldWords": 477,
+      "newWords": 7630,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-31",
+      "oldWords": 464,
+      "newWords": 7735,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-32",
+      "oldWords": 479,
+      "newWords": 7732,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-33",
+      "oldWords": 490,
+      "newWords": 7794,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-34",
+      "oldWords": 471,
+      "newWords": 7552,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-35",
+      "oldWords": 481,
+      "newWords": 7597,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-36",
+      "oldWords": 461,
+      "newWords": 7662,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-37",
+      "oldWords": 499,
+      "newWords": 7797,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-38",
+      "oldWords": 484,
+      "newWords": 7558,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-39",
+      "oldWords": 489,
+      "newWords": 7586,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-40",
+      "oldWords": 453,
+      "newWords": 7476,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-41",
+      "oldWords": 478,
+      "newWords": 7656,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-42",
+      "oldWords": 465,
+      "newWords": 7500,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-43",
+      "oldWords": 471,
+      "newWords": 7609,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-44",
+      "oldWords": 473,
+      "newWords": 7622,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-45",
+      "oldWords": 460,
+      "newWords": 7678,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-46",
+      "oldWords": 460,
+      "newWords": 7525,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-47",
+      "oldWords": 484,
+      "newWords": 7764,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-48",
+      "oldWords": 460,
+      "newWords": 7505,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-49",
+      "oldWords": 486,
+      "newWords": 7787,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-50",
+      "oldWords": 472,
+      "newWords": 7619,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-51",
+      "oldWords": 459,
+      "newWords": 7724,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-52",
+      "oldWords": 474,
+      "newWords": 7721,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-53",
+      "oldWords": 485,
+      "newWords": 7763,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-54",
+      "oldWords": 466,
+      "newWords": 7541,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-55",
+      "oldWords": 476,
+      "newWords": 7586,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-56",
+      "oldWords": 456,
+      "newWords": 7651,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-57",
+      "oldWords": 494,
+      "newWords": 7786,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-58",
+      "oldWords": 479,
+      "newWords": 7527,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-59",
+      "oldWords": 484,
+      "newWords": 7575,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-60",
+      "oldWords": 460,
+      "newWords": 7489,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-61",
+      "oldWords": 485,
+      "newWords": 7669,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-62",
+      "oldWords": 472,
+      "newWords": 7493,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-63",
+      "oldWords": 478,
+      "newWords": 7622,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-64",
+      "oldWords": 480,
+      "newWords": 7635,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-65",
+      "oldWords": 467,
+      "newWords": 7691,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-66",
+      "oldWords": 467,
+      "newWords": 7538,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-67",
+      "oldWords": 491,
+      "newWords": 7777,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-68",
+      "oldWords": 467,
+      "newWords": 7518,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-69",
+      "oldWords": 493,
+      "newWords": 7800,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-70",
+      "oldWords": 479,
+      "newWords": 7632,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-71",
+      "oldWords": 466,
+      "newWords": 7737,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-72",
+      "oldWords": 481,
+      "newWords": 7734,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-73",
+      "oldWords": 492,
+      "newWords": 7776,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-74",
+      "oldWords": 473,
+      "newWords": 7554,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-75",
+      "oldWords": 483,
+      "newWords": 7599,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-76",
+      "oldWords": 463,
+      "newWords": 7664,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-77",
+      "oldWords": 501,
+      "newWords": 7799,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-78",
+      "oldWords": 486,
+      "newWords": 7540,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-79",
+      "oldWords": 491,
+      "newWords": 7588,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-80",
+      "oldWords": 457,
+      "newWords": 7486,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-81",
+      "oldWords": 482,
+      "newWords": 7666,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-82",
+      "oldWords": 469,
+      "newWords": 7490,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-83",
+      "oldWords": 475,
+      "newWords": 7619,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-84",
+      "oldWords": 477,
+      "newWords": 7632,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-85",
+      "oldWords": 464,
+      "newWords": 7688,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-86",
+      "oldWords": 464,
+      "newWords": 7535,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "bonus-world-87",
+      "oldWords": 488,
+      "newWords": 7774,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-001",
+      "oldWords": 485,
+      "newWords": 7874,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-002",
+      "oldWords": 482,
+      "newWords": 7595,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-003",
+      "oldWords": 492,
+      "newWords": 7733,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-004",
+      "oldWords": 495,
+      "newWords": 7986,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-005",
+      "oldWords": 502,
+      "newWords": 7807,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-006",
+      "oldWords": 506,
+      "newWords": 8011,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-007",
+      "oldWords": 499,
+      "newWords": 7924,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-008",
+      "oldWords": 503,
+      "newWords": 7952,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-009",
+      "oldWords": 469,
+      "newWords": 7582,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-010",
+      "oldWords": 490,
+      "newWords": 7787,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-011",
+      "oldWords": 493,
+      "newWords": 7916,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-012",
+      "oldWords": 484,
+      "newWords": 7697,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-013",
+      "oldWords": 495,
+      "newWords": 7888,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-014",
+      "oldWords": 499,
+      "newWords": 7798,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-015",
+      "oldWords": 485,
+      "newWords": 7876,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-016",
+      "oldWords": 491,
+      "newWords": 7748,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-017",
+      "oldWords": 495,
+      "newWords": 7748,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-018",
+      "oldWords": 507,
+      "newWords": 8078,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-019",
+      "oldWords": 490,
+      "newWords": 7797,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-020",
+      "oldWords": 483,
+      "newWords": 7940,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-021",
+      "oldWords": 496,
+      "newWords": 7853,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-022",
+      "oldWords": 496,
+      "newWords": 7883,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-023",
+      "oldWords": 477,
+      "newWords": 7512,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-024",
+      "oldWords": 477,
+      "newWords": 7626,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-025",
+      "oldWords": 488,
+      "newWords": 7907,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-026",
+      "oldWords": 488,
+      "newWords": 7647,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-027",
+      "oldWords": 500,
+      "newWords": 8093,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-028",
+      "oldWords": 487,
+      "newWords": 7722,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-029",
+      "oldWords": 476,
+      "newWords": 7843,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-030",
+      "oldWords": 506,
+      "newWords": 7761,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-031",
+      "oldWords": 495,
+      "newWords": 7838,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-032",
+      "oldWords": 488,
+      "newWords": 7927,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-033",
+      "oldWords": 489,
+      "newWords": 7908,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-034",
+      "oldWords": 472,
+      "newWords": 7759,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-035",
+      "oldWords": 487,
+      "newWords": 7648,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-036",
+      "oldWords": 479,
+      "newWords": 7908,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-037",
+      "oldWords": 487,
+      "newWords": 7624,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-038",
+      "oldWords": 479,
+      "newWords": 7638,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-039",
+      "oldWords": 505,
+      "newWords": 8076,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-040",
+      "oldWords": 482,
+      "newWords": 7573,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-041",
+      "oldWords": 458,
+      "newWords": 7815,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-042",
+      "oldWords": 486,
+      "newWords": 7767,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-043",
+      "oldWords": 481,
+      "newWords": 7742,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-044",
+      "oldWords": 487,
+      "newWords": 7656,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-045",
+      "oldWords": 485,
+      "newWords": 7780,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-046",
+      "oldWords": 499,
+      "newWords": 7958,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-047",
+      "oldWords": 487,
+      "newWords": 7852,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-048",
+      "oldWords": 486,
+      "newWords": 7791,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-049",
+      "oldWords": 475,
+      "newWords": 7786,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-050",
+      "oldWords": 496,
+      "newWords": 7951,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-051",
+      "oldWords": 506,
+      "newWords": 7715,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-052",
+      "oldWords": 491,
+      "newWords": 7720,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-053",
+      "oldWords": 476,
+      "newWords": 7775,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-054",
+      "oldWords": 499,
+      "newWords": 7886,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-055",
+      "oldWords": 496,
+      "newWords": 7989,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-056",
+      "oldWords": 490,
+      "newWords": 7781,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-057",
+      "oldWords": 496,
+      "newWords": 7967,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-058",
+      "oldWords": 484,
+      "newWords": 7715,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-059",
+      "oldWords": 490,
+      "newWords": 7679,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-060",
+      "oldWords": 490,
+      "newWords": 7819,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-061",
+      "oldWords": 491,
+      "newWords": 7732,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-062",
+      "oldWords": 487,
+      "newWords": 7814,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-063",
+      "oldWords": 481,
+      "newWords": 7582,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-064",
+      "oldWords": 496,
+      "newWords": 7929,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-065",
+      "oldWords": 480,
+      "newWords": 7613,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-066",
+      "oldWords": 508,
+      "newWords": 7803,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-hero-067",
+      "oldWords": 518,
+      "newWords": 8159,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-001",
+      "oldWords": 501,
+      "newWords": 9130,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-002",
+      "oldWords": 490,
+      "newWords": 8857,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-003",
+      "oldWords": 509,
+      "newWords": 9202,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-004",
+      "oldWords": 478,
+      "newWords": 8815,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-005",
+      "oldWords": 512,
+      "newWords": 9025,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-006",
+      "oldWords": 500,
+      "newWords": 9123,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-007",
+      "oldWords": 502,
+      "newWords": 9009,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-008",
+      "oldWords": 482,
+      "newWords": 8893,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-009",
+      "oldWords": 499,
+      "newWords": 8978,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-010",
+      "oldWords": 485,
+      "newWords": 9110,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-011",
+      "oldWords": 505,
+      "newWords": 8940,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-012",
+      "oldWords": 504,
+      "newWords": 9089,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-013",
+      "oldWords": 492,
+      "newWords": 8911,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-014",
+      "oldWords": 472,
+      "newWords": 8883,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-015",
+      "oldWords": 511,
+      "newWords": 9204,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-016",
+      "oldWords": 471,
+      "newWords": 8680,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-017",
+      "oldWords": 496,
+      "newWords": 9141,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-018",
+      "oldWords": 492,
+      "newWords": 8807,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-019",
+      "oldWords": 506,
+      "newWords": 9077,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-020",
+      "oldWords": 507,
+      "newWords": 9060,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-021",
+      "oldWords": 485,
+      "newWords": 8828,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-022",
+      "oldWords": 496,
+      "newWords": 9095,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-023",
+      "oldWords": 476,
+      "newWords": 8787,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-024",
+      "oldWords": 499,
+      "newWords": 9086,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-025",
+      "oldWords": 493,
+      "newWords": 8918,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-026",
+      "oldWords": 487,
+      "newWords": 8930,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-027",
+      "oldWords": 475,
+      "newWords": 9068,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-028",
+      "oldWords": 483,
+      "newWords": 8884,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-029",
+      "oldWords": 486,
+      "newWords": 8955,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-030",
+      "oldWords": 483,
+      "newWords": 8846,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-031",
+      "oldWords": 489,
+      "newWords": 8920,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-032",
+      "oldWords": 483,
+      "newWords": 8728,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-033",
+      "oldWords": 504,
+      "newWords": 9041,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-034",
+      "oldWords": 526,
+      "newWords": 9223,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-035",
+      "oldWords": 482,
+      "newWords": 8829,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-036",
+      "oldWords": 494,
+      "newWords": 9075,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-037",
+      "oldWords": 490,
+      "newWords": 8865,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-038",
+      "oldWords": 500,
+      "newWords": 9045,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-039",
+      "oldWords": 480,
+      "newWords": 8737,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-040",
+      "oldWords": 486,
+      "newWords": 8843,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-041",
+      "oldWords": 480,
+      "newWords": 8997,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-042",
+      "oldWords": 482,
+      "newWords": 8809,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-043",
+      "oldWords": 495,
+      "newWords": 9008,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-044",
+      "oldWords": 508,
+      "newWords": 9021,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-045",
+      "oldWords": 497,
+      "newWords": 9026,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-046",
+      "oldWords": 502,
+      "newWords": 9075,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-047",
+      "oldWords": 496,
+      "newWords": 9091,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-048",
+      "oldWords": 480,
+      "newWords": 8841,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-049",
+      "oldWords": 471,
+      "newWords": 8624,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-050",
+      "oldWords": 484,
+      "newWords": 8847,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-051",
+      "oldWords": 480,
+      "newWords": 8855,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-052",
+      "oldWords": 506,
+      "newWords": 9227,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-053",
+      "oldWords": 500,
+      "newWords": 8897,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-054",
+      "oldWords": 496,
+      "newWords": 8989,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-055",
+      "oldWords": 485,
+      "newWords": 8890,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-056",
+      "oldWords": 477,
+      "newWords": 8778,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-057",
+      "oldWords": 475,
+      "newWords": 8818,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-058",
+      "oldWords": 502,
+      "newWords": 8975,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-059",
+      "oldWords": 481,
+      "newWords": 8976,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-060",
+      "oldWords": 515,
+      "newWords": 9082,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-061",
+      "oldWords": 511,
+      "newWords": 9166,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-062",
+      "oldWords": 493,
+      "newWords": 9046,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-063",
+      "oldWords": 489,
+      "newWords": 8868,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-064",
+      "oldWords": 508,
+      "newWords": 9073,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-065",
+      "oldWords": 481,
+      "newWords": 8832,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-066",
+      "oldWords": 489,
+      "newWords": 8940,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-067",
+      "oldWords": 521,
+      "newWords": 9176,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    },
+    {
+      "id": "tls-adult-068",
+      "oldWords": 501,
+      "newWords": 9024,
+      "oldScenes": 10,
+      "newScenes": 30,
+      "options": 124
+    }
+  ]
+}

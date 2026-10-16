@@ -1,4 +1,4 @@
-/* The Last Signal 2.5 developer workspace. All edits are LOCAL to this browser/app. */
+/* The Last Signal 2.5 developer workspace. Local edits stay on this device; publishing uses the secured browser studio. */
 (function(){
 'use strict';
 const PROFILE='tls_player_profile_v1';
@@ -115,7 +115,7 @@ function backups(){notice('Export your personal layout and code modifications be
  notice('Your admin PIN is stored locally. Clearing Android app data also removes the PIN, edits, and local game saves; export backups first.')}
 function init(){
  if(document.getElementById('tlsDevOverlay'))return;
- const launcher=button('⚙',open);launcher.id='tlsDevLauncher';launcher.title='Admin hub (available on every screen)';launcher.setAttribute('aria-label','Open admin hub');document.body.append(launcher);
+ // Admin is opened from the main Settings menu in v2.8; no floating launcher.
  root=el('div',{id:'tlsDevOverlay',class:'tls-dev-hidden',role:'dialog','aria-modal':'true','aria-label':'Admin and developer tools'});
  card=el('div',{class:'tls-dev-card'});root.append(card);document.body.append(root);
  root.addEventListener('click',e=>{if(e.target===root)close()});

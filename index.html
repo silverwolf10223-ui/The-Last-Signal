@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090d18"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/admin-workspace.css"><link rel="stylesheet" href="/tls-v26.css"><link rel="icon" type="image/png" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><title>The Last Signal 2.6 — Cinematic Story Worlds</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090d18"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/admin-workspace.css"><link rel="stylesheet" href="/tls-v26.css"><link rel="stylesheet" href="/tls-v27.css"><link rel="stylesheet" href="/tls-v28.css"><link rel="stylesheet" href="/conversation-generator.css"><link rel="stylesheet" href="/tls-v30.css"><link rel="icon" type="image/png" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><title>The Last Signal 3.1 — Living Stories</title>
 <style>
 :root{color-scheme:dark;--bg:#080b14;--panel:#111827;--line:#29364b;--cyan:#67e8f9;--pink:#fb7185;--text:#eef4ff;--muted:#a6b4cc}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b2d4c 0%,var(--bg) 55%);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.app{max-width:1000px;margin:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px 16px}.brand{font-weight:900;letter-spacing:.06em;font-size:clamp(18px,4vw,26px)}.brand span{color:var(--cyan)}.live{font-size:10px;letter-spacing:.1em;border:1px solid #7f2639;border-radius:99px;padding:5px 9px;color:#fda4af;white-space:nowrap}.section-title{font-size:18px;margin:15px 0 9px}.muted{color:var(--muted)}.story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.story-card{background:linear-gradient(145deg,#17243a,#0d1320);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;color:var(--text);padding:0;cursor:pointer}.story-card.selected{border:1px solid var(--cyan);box-shadow:0 0 0 1px #67e8f955} .poster{height:105px;position:relative;overflow:hidden;background-size:cover;background-position:center 38%;transition:filter .5s,background-position .7s}.poster:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07101dcc,transparent 75%)}.poster:after{display:none}.poster.cyber{background-color:#182044}.poster.fantasy{background-color:#6a3827}.poster.romance{background-color:#9d6278}.poster.detective{background-color:#252d3b}.poster.space{background-color:#152d64}.poster.survival{background-color:#253f52}.story-info{padding:10px}.story-info strong{display:block;font-size:14px}.story-info small{color:var(--muted);font-size:11px}.tag{display:inline-block;border:1px solid #40516b;border-radius:99px;padding:2px 7px;font-size:10px;color:#b6d9f5;margin:6px 4px 0 0}.btn{border:1px solid #3a4a64;background:#1b2940;color:#f0f6ff;border-radius:10px;padding:10px 13px;font:inherit;cursor:pointer}.btn.primary{background:#0e7490;border-color:#22d3ee}.btn:disabled{opacity:.5}.full{width:100%;margin-top:10px}.stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#111a2b;min-height:290px;aspect-ratio:16/9;display:flex;align-items:end;margin-top:14px}.scene-art{position:absolute;inset:0;background-color:#111a2b;background-size:cover;background-position:center;transition:background-image .45s,filter .6s,background-position .8s;transform:scale(1.015)}.scene-art:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07102022 0%,#03081420 35%,#030814e8 100%),linear-gradient(90deg,#06101a33,transparent 65%)}.scene-art:after{display:none} .stage[data-style="cyber"] .scene-art{filter:saturate(1.1) hue-rotate(5deg)}.stage[data-style="fantasy"] .scene-art{filter:saturate(1.18) sepia(.12)}.stage[data-style="romance"] .scene-art{filter:saturate(.95) brightness(1.06)}.stage[data-style="detective"] .scene-art{filter:contrast(1.08) saturate(.72)}.stage[data-style="space"] .scene-art{filter:saturate(1.1) hue-rotate(-4deg)}.stage.scene-change .scene-art{animation:sceneReveal .7s ease-out}@keyframes sceneReveal{from{opacity:.25;transform:scale(1.06);background-position:55% center}to{opacity:1;transform:scale(1.015);background-position:center}}.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#00000012 4px 5px);pointer-events:none}.scene-label{position:absolute;top:14px;left:14px;border:1px solid #ffffff38;background:#070b17a8;border-radius:8px;padding:6px 9px;font-size:10px;letter-spacing:.12em;color:#c8d9f4}.character{display:none}.face{height:145px;position:relative;border-radius:48% 48% 35% 35%;background:linear-gradient(110deg,#e9bcae,#f8d8c8 48%,#b67d82);clip-path:polygon(14% 8%,86% 8%,100% 58%,72% 100%,28% 100%,0 58%);border:2px solid #fbd5d5}.hair{position:absolute;inset:-7px -8px 30px;background:linear-gradient(90deg,#171323,#38233a 60%,#101321);clip-path:polygon(0 0,100% 0,94% 75%,80% 52%,78% 100%,61% 58%,50% 100%,33% 63%,20% 95%,15% 53%,0 80%);z-index:2}.eye{position:absolute;top:62px;width:20px;height:8px;background:#243b62;border-radius:50%;z-index:3;border-bottom:3px solid #111827}.eye.left{left:24px}.eye.right{right:24px}.mouth{position:absolute;z-index:3;top:98px;left:calc(50% - 7px);width:14px;height:5px;border-bottom:2px solid #87485d;border-radius:50%}.coat{height:70px;margin:-8px auto 0;width:100%;background:linear-gradient(90deg,#111a2b,#344257,#111a2b);clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);border-top:4px solid #67e8f9}.caption{position:relative;z-index:2;padding:16px 18px 16px 0;flex:1;align-self:end}.caption b{color:var(--cyan);display:block;margin-bottom:4px}.caption p{margin:0;max-width:58ch}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0}.stat,.panel{border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#121a2a,#0d1320);padding:12px}.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em}.bar{height:5px;border-radius:9px;background:#263247;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a5f3fc);transition:width .3s}.panel h2{font-size:17px;margin:0 0 7px}.panel p{margin:0;color:#d7e2f4}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.choice{color:var(--text);background:#141e30;border:1px solid #34445d;border-radius:12px;text-align:left;padding:12px;min-height:65px;font:inherit;cursor:pointer}.choice:hover,.choice:focus{border-color:var(--cyan);outline:none}.choice strong{display:block;color:var(--cyan);font-size:11px;letter-spacing:.05em;margin-bottom:3px}.choice-hint{display:block;color:#9eacc3;font-size:11px;line-height:1.35;margin-top:5px}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.voice-row{display:flex;gap:8px}.voice-row input{min-width:0;flex:1;background:#080d18;border:1px solid #334155;border-radius:9px;padding:11px;color:white;font:inherit}.log{font-size:12px;color:var(--muted);margin-top:10px}.log details{border:1px solid var(--line);border-radius:10px;padding:10px}.footer{text-align:center;color:#8090aa;font-size:11px;padding:18px 0}.hide{display:none!important}@media(max-width:620px){.app{padding:10px}.story-grid{grid-template-columns:1fr 1fr}.poster{height:85px}.stage{aspect-ratio:4/5;min-height:380px}.character{position:absolute;left:8px;bottom:105px;width:36%;margin:0}.caption{padding:12px;align-self:end;background:linear-gradient(0deg,#080b14ed,transparent);width:100%;flex:none}.caption p{font-size:13px}.stats{gap:6px}.stat{padding:9px 7px}.choices{grid-template-columns:1fr}.choice{min-height:52px}}@media(max-width:370px){.story-grid{grid-template-columns:1fr}.poster{height:100px}}
 
@@ -132,7 +132,7 @@ body.playing::before{display:none!important}
 
 .tls-story-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}.tls-category-tab{border:1px solid #4d5e93!important;border-radius:14px!important;background:linear-gradient(135deg,#101b38,#21133b)!important;color:#cbd7f6!important;min-height:42px}.tls-category-tab.active{border-color:#8c6cff!important;background:linear-gradient(120deg,#32257d,#122b62)!important;color:white!important;box-shadow:0 0 16px #6656e056}.tls-story-count{font-size:12px;letter-spacing:.06em;color:#afc6e5;margin:7px 0 14px}
 </style>
-</head><body><main class="app">
+<link rel="stylesheet" href="/tls-v31.css"></head><body><main class="app">
 <header><div class="brand">THE <span>LAST SIGNAL</span></div><button class="live" id="animeDebugBadge" type="button" aria-label="Open admin diagnostics" aria-expanded="false">● INTERACTIVE ANIME</button></header>
 <section id="library"><h1 class="section-title">Your Anime Adventure</h1><p class="muted">Create a new adventure, choose a world, or return to your saved stories.</p>
 <section class="panel" id="playerProfile" style="margin:12px 0 18px">
@@ -151,7 +151,7 @@ body.playing::before{display:none!important}
 <p class="muted settings-note">Content filters guide story generation and image prompts. They cannot guarantee every generated result will perfectly follow the selected level.</p>
 <button class="btn full" id="saveProfileBtn" type="button">✦ Enter The Last Signal</button><p id="profileStatus" class="log" role="status" aria-live="polite">Your choices will be saved on this device.</p><button class="btn full tls-setup-close hide" id="closeProfileBtn" type="button">← Back to Main Menu</button>
 </section>
-<section class="tls-home-hero" aria-label="Game welcome banner"><div class="tls-hero-sparks" aria-hidden="true"></div><div class="tls-hero-content"><div class="tls-eyebrow">✧ INTERACTIVE ANIME RPG · 2.6</div><h2>Every choice<br><em>changes your world.</em></h2><p>Build your legend. Live a thousand stories.</p><span class="tls-hero-chip"><span class="tls-pulse"></span> YOUR ADVENTURE AWAITS</span></div></section>
+<section class="tls-home-hero" aria-label="Game welcome banner"><div class="tls-hero-sparks" aria-hidden="true"></div><div class="tls-hero-content"><div class="tls-eyebrow">✧ INTERACTIVE ANIME RPG · 3.0</div><h2>Every choice<br><em>changes your world.</em></h2><p>Build your legend. Live a thousand stories.</p><span class="tls-hero-chip"><span class="tls-pulse"></span> YOUR ADVENTURE AWAITS</span></div></section>
 <div class="tls-menu-title"><span>CHOOSE YOUR PATH</span><span class="tls-menu-rule"></span><span>01 / HOME</span></div>
 <div class="choice-entry tls-main-menu" id="entryOptions">
 <button class="btn tls-menu-card tls-menu-create" id="createOption"><span class="tls-menu-icon" aria-hidden="true">✦</span><span class="tls-menu-copy"><b>Create Story</b><small>Write your idea. Watch a new world awaken.</small></span><span class="tls-menu-arrow" aria-hidden="true">↗</span></button>
@@ -181,15 +181,24 @@ body.playing::before{display:none!important}
  <a class="btn full" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/eadd1b868ae382c989d828189bdb8e5d34dc675c/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf">🌐 Download model through Chrome instead</a>
  <p class="muted settings-note">If downloading here is slow, download the original Qwen2.5-0.5B-Instruct Q4_K_M GGUF using Chrome or your preferred download manager, then use Import. The app verifies its SHA-256 before enabling the AI.</p>
  <p class="muted settings-note">The first model download requires Wi-Fi or mobile data and ~400 MB of storage. After that, text generation runs locally. On-device AI can be slower and less capable than the hosted model. This switch does not affect bundled story art.</p>
-</div><p class="muted settings-note">The free on-device model generates dialogue without API credits when Online AI is off. Online AI can be enabled whenever you want. Scene artwork uses bundled illustrations by default.</p><label for="tlsOnlineArtToggle"><input id="tlsOnlineArtToggle" type="checkbox" style="width:auto;margin-right:9px">Allow online AI scene pictures (uses image credits)</label><p class="muted settings-note">Off by default. Keep this off to avoid image-generation charges. Changes apply at the next scene.</p></div><div class="panel tls-dialogue-voice-settings" style="margin-top:12px;padding:13px;border-color:#a78bfa55"><h3>🔊 Spoken dialogue</h3>
+</div><p class="muted settings-note">The free on-device model generates dialogue without API credits when Online AI is off. Online AI can be enabled whenever you want. Scene artwork uses bundled illustrations by default.</p><div class="tls-v27-settings"><h3>🌄 Story scenery backgrounds</h3>
+<label for="tlsSceneSource">Background picture source</label>
+<select id="tlsSceneSource"><option value="live">Live illustrated scenes — bundled, animated, no credits</option><option value="still">Still illustrated scenes — bundled, no credits</option><option value="online">Online AI-generated scenes — uses image credits</option></select>
+<label for="tlsSceneTheme">Scenery setting</label><select id="tlsSceneTheme"><option value="auto">Automatic — follow story mood and location</option><option value="survival">Suspense / survival</option><option value="cyber">Neon city / cyberpunk</option><option value="fantasy">Fantasy landscape</option><option value="romance">Romance / garden</option><option value="detective">Detective / city night</option><option value="space">Space / starfield</option></select>
+<label for="tlsSceneFrame">Preset view</label><select id="tlsSceneFrame"><option value="auto">Automatic — different view each scene</option><option value="0">View 1</option><option value="1">View 2</option><option value="2">View 3</option><option value="3">View 4</option><option value="4">View 5</option><option value="5">View 6</option><option value="6">View 7</option><option value="7">View 8</option><option value="8">View 9</option><option value="9">View 10</option><option value="10">View 11</option><option value="11">View 12</option></select>
+<button class="btn full" type="button" id="tlsApplyScenery">Apply scenery to this story</button>
+<p class="muted settings-note" id="tlsSceneryStatus" role="status">Bundled scenery is available without an image API. Live motion uses subtle animation; it is not AI video.</p>
+<label for="tlsOnlineArtToggle" class="tls-v27-legacy" hidden><input id="tlsOnlineArtToggle" type="checkbox">Legacy artwork toggle</label></div></div><div class="panel tls-dialogue-voice-settings" style="margin-top:12px;padding:13px;border-color:#a78bfa55"><h3>🔊 Spoken dialogue</h3>
 <label for="autoDialogueEnabled" style="display:flex;align-items:center;gap:10px"><input id="autoDialogueEnabled" type="checkbox" style="width:22px;height:22px;accent-color:#a78bfa"/><span><b>Speak character dialogue automatically</b><small style="display:block;color:#9db7d2">Optional · OFF by default · No API credits</small></span></label>
 <p class="muted settings-note">Only characters' dialogue is spoken. No microphone, voice commands, or automatic narration of scene descriptions. The Android app uses the phone's text-to-speech engine; download an offline system voice in Android settings if needed.</p>
 <label for="voiceSelect">Browser voice (Android uses device voice)</label><select id="voiceSelect"><option value="">System default voice</option></select>
 <label for="voiceRate">Speaking speed <span id="rateValue">0.96×</span></label><input id="voiceRate" type="range" min="0.78" max="1.20" step="0.02" value="0.96">
 <label for="voicePitch">Voice pitch <span id="pitchValue">1.00</span></label><input id="voicePitch" type="range" min="0.82" max="1.18" step="0.02" value="1">
-<div class="panel" style="margin-top:12px;padding:13px"><h3>App updates</h3><p class="muted settings-note">Check for APK updates without searching GitHub manually. Android will ask you to approve installation.</p><button type="button" id="tlsOpenUpdateSettings" class="btn full">⬆ Open Update Center</button></div><div class="settings-actions"><button class="btn primary" id="previewVoice" type="button">▶ Preview dialogue</button><button class="btn" id="saveSettings" type="button">Save settings</button></div>
+<div class="panel tls-v28-admin-settings"><h3>Admin & content publishing</h3><p class="muted settings-note">Local admin controls live here. Publish story edits and covers through your secured browser dashboard, without deleting or replacing game files.</p><div class="tls-v28-admin-buttons"><button class="btn" id="tlsV28AdminHub" type="button">⚙ Admin controls & diagnostics</button><button class="btn" id="tlsV28BrowserPublisher" type="button">↗ Browser story & cover editor</button><button class="btn" id="tlsV28RefreshContent" type="button">↻ Refresh published stories</button></div><p class="muted settings-note" id="tlsV28PublishStatus">Content updates refresh independently of signed Android APK updates.</p></div>
+<div class="panel tls-v28-model-settings"><h3>Built-in conversation AI</h3><p class="muted settings-note">On Android, offline AI setup is offered automatically the first time you open the game. The model needs about 400 MB of storage and a one-time permitted download; internet is not required afterward.</p><button class="btn full" id="tlsV28ModelOnboard" type="button">View AI installation status</button></div><div class="panel" style="margin-top:12px;padding:13px"><h3>App updates</h3><p class="muted settings-note">Check for APK updates without searching GitHub manually. Android will ask you to approve installation.</p><button type="button" id="tlsOpenUpdateSettings" class="btn full">⬆ Open Update Center</button></div><div class="settings-actions"><button class="btn primary" id="previewVoice" type="button">▶ Preview dialogue</button><button class="btn" id="saveSettings" type="button">Save settings</button></div>
 </div></div></section><section id="adminDebugPanel" class="hide" aria-label="Temporary admin diagnostics"><button id="adminDebugClose" class="btn" type="button">✕ Close</button><h3>🛠 Admin diagnostics (temporary)</h3><p class="muted">Automatically records activity from page load, including button taps, errors, story response structure, and API calls. Open this panel only to read or copy the log. Review before sharing.</p><p id="adminDebugStatus" class="muted">Waiting for events…</p><div class="debug-actions"><button class="btn" type="button" id="adminTestApi">Test AI connection</button><button class="btn" type="button" id="adminCopyLog">Copy report</button><button class="btn" type="button" id="adminClearLog">Clear logs</button></div><textarea id="adminDebugLog" readonly aria-label="Diagnostic log report"></textarea><button class="btn full" type="button" id="adminDisableDebug">Close admin diagnostics</button></section><div class="footer">Anime RPG · Stories and saves stay on your device. Offline AI is free after model installation; online AI is optional and can use API credits.</div></main>
 <script src="age-story-packs.js"></script>
+<script src="tls-v28-shared.js"></script>
 <script>
 
 // In the packaged Android app, the UI and illustrations are bundled locally.
@@ -198,9 +207,15 @@ const TLS_BACKEND = "https://the-last-signal-1.onrender.com";
 const TLS_IS_ANDROID = location.hostname === "appassets.androidplatform.net";
 const tlsApiPath = route => TLS_IS_ANDROID ? TLS_BACKEND + route : route;
 const TLS_ART_PREF = "tls_online_scene_art_v1";
-const tlsOnlineArt = () => tlsOnlineAI() && localStorage.getItem(TLS_ART_PREF) === "true";
-function tlsSetOnlineArt(on){localStorage.setItem(TLS_ART_PREF,String(!!on));console.info('ART: online scene generation',on?'enabled':'disabled');}
-const tlsFixedCover = world => /^custom-/.test(String(world.id))
+const TLS_SCENE_MODE_KEY='tls_scene_source_v27';
+const TLS_SCENE_TONE_KEY='tls_scene_theme_v27';
+const TLS_SCENE_PRESET_KEY='tls_scene_frame_v27';
+const tlsSceneMode=()=>{const v=localStorage.getItem(TLS_SCENE_MODE_KEY);return ['live','still','online'].includes(v)?v:'live'};
+const tlsSceneTone=()=>{const v=localStorage.getItem(TLS_SCENE_TONE_KEY);return ['auto','survival','cyber','fantasy','romance','detective','space'].includes(v)?v:'auto'};
+const tlsSceneFrame=()=>{const v=localStorage.getItem(TLS_SCENE_PRESET_KEY);return v!==null&&/^(?:[0-9]|1[01])$/.test(v)?Number(v):null};
+const tlsOnlineArt=()=>tlsSceneMode()==='online';
+function tlsSetOnlineArt(on){localStorage.setItem(TLS_ART_PREF,String(!!on));localStorage.setItem(TLS_SCENE_MODE_KEY,on?'online':'live');console.info('ART: scenery source',on?'online generated':'live bundled');if(typeof render==='function'&&document.body.classList.contains('playing'))render();}
+const tlsFixedCover = world => world.liveCover && /^https:\/\/the-last-signal-1\.onrender\.com\/covers\/live\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg)$/.test(world.liveCover) ? world.liveCover : /^custom-/.test(String(world.id))
   ? "/covers/genre-"+(new Set(["survival","cyber","fantasy","romance","detective","space"]).has(world.tone)?world.tone:"fantasy")+".svg"
   : world.audience ? "/covers/"+world.id+".svg" : "/covers/"+String(world.id).replace(/[^a-zA-Z0-9_-]/g,"")+".svg";
 
@@ -210,7 +225,7 @@ const TLS_TEXT_AI_PREF = 'tls_text_ai_online_v2';
 function tlsOnlineAI(){const pref=localStorage.getItem(TLS_TEXT_AI_PREF);return pref===null?!TLS_IS_ANDROID:pref==='true';}
 function tlsSetOnlineAI(online){
  localStorage.setItem(TLS_TEXT_AI_PREF,String(!!online));
- if(!online){tlsSetOnlineArt(false);const imageToggle=document.getElementById('tlsOnlineArtToggle');if(imageToggle)imageToggle.checked=false;}
+ // Conversation source and scenery source are separate choices.
  console.info('AI MODE:',online?'online text API':'local device only');
  tlsRefreshAIControls();
 }
@@ -235,7 +250,7 @@ function tlsRefreshAIControls(){
  if(status)status.textContent=tlsOnlineAI()?'Online AI enabled: generated text uses the hosted backend and may cost credits.':(model.ready?'Offline AI ready. Conversations and story text generate on this phone with no API credits.':model.message||'Install a free offline model to start generating.');
  const install=document.getElementById('tlsDownloadModel');if(install){install.disabled=!model.supported||model.ready||model.downloading;install.textContent=model.ready?'✓ Free AI model installed':model.downloading?'AI model downloading or importing…':'↓ Download / resume offline AI (~398 MB)'}
  const importer=document.getElementById('tlsImportModel');if(importer){importer.disabled=!model.supported||model.downloading||model.ready;}
- const art=document.getElementById('tlsOnlineArtToggle');if(art){art.disabled=!tlsOnlineAI();if(!tlsOnlineAI())art.checked=false;}
+ const art=document.getElementById('tlsOnlineArtToggle');if(art){art.checked=tlsOnlineArt();}
 }
 function tlsLocalChatPrompt(system,user){return '<|im_start|>system\n'+String(system).slice(0,1150)+'<|im_end|>\n<|im_start|>user\n'+String(user).slice(0,3100)+'<|im_end|>\n<|im_start|>assistant\n'}
 function tlsParseGeneratedText(output){return String(output||'').replace(/<\|im_end\|>[\s\S]*/, '').replace(/<\|im_start\|>\s*(?:assistant)?\s*/g, '').replace(/<\|im_sep\|>/g, '').trim().slice(0,1500)}
@@ -478,6 +493,8 @@ for(let i=0;i<bonusWorldCount;i++){
 }
 const TLS_SHARED_STORY_COUNT=100;
 const TLS_AGE_PACKS=window.TLS_STORY_PACKS||{hero:[],adult:[]};
+// Keep exactly the original hundred shared titles, now with longer linked scenes.
+worlds.splice(0,worlds.length,...(window.TLS_V28_SHARED_WORLDS||worlds));
 worlds.push(...(TLS_AGE_PACKS.hero||[]),...(TLS_AGE_PACKS.adult||[]));
 let tlsStoryCategory='all';
 function tlsAudience(){
@@ -514,7 +531,8 @@ function renderLibrary(){
  grid.replaceChildren();
  const profile=(()=>{try{return JSON.parse(localStorage.getItem("tls_player_profile_v1")||"{}")}catch(e){return {}}})();
  const rank=w=>{const t=(w.title+" "+w.genre+" "+w.desc+" "+(w.tags||[]).join(" ")).toLowerCase();return (Array.isArray(profile.genres)?profile.genres:[]).reduce((n,g)=>n+(t.includes(g)?1:0),0)};
- const ordered=tlsListedStories().sort((a,b)=>rank(b)-rank(a));
+ const recommended=tlsListedStories().sort((a,b)=>rank(b)-rank(a));
+ const ordered=window.TLSV30?.filterStories?.(recommended)||recommended;
  const count=document.getElementById("storyLibraryCount");if(count)count.textContent=ordered.length+" available adventures · 6 per page";
  const pages=Math.max(1,Math.ceil(ordered.length/LIBRARY_PAGE_SIZE));
  libraryPage=Math.min(Math.max(0,libraryPage),pages-1);
@@ -525,7 +543,8 @@ function renderLibrary(){
    b.onclick=()=>{selected=w;console.info("Story selected:",w.title);launchSelectedStory()};
    const poster=b.querySelector('.poster');
    poster.style.backgroundImage=`url("${tlsFixedCover(w)}")`;
-   const wrapper=document.createElement('div');wrapper.style.minWidth='0';wrapper.append(b);grid.appendChild(wrapper);
+   const wrapper=document.createElement('div');wrapper.style.minWidth='0';wrapper.dataset.storyId=w.id;wrapper.append(b);grid.appendChild(wrapper);
+   window.TLSV30?.decorateStoryCard?.(wrapper,w);
  }
  let pager=document.getElementById("libraryPager");
  if(!pager){pager=document.createElement("div");pager.id="libraryPager";pager.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0";grid.after(pager)}
@@ -575,25 +594,24 @@ else if(/neon|memory|cyber|hologram|city|digital|data|android|megacorp|street ma
 else if(/letter|festival|cherry|blossom|school|classmate|love|trust|summer|heart|confess|romance|sunset/.test(sceneWords))visualTone="romance";
 else if(/danger|blood|scream|shadow|unknown|signal|dark|fear|warning|escape|corridor|research station|monster|alarm/.test(sceneWords))visualTone="survival";
 const keyNum=Array.from(String(selected.id)+"|"+String(state.scene)).reduce((acc,ch)=>((acc*31+ch.charCodeAt(0))>>>0),0)%12;
-const nextArt=`/scene-art/${visualTone}-${keyNum}.svg`;
-stage.dataset.mood=visualTone;
+const chosenTone=tlsSceneTone();
+const finalTone=chosenTone==='auto'?visualTone:chosenTone;
+const chosenFrame=tlsSceneFrame();
+const finalFrame=chosenFrame===null?keyNum:chosenFrame;
+const mode=tlsSceneMode();
+const nextArt=`/scene-art/${finalTone}-${finalFrame}.svg`;
+stage.dataset.mood=finalTone;
+stage.dataset.sceneryMode=mode;
 art.style.backgroundPosition="center center";
-// Every distinct story beat gets its own generated illustration when the AI image endpoint is hosted.
-// The fallback still updates the image on every scene, rather than reusing one image for an entire mood.
-const sceneKey=[selected.id,state.scene,visualTone,s.title,s.line,s.text,state.sceneDirection||""].join("|");
+// Fixed bundled art per scene beat, selected deterministically. No background AI art generation during play.
+const sceneKey=[selected.id,state.scene,finalTone,finalFrame,mode,s.title,s.line,s.text,state.sceneDirection||""].join("|");
 if(art.dataset.sceneKey!==sceneKey){
   art.dataset.sceneKey=sceneKey;
   art.style.backgroundImage=`url("${nextArt}")`;
   art.style.filter="brightness(.82)";
-  const payload={key:sceneKey,story:selected.title,genre:selected.genre,hero:selected.hero,mood:s.mood||visualTone,label:s.label,title:s.title,speaker:s.speaker,line:s.line,narrative:s.text,scene:state.scene,beat:state.history?.length||0,visualDirection:state.sceneDirection||"",audience:tlsAudience()};
-  if(tlsOnlineArt() && navigator.onLine){
-    console.info('ART: optional online scene requested',selected.id,state.scene);
-    requestSceneArtwork(payload,art,stage);
-  } else {
-    art.style.filter="";
-    const badge=document.querySelector('#artStatus');if(badge)badge.style.display='none';
-    console.info('ART: bundled scene illustration',selected.id,state.scene);
-  }
+  art.style.filter="";
+  const badge=document.querySelector('#artStatus');if(badge)badge.style.display='none';
+  console.info('ART: bundled scene background',finalTone,finalFrame,selected.id,state.scene);
 }$("#sceneLabel").textContent=s.label;$("#speaker").textContent=s.speaker;$("#line").textContent=s.line;$("#chapterTitle").textContent=s.title;$("#narrative").textContent=(state.lastDecision?.to===state.scene&&state.lastTransition?state.lastTransition+"\n\n":"")+s.text;$("#genreTag").textContent=selected.genre.toUpperCase();$("#chapterTag").textContent=s.title.toUpperCase();$("#stat1").textContent=selected.stats?.[0]||"ENERGY";$("#stat2").textContent=selected.stats?.[1]||"FOCUS";$("#val1").textContent=state.power+"%";$("#bar1").style.width=state.power+"%";$("#val2").textContent=state.focus+"%";$("#bar2").style.width=state.focus+"%";$("#clues").textContent=state.clues+" found";$("#bar3").style.width=Math.min(100,state.clues*20)+"%";$("#choices").innerHTML="";(window.TLSV26?.enhanceChoices(s,s.choices)||s.choices).forEach(([tag,label,next,consequence,effect])=>{let b=document.createElement("button");b.className="choice";let lower=label.toLowerCase();let hint=/attack|fight|force|break|burn|confront|land on|open the door/.test(lower)?"Direct action · higher immediate risk":/ask|question|talk|trust|show|call|contact|persuade/.test(lower)?"Social approach · may reveal motives":/scan|search|inspect|analy|trace|investigat|decode|record|check|study|examine|photograph/.test(lower)?"Investigate · gain information first":/hide|wait|stay|lock|seal|avoid|flee|retreat|stay in orbit/.test(lower)?"Cautious approach · preserve options":"Story decision · consequences may carry forward";b.innerHTML="<strong>"+safe(tag)+"</strong>"+safe(label)+'<small class="choice-hint">'+safe(hint)+'</small>';b.onclick=()=>choose(next,label,consequence,effect);$("#choices").appendChild(b)});saveProgress();
  const spokenKey=[selected.id,state.scene,s.line].join('|');
  if(voicePrefs.autoDialogue&&document.body.classList.contains('playing')&&lastSpokenDialogue!==spokenKey){lastSpokenDialogue=spokenKey;speakNaturally(s.line,s.mood||selected.genre)}
@@ -609,7 +627,7 @@ async function generateCoverArtwork(world,poster,button){
  pendingSceneArt.add(key);button.disabled=true;button.textContent='Generating cover…';
  console.info('ART: cover generation started',world.id);
  try{
-  const r=await fetch(tlsApiPath('/api/scene-image'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:world.title,genre:world.genre,hero:world.hero,mood:world.tone,label:'STORY COVER',title:world.title,speaker:'',line:'',narrative:world.desc,scene:'cover',beat:0,visualDirection:'Illustrate a distinctive dramatic anime story cover for this story world. No typography.'})});
+  const r=await fetch(tlsApiPath('/api/scene-image'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:world.title,genre:world.genre,hero:world.hero,mood:world.tone,label:'STORY COVER',title:world.title,speaker:'',line:'',narrative:world.desc,scene:'cover',beat:0,visualDirection:world.coverPrompt||'Illustrate a distinctive dramatic anime story cover for this story world. No typography.'})});
   const data=await r.json();if(!r.ok||!data.image)throw new Error(data.error||'Image response missing');
   generatedSceneArt.set(key,data.image);poster.style.backgroundImage=`url("${data.image}")`;button.textContent='Cover ready';console.info('ART: cover generated',world.id);
  }catch(e){button.textContent='Retry cover';console.error('ART: cover generation failed',world.id,e.message)}
@@ -658,6 +676,7 @@ function choose(next,label,authoredConsequence,choiceEffect){
  }
  const nextScene=tlsScene(next);
  if(!nextScene){console.warn('STORY: invalid next scene',selected.id,next);return;}
+ window.TLSV30?.recordChoice?.(selected,previous,label,nextScene);
  state.lastTransition=tlsChoiceFollowThrough(previous,label,nextScene,authoredConsequence);
  state.lastDecision={from:state.scene,to:next,label,at:Date.now()};
  state.path=Array.isArray(state.path)?state.path:[];
@@ -694,6 +713,7 @@ async function say(text){
  const status=$("#status"), send=$("#sendBtn");
  const current=tlsScene(state.scene)||selected.scenes.start;
  addLog("You said: “"+text+"”");
+ window.dispatchEvent(new CustomEvent('tls-v27-chat',{detail:{role:'player',speaker:'You',text,story:String(selected?.id||''),scene:String(state.scene||'')}}));
  send.disabled=true;status.textContent="Character is thinking…";
  try{
    let data;
@@ -710,6 +730,7 @@ async function say(text){
    const character=String(data.speaker||current.speaker).slice(0,55),reply=data.reply.slice(0,900);
    status.textContent=character+" replies: “"+reply+"”";
    addLog(character+" replied: “"+reply+"”");
+   window.dispatchEvent(new CustomEvent('tls-v27-chat',{detail:{role:'character',speaker:character,text:reply,story:String(selected?.id||''),scene:String(state.scene||'')}}));
    if(data.memory&&typeof data.memory==="string")addLog("Remembered: "+data.memory.slice(0,130));
    if(voicePrefs.autoDialogue)speakNaturally(reply,"conversational, expressive");
    console.info("AI: contextual character conversation received",state.scene);
@@ -717,11 +738,13 @@ async function say(text){
    const lower=text.toLowerCase();
    const reply=lower.includes("help")?"I want to help you. First, we need to understand what we're dealing with.":lower.includes("who")?"That's what I'm trying to figure out. Every answer leads to another question.":lower.includes("trust")?"Then I'll trust you. For now. Stay close.":"I hear you. Something has changed since you arrived. Let's look at the clues again.";
    status.textContent=String(current.speaker)+" replies: “"+reply+"” · Scripted fallback: "+String(err.message||"Local model unavailable").slice(0,160);
-   addLog("Offline reply: “"+reply+"”");
+   addLog("Scripted fallback (AI unavailable): “"+reply+"”");
+   window.dispatchEvent(new CustomEvent('tls-v27-chat',{detail:{role:'fallback',speaker:String(current.speaker||'Character'),text:reply,story:String(selected?.id||''),scene:String(state.scene||'')}}));
    if(voicePrefs.autoDialogue)speakNaturally(reply,"conversational, natural");
    console.warn("AI: scripted dialogue fallback",err.message);
  }finally{send.disabled=false}
 }
+window.TLSGameConversation={send:say,getContext:()=>({story:String(selected?.id||''),speaker:String(tlsScene(state.scene)?.speaker||'Character'),scene:String(state.scene||'')})};
 $("#sendBtn").onclick=()=>{const words=$("#words");const text=words.value;words.value="";say(text)};
 $("#words").addEventListener("keydown",e=>{if(e.key==="Enter")$("#sendBtn").click()});
 $("#speakBtn").onclick=()=>{let s=selected.scenes[state.scene];speakNaturally(s.line,s.mood||selected.genre)};$("#stopVoiceBtn").onclick=stopSpeaking;
@@ -1261,4 +1284,5 @@ function diagnostics(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",diagnostics);else diagnostics();
 })();
-</script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script></body></html>
+</script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js"></script><script src="/tls-v30.js"></script><script src="/tls-v31.js"></script></body></html>

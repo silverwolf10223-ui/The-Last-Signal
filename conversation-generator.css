@@ -1,0 +1,42 @@
+/* The Last Signal · v2.9 integrated conversation generator */
+#tlsConversationStudio[hidden]{display:none!important}
+#tlsConversationStudio{position:fixed;inset:0;z-index:100020;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#11172e 0%,#0a0c18 55%,#090b15 100%);padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),20px) max(env(safe-area-inset-left),12px);color:#f6f6ff}
+#tlsConversationStudio *{box-sizing:border-box}
+#tlsConversationStudio .tls-cg-wrap{max-width:690px;margin:0 auto;padding-bottom:30px}
+#tlsConversationStudio .tls-cg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px}
+#tlsConversationStudio h1{font-size:clamp(23px,6vw,33px);letter-spacing:-.03em;margin:3px 0 0;line-height:1.17;color:#faf8ff}
+#tlsConversationStudio .tls-cg-sub{font-size:11px;letter-spacing:.17em;font-weight:700;color:#a9a0ff;text-transform:uppercase}
+#tlsConversationStudio .tls-cg-panel{background:rgba(17,24,48,.82);border:1px solid #34416a;border-radius:19px;padding:15px;margin:12px 0;box-shadow:0 8px 38px #06091433}
+#tlsConversationStudio label{display:block;font-weight:700;font-size:13px;margin:0 0 7px;color:#dddffb}
+#tlsConversationStudio :is(select,input,textarea){display:block;width:100%;border:1px solid #3c4a73;border-radius:11px;background:#0a1225;color:#fff;font:inherit;font-size:15px;min-height:45px;padding:10px 12px;outline:none;box-shadow:none}
+#tlsConversationStudio :is(select,input,textarea):focus{border-color:#ae7bff;box-shadow:0 0 0 2px #915ff536}
+#tlsConversationStudio textarea{resize:vertical;min-height:70px;line-height:1.4}
+#tlsConversationStudio .tls-cg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#tlsConversationStudio .tls-cg-span{grid-column:1/-1}
+#tlsConversationStudio .tls-cg-portrait-row{display:flex;align-items:center;gap:14px;margin-bottom:15px}
+#tlsConversationStudio .tls-cg-avatar{width:78px;height:78px;flex:0 0 78px;border-radius:16px;background:radial-gradient(circle at 45% 25%,#774baf,#25265a 60%,#132442);border:1px solid #7568b3;display:flex;align-items:center;justify-content:center;font-size:39px;overflow:hidden}
+#tlsConversationStudio .tls-cg-title{font-size:20px;font-weight:750;line-height:1.25}
+#tlsConversationStudio .tls-cg-desc{font-size:13px;color:#b0bfdc;margin-top:5px;line-height:1.45}
+#tlsConversationStudio .tls-cg-button{border:1px solid #4b5a84;border-radius:11px;min-height:44px;padding:10px 14px;background:#172546;color:#f6f4ff;font-size:14px;font-weight:700;cursor:pointer}
+#tlsConversationStudio .tls-cg-button.main{border:none;background:linear-gradient(110deg,#8655ff,#bd43e8);color:white}
+#tlsConversationStudio .tls-cg-button:disabled{opacity:.55;cursor:wait}
+#tlsConversationStudio .tls-cg-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+#tlsConversationStudio .tls-cg-actions>*{flex:1 1 110px}
+#tlsConversationStudio .tls-cg-chat{min-height:260px;max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:linear-gradient(160deg,#090f20,#12102c);border:1px solid #293557;border-radius:14px}
+#tlsConversationStudio .tls-cg-message{max-width:90%;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:15px;padding:10px 13px}
+#tlsConversationStudio .tls-cg-message span{display:block;font-size:11px;letter-spacing:.04em;font-weight:750;margin-bottom:4px;opacity:.75}
+#tlsConversationStudio .tls-cg-character{align-self:flex-start;background:#222845;border:1px solid #445079;border-bottom-left-radius:4px}
+#tlsConversationStudio .tls-cg-player{align-self:flex-end;background:linear-gradient(120deg,#364b8b,#6441a4);border-bottom-right-radius:4px}
+#tlsConversationStudio .tls-cg-empty{margin:auto;text-align:center;max-width:260px;line-height:1.6;font-size:14px;color:#b0bdd8}
+#tlsConversationStudio .tls-cg-inputline{display:flex;gap:8px;margin-top:12px}
+#tlsConversationStudio .tls-cg-inputline input{min-width:0;flex:1}
+#tlsConversationStudio .tls-cg-inputline button{flex:0 0 auto}
+#tlsConversationStudio .tls-cg-promptbar{display:flex;gap:6px;overflow-x:auto;padding:10px 0 1px}
+#tlsConversationStudio .tls-cg-promptbar button{white-space:nowrap;font-size:12px;min-height:33px;border-radius:999px;padding:6px 11px}
+#tlsConversationStudio .tls-cg-status{min-height:20px;font-size:12px;color:#b0bfdc;line-height:1.5;margin:10px 0 0}
+#tlsConversationStudio .tls-cg-tip{font-size:12px;line-height:1.55;color:#adbad7}
+#tlsConversationStudio .tls-cg-label{display:inline-flex;align-items:center;gap:7px;font-size:11px;background:#24344f;border:1px solid #4c607e;border-radius:999px;padding:5px 10px;color:#d9e7ff}
+#tlsConversationStudio .tls-cg-hidden{display:none!important}
+#tlsConversationStudio .tls-cg-back{white-space:nowrap}
+.tls-cg-home .tls-menu-icon{color:#e4abff}
+@media(max-width:380px){#tlsConversationStudio .tls-cg-grid{grid-template-columns:1fr}#tlsConversationStudio .tls-cg-inputline{flex-wrap:wrap}#tlsConversationStudio .tls-cg-inputline input{flex-basis:100%}#tlsConversationStudio .tls-cg-inputline button{flex:1}}

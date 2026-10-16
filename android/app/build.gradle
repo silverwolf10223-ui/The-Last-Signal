@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+// Reuse the SAME Android signing key for every published update. Never commit the keystore.
+def releaseKeyFile = System.getenv('TLS_RELEASE_KEYSTORE')
+def releaseKeyPassword = System.getenv('TLS_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('TLS_RELEASE_KEY_ALIAS')
+def releaseAliasPassword = System.getenv('TLS_RELEASE_KEY_PASSWORD')
+def hasReleaseKey = [releaseKeyFile, releaseKeyPassword, releaseKeyAlias, releaseAliasPassword].every { it != null && !it.isEmpty() }
+android {
+    namespace 'com.lastsignal.story'
+    ndkVersion '27.2.12479018'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.lastsignal.story'
+        minSdk 29
+        targetSdk 35
+        ndk { abiFilters 'arm64-v8a' }
+        versionCode 15
+        versionName '3.1.0'
+    }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(releaseKeyFile)
+                storePassword releaseKeyPassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseAliasPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// Keep the website and Android app using the exact same UI source and 100 fixed covers.
+// Android build copies just the offline client assets into the APK.
+tasks.register('syncGameAssets', Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'age-story-packs.js', 'manifest.webmanifest', 'sw.js', 'admin-workspace.js', 'admin-workspace.css', 'update-center.js', 'tls-v26.js', 'tls-v26.css', 'tls-v27.js', 'tls-v27.css', 'tls-v28.js', 'tls-v28.css', 'tls-v28-shared.js', 'tls-v30.js', 'tls-v30.css', 'tls-v31.js', 'tls-v31.css', 'conversation-generator.js', 'conversation-generator.css', 'content/live-pack.json'
+        include 'admin-content.html', 'admin-content.js', 'web-publisher-client.js', 'covers/**', 'scene-art/**', 'icons/**', 'art/**'
+    }
+    into('src/main/assets/www')
+}
+tasks.named('preBuild') { dependsOn('syncGameAssets') }
