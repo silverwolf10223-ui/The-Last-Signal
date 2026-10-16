@@ -1,0 +1,63 @@
+name: Upgrade The Last Signal Publisher Limits
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out The Last Signal
+        uses: actions/checkout@v4
+      - name: Increase safe web update limits
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def replace(filename, old, new):
+              path=Path(filename)
+              if not path.is_file():
+                  raise SystemExit('Missing required source: '+filename)
+              text=path.read_text(encoding='utf-8')
+              if new in text:
+                  print(filename, 'already upgraded:', old[:65]);return
+              if old not in text:
+                  raise SystemExit('Source has changed, review before applying: '+filename+' / '+old[:65])
+              path.write_text(text.replace(old,new),encoding='utf-8')
+              print(filename, 'upgraded:', old[:65])
+          replace('web-publisher.mjs',
+              'const MAX_ZIP=12_000_000,MAX_UNZIPPED=20_000_000,MAX_FILES=60;',
+              'const MAX_ZIP=48_000_000,MAX_UNZIPPED=120_000_000,MAX_FILES=240;')
+          replace('web-publisher.mjs', "ZIP exceeds 12 MB.", "ZIP exceeds 48 MB.")
+          replace('web-publisher.mjs', 'uncomp>6_000_000', 'uncomp>12_000_000')
+          replace('web-publisher.mjs', 'Select a valid ZIP under 12 MB.', 'Select a valid ZIP under 48 MB.')
+          replace('web-publisher-client.js', 'f.size>12000000', 'f.size>48000000')
+          replace('web-publisher-client.js', 'ZIP under 12 MB', 'ZIP under 48 MB')
+          replace('admin-content.html', 'maximum 12 MB', 'maximum 48 MB')
+          replace('server.mjs', 'express.json({ limit: "17mb" })', 'express.json({ limit: "66mb" })')
+          replace('update-center.js',
+              "$('tlsUpdateAuto').checked=localStorage.getItem(AUTO)==='1';",
+              "$('tlsUpdateAuto').checked=localStorage.getItem(AUTO)!=='0';")
+          PY
+      - name: Verify JavaScript
+        shell: bash
+        run: |
+          node --check web-publisher.mjs
+          node --check web-publisher-client.js
+          node --check server.mjs
+          node --check update-center.js
+      - name: Commit and publish changes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add web-publisher.mjs web-publisher-client.js admin-content.html server.mjs update-center.js
+          if git diff --cached --quiet; then
+            echo 'Publisher was already upgraded.'
+          else
+            git commit -m 'TLS v3.2.1: increase safe web publisher limits'
+            git push origin HEAD:main
+          fi
