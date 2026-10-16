@@ -1,0 +1,1 @@
+Scene art now requests automatically on scene change. Covers are generated individually with a button to avoid generating 100 paid images. Generated images are cached in memory only for this page session; refreshing requires regeneration. Check INTERACTIVE ANIME logs for ART messages.

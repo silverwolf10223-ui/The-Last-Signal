@@ -1,0 +1,1 @@
+Updated OpenAI JSON response instructions for /api/create-story and /api/story. Local test first. AI image endpoint unchanged.

@@ -1,0 +1,9 @@
+The Last Signal — story launch fix
+
+Removed the competing temporary story controller that raised selected initialization errors.
+Create Story now launches its generated world directly, without routing through a second button controller.
+Create Story displays the actual server error instead of a generic message.
+
+AI generation requires the Node server running and OPENAI_API_KEY set with API billing/access.
+In Termux: unzip the ZIP, cd into The-Last-Signal-main, npm install, npm start. Open http://localhost:3000
+If you already have an extracted folder, back it up before replacing it.

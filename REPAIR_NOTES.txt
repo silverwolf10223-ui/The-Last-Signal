@@ -1,0 +1,1 @@
+Fixed root startup crash: makeBonusWorld used cfg.choices[0] even when choices was undefined. Added defaults. Corrected generated story loop to create exactly 100 stories, rather than 56. Browser-tested Select Story -> story launch -> return, Create Story opening and empty prompt validation. AI generation requires configured OpenAI API key and has not been live-tested.

@@ -37,7 +37,8 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'The Last Signal',
     online: true,
-    version: '2.6-image-api',
+    version: '2.6.1-webview-connection',
+    storyGenerationRoute: true,
     sceneImageRoute: true,
     studioImageRoute: true,
     imageApiConfigured: Boolean(client)
