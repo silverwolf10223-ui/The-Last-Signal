@@ -1,0 +1,275 @@
+name: Build The Last Signal Updated APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'New Android version, e.g. 3.2.5'
+        required: true
+        default: '3.2.5'
+        type: string
+      version_code:
+        description: 'New Android build number (greater than installed build 16)'
+        required: true
+        default: '17'
+        type: string
+      publish_to_feed:
+        description: 'Publish this verified APK to the Render auto-update feed'
+        required: true
+        default: true
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'update-center.js'
+      - 'tls-*.js'
+      - 'tls-*.css'
+      - 'conversation-generator.js'
+      - 'conversation-generator.css'
+      - 'age-story-packs.js'
+      - 'sw.js'
+      - 'admin-workspace.js'
+      - 'admin-workspace.css'
+      - 'content/**'
+      - 'covers/**'
+      - 'scene-art/**'
+      - 'art/**'
+      - 'icons/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tls-android-release-main
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # This is the public signing-CERTIFICATE fingerprint from the
+      # previously installed, successful 3.2.4 (build 16) GitHub build.
+      # It is NOT a private signing key.
+      ORIGINAL_SIGNER_SHA256: '53afed7fab1593c810458d23c54a4b260e0e46c9d754c9dc18c707b94ce6fb66'
+      # Honor the GitHub secret as an extra check, if it is available.
+      SIGNER_SECRET: ${{ secrets.TLS_ANDROID_SIGNER_SHA256 }}
+      WILL_PUBLISH: ${{ github.event_name == 'push' || inputs.publish_to_feed }}
+      NEXT_NAME_INPUT: ${{ inputs.version_name }}
+      NEXT_CODE_INPUT: ${{ inputs.version_code }}
+
+    steps:
+      - name: Check out the latest game source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up the next APK version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          gradle = Path('android/app/build.gradle')
+          if not gradle.is_file():
+              raise SystemExit('Missing android/app/build.gradle')
+          src = gradle.read_text(encoding='utf-8')
+          code_match = re.search(r'(?m)^(\s*versionCode\s+)(\d+)\s*$', src)
+          name_match = re.search(r'''(?m)^(\s*versionName\s+)['"]([^'"]+)['"]\s*$''', src)
+          if not code_match or not name_match:
+              raise SystemExit('Cannot find the app version fields in build.gradle')
+
+          source_code = int(code_match.group(2))
+          source_name = name_match.group(2)
+          latest = Path('releases/latest.json')
+          published_code = 0
+          published_name = '3.2.4'
+          if latest.is_file():
+              release = json.loads(latest.read_text(encoding='utf-8'))
+              published_code = int(release['versionCode'])
+              published_name = str(release['versionName'])
+          minimum_code = max(source_code, published_code, 16)
+
+          is_automatic = os.environ['GITHUB_EVENT_NAME'] == 'push'
+          if is_automatic:
+              code = minimum_code + 1
+              def version_tuple(v):
+                  if not re.fullmatch(r'\d+\.\d+\.\d+', v):
+                      raise SystemExit('Invalid source or published version')
+                  return tuple(map(int, v.split('.')))
+              old = max((source_name, published_name, '3.2.4'), key=version_tuple)
+              major, minor, patch = version_tuple(old)
+              name = f'{major}.{minor}.{patch + 1}'
+          else:
+              name = os.environ['NEXT_NAME_INPUT']
+              code_text = os.environ['NEXT_CODE_INPUT']
+              if not re.fullmatch(r'\d+\.\d+\.\d+', name):
+                  raise SystemExit('Version name must look like 3.2.5')
+              if not re.fullmatch(r'[1-9]\d{0,8}', code_text):
+                  raise SystemExit('Version code must be a positive integer')
+              code = int(code_text)
+              if code <= minimum_code:
+                  raise SystemExit(f'Build number must exceed {minimum_code}. Enter a higher version_code.')
+
+          src = src[:code_match.start(2)] + str(code) + src[code_match.end(2):]
+          src, count = re.subn(
+              r'''(?m)^(\s*versionName\s+)['"][^'"]+['"]\s*$''',
+              lambda m: m.group(1) + "'" + name + "'", src, count=1)
+          if count != 1:
+              raise SystemExit('Could not set versionName')
+          gradle.write_text(src, encoding='utf-8')
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'NEXT_CODE={code}\nNEXT_NAME={name}\n')
+          print(f'Preparing Android {name} (build {code})')
+          PY
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Fetch native conversation engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENGINE='android/app/src/main/cpp/llama.cpp'
+          if [ ! -f "$ENGINE/CMakeLists.txt" ]; then
+            rm -rf "$ENGINE"
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "$ENGINE"
+          fi
+
+      - name: Load original Android app signing key
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for key in TLS_KEYSTORE_B64 TLS_RELEASE_STORE_PASSWORD TLS_RELEASE_KEY_ALIAS TLS_RELEASE_KEY_PASSWORD; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Missing $key. Do not make a new signing key."
+              exit 1
+            fi
+          done
+          printf '%s' "$TLS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/tls-original.jks"
+          chmod 600 "$RUNNER_TEMP/tls-original.jks"
+          echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/tls-original.jks" >> "$GITHUB_ENV"
+
+      - name: Compile signed Android APK
+        working-directory: android
+        shell: bash
+        env:
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleRelease
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify installed signing certificate and APK version
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK='android/app/build/outputs/apk/release/app-release.apk'
+          TOOL="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOL/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/tls-cert.txt"
+          "$TOOL/aapt" dump badging "$APK" | grep -F "versionCode='$NEXT_CODE'" | grep -F "name='com.lastsignal.story'"
+          ACTUAL=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/tls-cert.txt" | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          EXPECTED=$(printf '%s' "$ORIGINAL_SIGNER_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          OPTIONAL=$(printf '%s' "$SIGNER_SECRET" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')
+          echo "Signed APK certificate fingerprint: $ACTUAL"
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo '::error::APK certificate differs from the original working build 16. Publishing stopped.'
+            exit 1
+          fi
+          if [ -n "$OPTIONAL" ] && [ "$OPTIONAL" != "$EXPECTED" ]; then
+            echo '::error::TLS_ANDROID_SIGNER_SHA256 differs from the verified original certificate.'
+            exit 1
+          fi
+          echo 'Original signing certificate verified.'
+
+      - name: Create downloadable APK and ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/The-Last-Signal-$NEXT_NAME.apk"
+          (cd dist && zip -9 "The-Last-Signal-$NEXT_NAME-APK.zip" "The-Last-Signal-$NEXT_NAME.apk")
+          unzip -t "dist/The-Last-Signal-$NEXT_NAME-APK.zip"
+
+      - name: Upload APK and ZIP to GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-Updated-Android-APK
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK to the Render automatic-update feed
+        if: ${{ github.event_name == 'push' || inputs.publish_to_feed }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p releases
+          APK_FILE="the-last-signal-$NEXT_NAME.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "releases/$APK_FILE"
+          FILE_SIZE=$(stat -c%s "releases/$APK_FILE")
+          if [ "$FILE_SIZE" -ge 95000000 ]; then
+            echo '::error::APK exceeds safe GitHub repository file size; use a separate release host.'
+            exit 1
+          fi
+          APK_SHA256=$(sha256sum "releases/$APK_FILE" | cut -d' ' -f1)
+          export APK_SHA256 APK_FILE
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = Path('releases/latest.json')
+          old_apk = None
+          if manifest.is_file():
+              old_apk = json.loads(manifest.read_text(encoding='utf-8')).get('apkFile')
+          manifest.write_text(json.dumps({
+              'apkFile': os.environ['APK_FILE'],
+              'versionCode': int(os.environ['NEXT_CODE']),
+              'versionName': os.environ['NEXT_NAME'],
+              'sha256': os.environ['APK_SHA256'],
+              'notes': 'Signed Android update for The Last Signal.'
+          }, indent=2) + '\n', encoding='utf-8')
+          if old_apk and old_apk != os.environ['APK_FILE']:
+              old = Path('releases') / old_apk
+              if old.is_file():
+                  old.unlink()
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add android/app/build.gradle releases/
+          if git diff --cached --quiet; then
+            echo 'Release already exists; no changes to push.'
+          else
+            git commit -m "Publish The Last Signal Android $NEXT_NAME (build $NEXT_CODE)"
+            git push origin HEAD:main
+          fi
