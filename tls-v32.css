@@ -361,6 +361,3 @@ body.playing .talk-overlay.hide{display:none!important}
 @media(max-width:360px){#storyGrid{gap:8px!important}#storyGrid .story-info{padding:8px!important}
 body.playing .story-topbar{gap:5px!important}body.playing .story-topbar .btn{font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){body .scene-art{animation:none!important}}
-
-/* Preserve a clear look at the character rather than covering her face with advertising copy. */
-body.tls-home-screen:not(.playing) .tls-home-hero .tls-hero-content h2{display:none!important}

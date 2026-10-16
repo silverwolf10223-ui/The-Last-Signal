@@ -127,8 +127,6 @@ window.TLSWebAutoUpdate={check};
    if(dash)hero.after(dash);
    const eyebrow=hero.querySelector('.tls-eyebrow');
    if(eyebrow)eyebrow.textContent='✧ THE LAST SIGNAL · ANIME STORIES';
-   const pill=document.querySelector('#tlsV30Dash .tls-v30-pill');
-   if(pill)pill.textContent='WEB VISUALS · v3.3';
   }
   try{
    if(typeof worlds!=='undefined'&&Array.isArray(worlds)){
