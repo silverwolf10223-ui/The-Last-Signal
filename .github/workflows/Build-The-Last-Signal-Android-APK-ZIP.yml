@@ -1,0 +1,197 @@
+name: Build Last Signal Android APK ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: New Android version name
+        required: true
+        default: '3.2.4'
+        type: string
+      version_code:
+        description: Must exceed installed version code 10 and previous builds
+        required: true
+        default: '16'
+        type: string
+      publish_update_feed:
+        description: Publish this tested signed APK to the automatic update feed
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: last-signal-android-apk-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout game source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Validate source and set requested version
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.version_name }}
+          APP_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path('android/app/build.gradle')
+          if not p.is_file(): raise SystemExit('Android project is missing')
+          s = p.read_text()
+          name, code = os.environ['APP_VERSION'], os.environ['APP_CODE']
+          if not re.fullmatch(r'\d+\.\d+\.\d+', name): raise SystemExit('Invalid version name')
+          if not re.fullmatch(r'[1-9]\d{0,8}', code): raise SystemExit('Invalid version code')
+          m = re.search(r'(?m)^\s*versionCode\s+(\d+)\s*$', s)
+          n = re.search(r'(?m)^\s*versionName\s+[\'"][^\'"]+[\'"]\s*$', s)
+          if not m or not n: raise SystemExit('Unexpected Android version configuration')
+          if int(code) <= int(m.group(1)) or int(code) <= 10:
+              raise SystemExit('Version code must exceed current source and installed version')
+          s = s[:m.start(1)] + code + s[m.end(1):]
+          n = re.search(r'(?m)^\s*versionName\s+[\'"][^\'"]+[\'"]\s*$', s)
+          s = s[:n.start()] + "        versionName '" + name + "'" + s[n.end():]
+          p.write_text(s)
+          print('Building Android', name, 'versionCode', code)
+          PY
+
+      - name: Configure Android build tools
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install required native tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+          if [ ! -d android/app/src/main/cpp/llama.cpp ]; then
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/llama.cpp
+          fi
+
+      - name: Configure existing signing certificate
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for NAME in TLS_KEYSTORE_B64 TLS_RELEASE_STORE_PASSWORD TLS_RELEASE_KEY_ALIAS TLS_RELEASE_KEY_PASSWORD; do
+            if [ -z "${!NAME}" ]; then
+              echo "::error::Missing GitHub Actions secret: $NAME. An unsigned or newly signed APK cannot safely replace the installed app."
+              exit 1
+            fi
+          done
+          printf '%s' "$TLS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/last-signal-original.jks"
+          chmod 600 "$RUNNER_TEMP/last-signal-original.jks"
+          echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/last-signal-original.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK from latest GitHub source
+        working-directory: android
+        shell: bash
+        env:
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon assembleRelease
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify APK package and signature
+        shell: bash
+        env:
+          EXPECTED_SHA256: ${{ secrets.TLS_ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/signer.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 2
+          grep -q "package: name='com.lastsignal.story'" <("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
+          FOUND=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signer.txt" | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ': ')
+          echo "New APK signer SHA-256: $FOUND"
+          if [[ -n "$EXPECTED_SHA256" ]]; then
+            EXPECTED=$(echo "$EXPECTED_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ': ')
+            if [[ "$FOUND" != "$EXPECTED" ]]; then
+              echo '::error::Signing certificate differs from the recorded original app certificate.'
+              exit 1
+            fi
+          else
+            echo '::warning::Original installed APK signer not verified. Installation may fail if it was signed using a different (e.g. debug) key.'
+          fi
+
+      - name: Put signed APK inside a ZIP
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/The-Last-Signal-${APP_VERSION}.apk"
+          cd dist
+          zip -9 "The-Last-Signal-${APP_VERSION}-Android-APK.zip" "The-Last-Signal-${APP_VERSION}.apk"
+          unzip -t "The-Last-Signal-${APP_VERSION}-Android-APK.zip"
+
+      - name: Provide APK ZIP download in GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-Android-APK-ZIP
+          path: dist/The-Last-Signal-*-Android-APK.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish to automatic Android update feed (opt-in)
+        if: ${{ inputs.publish_update_feed }}
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.version_name }}
+          APP_CODE: ${{ inputs.version_code }}
+          EXPECTED_SHA256: ${{ secrets.TLS_ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$EXPECTED_SHA256" ]]; then
+            echo '::error::Refusing to publish without TLS_ANDROID_SIGNER_SHA256 of the original installed app.'
+            exit 1
+          fi
+          NAME="The-Last-Signal-${APP_VERSION}.apk"
+          mkdir -p releases
+          cp "dist/$NAME" "releases/$NAME"
+          SIZE=$(stat -c%s "releases/$NAME")
+          if (( SIZE > 95000000 )); then
+            echo '::error::APK is too large for safe git storage; use an external binary host.'
+            exit 1
+          fi
+          SHA=$(sha256sum "releases/$NAME" | cut -d' ' -f1)
+          python3 - "$NAME" "$SHA" <<'PY'
+          from pathlib import Path
+          import json, os, sys
+          Path('releases/latest.json').write_text(json.dumps({
+            'apkFile': sys.argv[1],
+            'versionCode': int(os.environ['APP_CODE']),
+            'versionName': os.environ['APP_VERSION'],
+            'sha256': sys.argv[2],
+            'notes': 'The Last Signal signed Android app upgrade and automatic update support'
+          }, indent=2) + '\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add android/app/build.gradle "releases/$NAME" releases/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Last Signal signed Android ${APP_VERSION} (${APP_CODE})"
+            git push origin HEAD:main
+          fi
