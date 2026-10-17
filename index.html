@@ -164,7 +164,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <div class="profile-genres">
 <label><input type="checkbox" name="profileGenre" value="fantasy" checked> Fantasy & magic</label><label><input type="checkbox" name="profileGenre" value="romance" checked> Romance & drama</label><label><input type="checkbox" name="profileGenre" value="mystery" checked> Mystery & detective</label><label><input type="checkbox" name="profileGenre" value="action" checked> Action & adventure</label><label><input type="checkbox" name="profileGenre" value="scifi" checked> Sci-fi & cyberpunk</label><label><input type="checkbox" name="profileGenre" value="horror"> Horror & survival</label><label><input type="checkbox" name="profileGenre" value="school"> School life & friendship</label><label><input type="checkbox" name="profileGenre" value="supernatural"> Supernatural</label>
 </div>
-<label class="tls-mature-label hide" style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px"><input type="checkbox" id="includeMature" style="width:auto" > Allow mature story themes (18+ only; provider safety limits still apply)</label>
+
 <div class="custom-form-grid" style="margin-top:12px"><div><label for="storyCensor">Story content filter</label><select id="storyCensor"><option value="strong">Strong — mild themes only</option><option value="moderate" selected>Moderate — non-graphic peril and romance</option><option value="light">Light — broader themes, still non-explicit</option></select></div><div><label for="imageCensor">Picture content filter</label><select id="imageCensor"><option value="strong" selected>Strong — family-friendly</option><option value="moderate">Moderate — action, no graphic injury</option><option value="light">Light — intense atmosphere, subject to age safeguards</option></select></div></div>
 <p class="muted settings-note">Content filters guide story generation and image prompts. They cannot guarantee every generated result will perfectly follow the selected level.</p>
 <button class="btn full" id="saveProfileBtn" type="button">✦ Enter The Last Signal</button><p id="profileStatus" class="log" role="status" aria-live="polite">Your choices will be saved on this device.</p><button class="btn full tls-setup-close hide" id="closeProfileBtn" type="button">← Back to Main Menu</button>
@@ -178,7 +178,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <div class="tls-menu-utility"><button class="btn" id="homeSettingsOption" type="button">⚙ Settings</button></div>
 </div>
 <section class="panel hide tls-save-panel" id="myStoriesPanel"><div class="tls-heading tls-panel-heading"><div><span class="tls-eyebrow">YOUR PERSONAL LIBRARY</span><h2>◈ My Stories</h2><p class="muted">Every adventure here is one you actually entered. Your choices are yours.</p></div><button type="button" class="btn" id="backFromMyStories">← Home</button></div><div id="myStoriesList" class="tls-saves"></div><div class="tls-backup-actions"><button type="button" class="btn" id="exportSaves">↓ Export backup</button><button type="button" class="btn" id="importSaves">↑ Import backup</button><input type="file" id="importSavesFile" accept=".json,application/json" class="hide" /></div><p id="saveMessage" class="muted" role="status">Save data is stored on this device until you export a backup.</p></section><div id="storySelection" class="hide"><h2>Choose your story world</h2><p class="muted" id="storyLibraryInfo">Pick an adventure to begin or continue.</p><div class="tls-story-filters" id="storyCategoryTabs" role="group" aria-label="Story collections"></div><div class="tls-story-count" id="storyLibraryCount" aria-live="polite"></div><div class="story-grid" id="storyGrid"></div><button class="btn primary full" id="startBtn">Start selected story →</button><button class="btn full" id="backOptionsFromSelect">← Back</button></div>
-<section class="panel custom-story-panel hide" id="customStoryPanel"><h2>✦ Create your own anime story</h2><p class="muted" style="font-size:13px;margin-bottom:10px">Describe your idea and the AI will build characters, scenes, and branching choices for you.</p><label for="customIdea">Your story idea</label><textarea id="customIdea" rows="4" maxlength="1800" placeholder="Example: A shy apprentice discovers her reflection is sending warnings from a future where the moon has disappeared..."></textarea><div class="custom-form-grid"><div><label for="customGenre">Genre</label><select id="customGenre"><option>Anime fantasy adventure</option><option>Romance / drama</option><option>Survival horror</option><option>Cyberpunk mystery</option><option>Detective noir</option><option>Science fiction</option><option>School life / friendship</option><option>Supernatural mystery</option><option>Action / tournament</option></select></div><div><label for="customHero">Main character</label><input id="customHero" maxlength="100" placeholder="Name or leave blank for AI" /></div></div><button class="btn primary full" id="generateStoryBtn">✦ Generate my story</button><p class="log" id="customStoryStatus">AI story creation needs the online game server. Built-in stories work offline.</p><button class="btn full" id="backOptionsFromCreate" type="button">← Back to start options</button></section></section>
+<section class="panel custom-story-panel hide" id="customStoryPanel"><h2>✦ Create your own anime story</h2><p class="muted" style="font-size:13px;margin-bottom:10px">Describe your idea and the AI will build characters, scenes, and branching choices for you.</p><label for="customIdea">Your story idea</label><textarea id="customIdea" rows="4" maxlength="1800" placeholder="Example: A shy apprentice discovers her reflection is sending warnings from a future where the moon has disappeared..."></textarea><div class="custom-form-grid"><div><label for="customGenre">Genre</label><select id="customGenre"><option>Anime fantasy adventure</option><option>Romance / drama</option><option>Survival horror</option><option>Cyberpunk mystery</option><option>Detective noir</option><option>Science fiction</option><option>School life / friendship</option><option>Supernatural mystery</option><option>Action / tournament</option><option>Extreme horror / gore (adult)</option><option>Pure romance / drama (adult)</option><option>Ecchi / romantic comedy (adult, non-explicit)</option><option>Psychological thriller</option><option>Cozy fantasy</option></select></div><div><label for="customHero">Main character</label><input id="customHero" maxlength="100" placeholder="Name or leave blank for AI" /></div></div><button class="btn primary full" id="generateStoryBtn">✦ Generate my story</button><p class="log" id="customStoryStatus">AI story creation needs the online game server. Built-in stories work offline.</p><button class="btn full" id="backOptionsFromCreate" type="button">← Back to start options</button></section></section>
 <section id="game" class="hide">
 <div class="tools"><button class="btn" id="libraryBtn">⌂ Home</button><button class="btn" id="gameMenuBtn" type="button">☰ Game Menu</button><span class="tag" id="genreTag">SURVIVAL HORROR</span><span class="tag" id="chapterTag">CHAPTER 1</span></div>
 <section class="stage" id="stage" data-style="survival"><div class="scene-art"></div><div class="scan"></div><div class="scene-label" id="sceneLabel">SCENE 01</div><div class="character"><div class="face"><div class="hair"></div><i class="eye left"></i><i class="eye right"></i><i class="mouth"></i></div><div class="coat"></div></div><div class="caption"><b id="speaker">MAYA · RESEARCHER</b><p id="line"></p></div></section>
@@ -189,7 +189,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 </section>
 <section id="gameDrawer" class="tls-drawer hide" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="tls-drawer-content"><div class="tls-heading tls-drawer-heading"><div><span class="tls-eyebrow">THE LAST SIGNAL / ADVENTURE</span><h2 id="drawerTitle">✦ Game Menu</h2><p id="tlsDrawerSubtitle" class="muted">Your story, your choices.</p></div><button class="btn" type="button" id="closeGameDrawer">✕ Close</button></div><div class="tls-menu-title tls-drawer-label"><span>YOUR WORLD</span><span class="tls-menu-rule"></span><span>EXPLORE</span></div><nav class="tls-game-nav" id="gameNav"><button class="btn" data-panel="inventory"><span class="tls-nav-icon">🎒</span><span>Inventory<small>Items & equipment</small></span></button><button class="btn" data-panel="character"><span class="tls-nav-icon">◈</span><span>Character<small>Skills & progress</small></span></button><button class="btn" data-panel="journal"><span class="tls-nav-icon">☷</span><span>Journal<small>Story memories</small></span></button><button class="btn" data-panel="world"><span class="tls-nav-icon">⌖</span><span>World Map<small>Locations</small></span></button><button class="btn" data-panel="relationships"><span class="tls-nav-icon">♡</span><span>Relationships<small>People & bonds</small></span></button><button class="btn" data-panel="base"><span class="tls-nav-icon">⌂</span><span>Home / Base<small>Your sanctuary</small></span></button><button class="btn" data-panel="timeline"><span class="tls-nav-icon">⤴</span><span>Timeline<small>Alternate paths</small></span></button><button class="btn" data-panel="my-stories"><span class="tls-nav-icon">▣</span><span>My Stories<small>Save slots</small></span></button></nav><div id="drawerBody" class="tls-drawer-body"></div></div></section>
 <section id="settingsModal" class="settings-modal hide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-card"><div class="settings-head"><h2 id="settingsTitle">Game settings</h2><button class="btn" id="closeSettings">Done ✕</button></div>
-<div class="panel" style="padding:12px;margin:12px 0"><h3>Content & personalization</h3><p class="tls-settings-profile-hint" id="settingsProfileSummary">Your age and character preferences are saved from first-time setup.</p><p class="muted settings-note">Initial age and gender were saved during first-time setup and cannot be reopened in normal gameplay.</p><div id="settingsAdultBlock" class="tls-adult-block hide"><label for="settingsAdultToggle" class="tls-adult-label"><span>Adult story themes (18+)</span><input type="checkbox" id="settingsAdultToggle" style="width:20px;height:20px;accent-color:#a779ff"></label><p class="muted settings-note">Only available for profiles age 18 or older. This does not override the safety policies of any AI service.</p><label for="settingsNudityToggle" class="tls-adult-label" style="margin-top:12px"><span>Adult nudity preference (18+)<small style="display:block;color:#a6b4cc;font-weight:400">Request non-sexual adult nudity in eligible story artwork. Availability depends on the active image engine.</small></span><input type="checkbox" id="settingsNudityToggle" style="width:20px;height:20px;accent-color:#a779ff"></label><p class="muted settings-note">This preference cannot enable unrestricted explicit sexual images or override online service restrictions. It is saved on this device.</p></div><label for="settingsStoryCensor">Story censorship</label><select id="settingsStoryCensor"><option value="strong">Strong — mild themes only</option><option value="moderate">Moderate — non-graphic peril and romance</option><option value="light">Light — broader themes, still non-explicit</option></select><label for="settingsImageCensor">Picture censorship</label><select id="settingsImageCensor"><option value="strong">Strong — family-friendly</option><option value="moderate">Moderate — action, no graphic injury</option><option value="light">Light — intense atmosphere, subject to age safeguards</option></select><label for="settingsLookFor">Show more of</label><select id="settingsLookFor"><option value="female">Female characters</option><option value="male">Male characters</option><option value="balanced">Balanced mix</option></select><button class="btn full" id="saveContentSettings" type="button">Save content settings</button><p class="muted settings-note" id="contentSettingsStatus">These preferences guide recommendations and generation.</p></div><div class="panel tls-ai-settings"><h3>AI &amp; images</h3>
+<div class="panel" style="padding:12px;margin:12px 0"><h3>Content & personalization</h3><p class="tls-settings-profile-hint" id="settingsProfileSummary">Your age and character preferences are saved from first-time setup.</p><p class="muted settings-note">Initial age and gender were saved during first-time setup and cannot be reopened in normal gameplay.</p><label for="settingsStoryCensor">Story censorship</label><select id="settingsStoryCensor"><option value="strong">Strong — mild themes only</option><option value="moderate">Moderate — non-graphic peril and romance</option><option value="light">Light — broader themes, still non-explicit</option></select><label for="settingsImageCensor">Picture censorship</label><select id="settingsImageCensor"><option value="strong">Strong — family-friendly</option><option value="moderate">Moderate — action, no graphic injury</option><option value="light">Light — intense atmosphere, subject to age safeguards</option></select><label for="settingsLookFor">Show more of</label><select id="settingsLookFor"><option value="female">Female characters</option><option value="male">Male characters</option><option value="balanced">Balanced mix</option></select><button class="btn full" id="saveContentSettings" type="button">Save content settings</button><p class="muted settings-note" id="contentSettingsStatus">These preferences guide recommendations and generation.</p></div><div class="panel tls-ai-settings"><h3>AI &amp; images</h3>
 <div class="tls-ai-mode-control" style="border:1px solid #755fc455;border-radius:15px;background:linear-gradient(135deg,#17132fa8,#0c263599);padding:13px;margin:12px 0">
  <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#c4adff">✦ STORY INTELLIGENCE</div>
  <label for="tlsOnlineAiToggle" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;cursor:pointer"><span><b>Online AI</b><small style="display:block;color:#9cb9cf">Off = free AI on your phone · On = hosted AI with API credits</small></span><input type="checkbox" id="tlsOnlineAiToggle" style="width:24px;height:24px;accent-color:#a478ff" /></label>
@@ -518,19 +518,19 @@ let tlsStoryCategory='all';
 function tlsAudience(){
  let profile={};try{profile=JSON.parse(localStorage.getItem('tls_player_profile_v1')||'{}')||{}}catch(e){}
  const age=Number(profile.age);
- return {age:Number.isInteger(age)&&age>=1&&age<=100?age:null,mature:age>=18&&profile.mature===true,allowNudity:age>=18&&profile.mature===true&&profile.allowNudity===true,genres:Array.isArray(profile.genres)?profile.genres:[]};
+ return {age:Number.isInteger(age)&&age>=1&&age<=100?age:null,mature:age>=18,allowNudity:age>=18&&profile.allowNudity===true,genres:Array.isArray(profile.genres)?profile.genres:[]};
 }
 function tlsStoryAllowed(w){
  const p=tlsAudience();
- if(w.audience==='adult')return p.age!==null&&p.age>=18&&p.mature;
+ if(w.audience==='adult')return p.age!==null&&p.age>=18;
  if(w.audience==='under18')return p.age!==null&&p.age<18;
  return true; // Original 100 shared titles and user-created stories.
 }
 function tlsRefreshStoryCategory(){
  const p=tlsAudience(),tabs=document.getElementById('storyCategoryTabs');if(!tabs)return;
- const options=[['all','All stories'],['shared','100 shared']];
+ const options=[['all','All stories'],['shared','100 shared']];if(p.age!==null&&p.age>=18)options.push(['new','✨ New genres']);
  if(p.age!==null&&p.age<18)options.push(['hero','⚡ 67 hero adventures']);
- if(p.age!==null&&p.age>=18&&p.mature)options.push(['adult','☾ 68 mature stories']);
+ if(p.age!==null&&p.age>=18&&p.mature)options.push(['adult','☾ Adult stories']);
  if(!options.some(o=>o[0]===tlsStoryCategory))tlsStoryCategory='all';
  tabs.replaceChildren();
  for(const [id,label] of options){const b=document.createElement('button');b.type='button';b.className='btn tls-category-tab'+(id===tlsStoryCategory?' active':'');b.textContent=label;b.setAttribute('aria-pressed',String(id===tlsStoryCategory));b.onclick=()=>{tlsStoryCategory=id;libraryPage=0;renderLibrary()};tabs.append(b)}
@@ -538,6 +538,7 @@ function tlsRefreshStoryCategory(){
 function tlsListedStories(){
  const allow=worlds.filter(tlsStoryAllowed);
  const sharedIds=new Set(worlds.filter(w=>!w.audience).filter(w=>!String(w.id).startsWith('custom-')).slice(0,TLS_SHARED_STORY_COUNT).map(w=>w.id));
+ if(tlsStoryCategory==='new')return allow.filter(w=>w.tls41Edition===1);
  if(tlsStoryCategory==='shared')return allow.filter(w=>sharedIds.has(w.id));
  if(tlsStoryCategory==='hero')return allow.filter(w=>w.audience==='under18');
  if(tlsStoryCategory==='adult')return allow.filter(w=>w.audience==='adult');
@@ -1062,12 +1063,12 @@ renderLibrary();
   p.gender=['female','male'].includes(p.gender)?p.gender:null;p.lookFor=['female','male','balanced'].includes(p.lookFor)?p.lookFor:'balanced';
   p.storyCensor=['strong','moderate','light'].includes(p.storyCensor)?p.storyCensor:'moderate';p.imageCensor=['strong','moderate','light'].includes(p.imageCensor)?p.imageCensor:'strong';
   p.genres=Array.isArray(p.genres)?p.genres:DEFAULTS.genres;
-  p.mature=p.age!==null&&p.age>=18&&p.mature===true; p.allowNudity=p.mature&&p.allowNudity===true;
+  p.mature=p.age!==null&&p.age>=18; p.allowNudity=p.mature&&p.allowNudity===true;
   return p;
  }
  function persist(p){
   if(p.age===null)return false;
-  p.mature=!!p.mature&&p.age>=18; p.allowNudity=p.mature&&p.allowNudity===true;
+  p.mature=p.age!==null&&p.age>=18; p.allowNudity=p.mature&&p.allowNudity===true;
   try{localStorage.setItem(PROFILE_KEY,JSON.stringify(p));return true}catch(e){console.warn('PROFILE: browser storage unavailable',e.message);return false}
  }
  function applyMatureRules(age){
@@ -1077,12 +1078,12 @@ renderLibrary();
   if(box)box.classList.toggle('hide',!adult);
   if(toggle){toggle.disabled=!adult;if(!adult)toggle.checked=false;}
   if(nudity){const profile=getProfile();nudity.disabled=!adult||!profile.mature;if(!adult||!profile.mature)nudity.checked=false;}
-  const summary=$('settingsProfileSummary');if(summary)summary.textContent=age===null?'Complete your initial setup to unlock Settings.':`Age ${age} · saved automatically on this device${adult?' · adult theme options available':' · age-appropriate content only'}.`;
+  const summary=$('settingsProfileSummary');if(summary)summary.textContent=age===null?'Complete your initial setup to unlock Settings.':`Age ${age} · saved on this device${adult?' · adult story genres available':' · age-appropriate stories only'}.`;
  }
  function readInputs(){
   const age=validAge($('playerAge')?.value);
   return {age,gender:$('playerGender')?.value,lookFor:$('lookFor')?.value,genres:[...document.querySelectorAll('input[name="profileGenre"]:checked')].map(x=>x.value),
-   mature:age!==null&&age>=18&&!!$('includeMature')?.checked,
+   mature:age!==null&&age>=18,
    storyCensor:$('storyCensor')?.value,imageCensor:$('imageCensor')?.value};
  }
  let setupFirstRun=false;
@@ -1090,7 +1091,7 @@ renderLibrary();
   const p={...getProfile(),...readInputs()};
   if(p.age===null){if(show){$('playerAge')?.focus();$('profileStatus').textContent='Enter an age from 1 to 100 to continue.';}applyMatureRules(null);return false;}
   if(!['female','male'].includes(p.gender)){if(show){$('playerGender')?.focus();$('profileStatus').textContent='Choose a character gender to continue.';}return false;}
-  p.mature=!!p.mature&&p.age>=18;
+  p.mature=p.age!==null&&p.age>=18;
   persist(p);applyMatureRules(p.age);
   if(typeof renderLibrary==='function'){libraryPage=0;renderLibrary();}
   if($('settingsAdultToggle'))$('settingsAdultToggle').checked=p.mature;
@@ -1181,7 +1182,7 @@ renderLibrary();
     if(typeof refreshSaveCounter==='function')refreshSaveCounter();
    });
   $('settingsNudityToggle')?.addEventListener('change',()=>{
-   const p=getProfile(); const allowed=p.age!==null&&p.age>=18&&p.mature;
+   const p=getProfile(); const allowed=p.age!==null&&p.age>=18;
    p.allowNudity=allowed&&$('settingsNudityToggle').checked;
    $('settingsNudityToggle').checked=p.allowNudity; persist(p);
    if($('contentSettingsStatus'))$('contentSettingsStatus').textContent=p.allowNudity?'Adult nudity preference saved. Image generation remains subject to your selected engine and its rules.':'Adult nudity preference off.';
@@ -1329,4 +1330,4 @@ function diagnostics(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",diagnostics);else diagnostics();
 })();
 </script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
-<script src="/tls-v28.js"></script><script src="/conversation-generator.js"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=380"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"bonus-world-12":0}; window.TLS39CoverVersion="390-pilot-20261016";</script><script src="/tls35-art-loader.js?v=390"></script><script src="/tls-v34.js?v=350"></script><script src="/tls-v35-visuals.js?v=380"></script></body></html>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=380"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"bonus-world-12":0}; window.TLS39CoverVersion="390-pilot-20261016";</script><script src="/tls35-art-loader.js?v=390"></script><script src="/tls-v34.js?v=350"></script><script src="/tls-v35-visuals.js?v=380"></script><script src="/tls41-stories.js?v=410"></script></body></html>
