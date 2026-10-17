@@ -1,0 +1,125 @@
+name: The Last Signal v4.7 - Offline APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      native_ai:
+        description: 'Try compiling native offline conversation engine too? (may need repair)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out game repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # v3 used the discontinued Android SDK 'tools' package and fails in 2026.
+      # v4 installs command-line tools separately and defaults to 'platform-tools'.
+      - name: Set up supported Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble all eight uploaded offline content parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          parts=(The-Last-Signal-v4.7-Offline-Part-*.zip)
+          if [[ ${#parts[@]} -ne 8 ]]; then
+            echo "::error::Expected all eight v4.7 ZIP parts in the repository root, found ${#parts[@]}."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/offline"
+          for p in "${parts[@]}"; do
+            echo "Checking and extracting: $p"
+            unzip -t "$p" > /dev/null
+            unzip -qo "$p" -d "$RUNNER_TEMP/offline"
+          done
+          test -f "$RUNNER_TEMP/offline/project/index.html"
+          test -f "$RUNNER_TEMP/offline/project/android/app/build.gradle"
+          covers=$(find "$RUNNER_TEMP/offline/project/artwork/offline-covers" -type f -name '*.webp' | wc -l)
+          scenes=$(find "$RUNNER_TEMP/offline/project/artwork/approved" -type f -name 'scene-*.webp' | wc -l)
+          stories=$(find "$RUNNER_TEMP/offline/project/story-packs" -type f -name '*.zip' | wc -l)
+          echo "Bundled artwork: $covers covers, $scenes scenes, $stories story packs"
+          if [[ "$covers" -ne 241 || "$scenes" -ne 705 || "$stories" -ne 235 ]]; then
+            echo '::error::Offline asset counts did not match the v4.7 source parts.'
+            exit 1
+          fi
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
+          if [[ '${{ inputs.native_ai }}' == 'true' ]]; then
+            sdkmanager --install 'cmake;3.22.1'
+          fi
+
+      - name: Fetch native AI engine only if requested
+        if: ${{ inputs.native_ai }}
+        shell: bash
+        run: git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/offline/project/android/app/src/main/cpp/llama.cpp"
+
+      - name: Configure original signing key if available
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$TLS_KEYSTORE_B64" ]]; then
+            if [[ -z "$TLS_RELEASE_STORE_PASSWORD" || -z "$TLS_RELEASE_KEY_ALIAS" || -z "$TLS_RELEASE_KEY_PASSWORD" ]]; then
+              echo '::error::Signing key provided, but one or more release signing secrets are missing.'
+              exit 1
+            fi
+            printf '%s' "$TLS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tls-release.jks"
+            echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/tls-release.jks" >> "$GITHUB_ENV"
+            echo 'TLS_SIGNED=true' >> "$GITHUB_ENV"
+            echo 'Original signing secrets provided: building a signed release APK.'
+          else
+            echo 'TLS_SIGNED=false' >> "$GITHUB_ENV"
+            echo '::warning::No original signing key configured. A debug APK cannot update the currently installed app if the signatures differ. Do not uninstall the existing game.'
+          fi
+
+      - name: Build offline Android APK
+        shell: bash
+        working-directory: ${{ runner.temp }}/offline/project/android
+        env:
+          TLS_NATIVE_AI: ${{ inputs.native_ai && 'true' || 'false' }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$TLS_SIGNED" == 'true' ]]; then
+            gradle --no-daemon --stacktrace :app:assembleRelease
+          else
+            gradle --no-daemon --stacktrace :app:assembleDebug
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Last-Signal-v4.7-Offline-APK
+          path: ${{ runner.temp }}/offline/project/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
