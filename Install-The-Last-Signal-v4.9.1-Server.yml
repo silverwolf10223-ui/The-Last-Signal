@@ -1,0 +1,36 @@
+name: The Last Signal v4.9.1 - Install Snapshot Endpoint
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Apply safe server-only route patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f server.mjs || { echo '::error::Existing server.mjs not found at repository root';exit 1; }
+          test -f The-Last-Signal-v4.9.1-Server-Kit.zip || { echo '::error::Upload the v4.9.1 server kit ZIP first';exit 1; }
+          mkdir -p "$RUNNER_TEMP/latest-patch"
+          unzip -qo The-Last-Signal-v4.9.1-Server-Kit.zip -d "$RUNNER_TEMP/latest-patch"
+          cp "$RUNNER_TEMP/latest-patch/tls49-snapshot.mjs" tls49-snapshot.mjs
+          python "$RUNNER_TEMP/latest-patch/tools/install_server_route.py" .
+          node --check server.mjs
+          node --check tls49-snapshot.mjs
+          git diff --check
+      - name: Commit and deploy server patch to Render
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'The Last Signal Update Bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add server.mjs tls49-snapshot.mjs
+          if git diff --cached --quiet; then echo 'Endpoint already installed';exit 0;fi
+          git commit -m 'Add v4.9.1 latest-state manifest for Android game updates'
+          git push origin HEAD:main

@@ -1,0 +1,1950 @@
+{
+  "stories_total": 241,
+  "covers_total": 241,
+  "covers_missing_matching_id": [],
+  "covers_not_matching_story_id": [],
+  "valid_artwork_packs": 235,
+  "missing_artwork_packs": [
+    "grave-choir",
+    "midnight-orchard",
+    "redwater-lab",
+    "silk-and-starlight",
+    "velvet-roommates",
+    "violet-harbor"
+  ],
+  "invalid_artwork_packs": [],
+  "routes_passing_20_min_without_dialogue": 1,
+  "routes_failing_or_unreachable": 240,
+  "routes_with_broken_choice_links": [],
+  "duration_standard": "3000 substantive narration words at 150 wpm, excluding quotes/dialogue lines. Static estimate only.",
+  "per_story": [
+    {
+      "id": "abyssal-echo",
+      "title": "abyssal-echo",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-0",
+      "title": "bonus-world-0",
+      "minimum_narration_words": 1124,
+      "minutes_at_150_wpm": 7.49,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-1",
+      "title": "bonus-world-1",
+      "minimum_narration_words": 1152,
+      "minutes_at_150_wpm": 7.68,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-10",
+      "title": "bonus-world-10",
+      "minimum_narration_words": 1147,
+      "minutes_at_150_wpm": 7.65,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-11",
+      "title": "bonus-world-11",
+      "minimum_narration_words": 1155,
+      "minutes_at_150_wpm": 7.7,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-12",
+      "title": "bonus-world-12",
+      "minimum_narration_words": 1159,
+      "minutes_at_150_wpm": 7.73,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-13",
+      "title": "bonus-world-13",
+      "minimum_narration_words": 1169,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-14",
+      "title": "bonus-world-14",
+      "minimum_narration_words": 1134,
+      "minutes_at_150_wpm": 7.56,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-15",
+      "title": "bonus-world-15",
+      "minimum_narration_words": 1145,
+      "minutes_at_150_wpm": 7.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-16",
+      "title": "bonus-world-16",
+      "minimum_narration_words": 1148,
+      "minutes_at_150_wpm": 7.65,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-17",
+      "title": "bonus-world-17",
+      "minimum_narration_words": 1178,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-18",
+      "title": "bonus-world-18",
+      "minimum_narration_words": 1139,
+      "minutes_at_150_wpm": 7.59,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-19",
+      "title": "bonus-world-19",
+      "minimum_narration_words": 1146,
+      "minutes_at_150_wpm": 7.64,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-2",
+      "title": "bonus-world-2",
+      "minimum_narration_words": 1131,
+      "minutes_at_150_wpm": 7.54,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-20",
+      "title": "bonus-world-20",
+      "minimum_narration_words": 1142,
+      "minutes_at_150_wpm": 7.61,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-21",
+      "title": "bonus-world-21",
+      "minimum_narration_words": 1162,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-22",
+      "title": "bonus-world-22",
+      "minimum_narration_words": 1145,
+      "minutes_at_150_wpm": 7.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-23",
+      "title": "bonus-world-23",
+      "minimum_narration_words": 1157,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-24",
+      "title": "bonus-world-24",
+      "minimum_narration_words": 1159,
+      "minutes_at_150_wpm": 7.73,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-25",
+      "title": "bonus-world-25",
+      "minimum_narration_words": 1173,
+      "minutes_at_150_wpm": 7.82,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-26",
+      "title": "bonus-world-26",
+      "minimum_narration_words": 1150,
+      "minutes_at_150_wpm": 7.67,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-27",
+      "title": "bonus-world-27",
+      "minimum_narration_words": 1183,
+      "minutes_at_150_wpm": 7.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-28",
+      "title": "bonus-world-28",
+      "minimum_narration_words": 1142,
+      "minutes_at_150_wpm": 7.61,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-29",
+      "title": "bonus-world-29",
+      "minimum_narration_words": 1179,
+      "minutes_at_150_wpm": 7.86,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-3",
+      "title": "bonus-world-3",
+      "minimum_narration_words": 1143,
+      "minutes_at_150_wpm": 7.62,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-30",
+      "title": "bonus-world-30",
+      "minimum_narration_words": 1161,
+      "minutes_at_150_wpm": 7.74,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-31",
+      "title": "bonus-world-31",
+      "minimum_narration_words": 1169,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-32",
+      "title": "bonus-world-32",
+      "minimum_narration_words": 1173,
+      "minutes_at_150_wpm": 7.82,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-33",
+      "title": "bonus-world-33",
+      "minimum_narration_words": 1187,
+      "minutes_at_150_wpm": 7.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-34",
+      "title": "bonus-world-34",
+      "minimum_narration_words": 1144,
+      "minutes_at_150_wpm": 7.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-35",
+      "title": "bonus-world-35",
+      "minimum_narration_words": 1155,
+      "minutes_at_150_wpm": 7.7,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-36",
+      "title": "bonus-world-36",
+      "minimum_narration_words": 1162,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-37",
+      "title": "bonus-world-37",
+      "minimum_narration_words": 1187,
+      "minutes_at_150_wpm": 7.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-38",
+      "title": "bonus-world-38",
+      "minimum_narration_words": 1157,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-39",
+      "title": "bonus-world-39",
+      "minimum_narration_words": 1160,
+      "minutes_at_150_wpm": 7.73,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-4",
+      "title": "bonus-world-4",
+      "minimum_narration_words": 1149,
+      "minutes_at_150_wpm": 7.66,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-40",
+      "title": "bonus-world-40",
+      "minimum_narration_words": 1132,
+      "minutes_at_150_wpm": 7.55,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-41",
+      "title": "bonus-world-41",
+      "minimum_narration_words": 1156,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-42",
+      "title": "bonus-world-42",
+      "minimum_narration_words": 1139,
+      "minutes_at_150_wpm": 7.59,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-43",
+      "title": "bonus-world-43",
+      "minimum_narration_words": 1151,
+      "minutes_at_150_wpm": 7.67,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-44",
+      "title": "bonus-world-44",
+      "minimum_narration_words": 1153,
+      "minutes_at_150_wpm": 7.69,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-45",
+      "title": "bonus-world-45",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-46",
+      "title": "bonus-world-46",
+      "minimum_narration_words": 1140,
+      "minutes_at_150_wpm": 7.6,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-47",
+      "title": "bonus-world-47",
+      "minimum_narration_words": 1177,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-48",
+      "title": "bonus-world-48",
+      "minimum_narration_words": 1136,
+      "minutes_at_150_wpm": 7.57,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-49",
+      "title": "bonus-world-49",
+      "minimum_narration_words": 1173,
+      "minutes_at_150_wpm": 7.82,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-5",
+      "title": "bonus-world-5",
+      "minimum_narration_words": 1156,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-50",
+      "title": "bonus-world-50",
+      "minimum_narration_words": 1155,
+      "minutes_at_150_wpm": 7.7,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-51",
+      "title": "bonus-world-51",
+      "minimum_narration_words": 1163,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-52",
+      "title": "bonus-world-52",
+      "minimum_narration_words": 1167,
+      "minutes_at_150_wpm": 7.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-53",
+      "title": "bonus-world-53",
+      "minimum_narration_words": 1177,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-54",
+      "title": "bonus-world-54",
+      "minimum_narration_words": 1138,
+      "minutes_at_150_wpm": 7.59,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-55",
+      "title": "bonus-world-55",
+      "minimum_narration_words": 1149,
+      "minutes_at_150_wpm": 7.66,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-56",
+      "title": "bonus-world-56",
+      "minimum_narration_words": 1156,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-57",
+      "title": "bonus-world-57",
+      "minimum_narration_words": 1182,
+      "minutes_at_150_wpm": 7.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-58",
+      "title": "bonus-world-58",
+      "minimum_narration_words": 1147,
+      "minutes_at_150_wpm": 7.65,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-59",
+      "title": "bonus-world-59",
+      "minimum_narration_words": 1154,
+      "minutes_at_150_wpm": 7.69,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-6",
+      "title": "bonus-world-6",
+      "minimum_narration_words": 1132,
+      "minutes_at_150_wpm": 7.55,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-60",
+      "title": "bonus-world-60",
+      "minimum_narration_words": 1140,
+      "minutes_at_150_wpm": 7.6,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-61",
+      "title": "bonus-world-61",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-62",
+      "title": "bonus-world-62",
+      "minimum_narration_words": 1143,
+      "minutes_at_150_wpm": 7.62,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-63",
+      "title": "bonus-world-63",
+      "minimum_narration_words": 1159,
+      "minutes_at_150_wpm": 7.73,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-64",
+      "title": "bonus-world-64",
+      "minimum_narration_words": 1161,
+      "minutes_at_150_wpm": 7.74,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-65",
+      "title": "bonus-world-65",
+      "minimum_narration_words": 1171,
+      "minutes_at_150_wpm": 7.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-66",
+      "title": "bonus-world-66",
+      "minimum_narration_words": 1148,
+      "minutes_at_150_wpm": 7.65,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-67",
+      "title": "bonus-world-67",
+      "minimum_narration_words": 1185,
+      "minutes_at_150_wpm": 7.9,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-68",
+      "title": "bonus-world-68",
+      "minimum_narration_words": 1144,
+      "minutes_at_150_wpm": 7.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-69",
+      "title": "bonus-world-69",
+      "minimum_narration_words": 1181,
+      "minutes_at_150_wpm": 7.87,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-7",
+      "title": "bonus-world-7",
+      "minimum_narration_words": 1169,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-70",
+      "title": "bonus-world-70",
+      "minimum_narration_words": 1163,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-71",
+      "title": "bonus-world-71",
+      "minimum_narration_words": 1171,
+      "minutes_at_150_wpm": 7.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-72",
+      "title": "bonus-world-72",
+      "minimum_narration_words": 1175,
+      "minutes_at_150_wpm": 7.83,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-73",
+      "title": "bonus-world-73",
+      "minimum_narration_words": 1185,
+      "minutes_at_150_wpm": 7.9,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-74",
+      "title": "bonus-world-74",
+      "minimum_narration_words": 1146,
+      "minutes_at_150_wpm": 7.64,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-75",
+      "title": "bonus-world-75",
+      "minimum_narration_words": 1157,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-76",
+      "title": "bonus-world-76",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-77",
+      "title": "bonus-world-77",
+      "minimum_narration_words": 1189,
+      "minutes_at_150_wpm": 7.93,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-78",
+      "title": "bonus-world-78",
+      "minimum_narration_words": 1155,
+      "minutes_at_150_wpm": 7.7,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-79",
+      "title": "bonus-world-79",
+      "minimum_narration_words": 1162,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-8",
+      "title": "bonus-world-8",
+      "minimum_narration_words": 1132,
+      "minutes_at_150_wpm": 7.55,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-80",
+      "title": "bonus-world-80",
+      "minimum_narration_words": 1137,
+      "minutes_at_150_wpm": 7.58,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-81",
+      "title": "bonus-world-81",
+      "minimum_narration_words": 1161,
+      "minutes_at_150_wpm": 7.74,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-82",
+      "title": "bonus-world-82",
+      "minimum_narration_words": 1140,
+      "minutes_at_150_wpm": 7.6,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-83",
+      "title": "bonus-world-83",
+      "minimum_narration_words": 1156,
+      "minutes_at_150_wpm": 7.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-84",
+      "title": "bonus-world-84",
+      "minimum_narration_words": 1158,
+      "minutes_at_150_wpm": 7.72,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-85",
+      "title": "bonus-world-85",
+      "minimum_narration_words": 1168,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-86",
+      "title": "bonus-world-86",
+      "minimum_narration_words": 1145,
+      "minutes_at_150_wpm": 7.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-87",
+      "title": "bonus-world-87",
+      "minimum_narration_words": 1182,
+      "minutes_at_150_wpm": 7.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "bonus-world-9",
+      "title": "bonus-world-9",
+      "minimum_narration_words": 1169,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "ember",
+      "title": "ember",
+      "minimum_narration_words": 824,
+      "minutes_at_150_wpm": 5.49,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "glass-kingdom",
+      "title": "glass-kingdom",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "grave-choir",
+      "title": "grave-choir",
+      "minimum_narration_words": 4323,
+      "minutes_at_150_wpm": 28.82,
+      "passes_20_minutes": true,
+      "missing_targets": []
+    },
+    {
+      "id": "heart",
+      "title": "heart",
+      "minimum_narration_words": 557,
+      "minutes_at_150_wpm": 3.71,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "idol-exe",
+      "title": "idol-exe",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "midnight-orchard",
+      "title": "midnight-orchard",
+      "minimum_narration_words": 753,
+      "minutes_at_150_wpm": 5.02,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "moonlit-academy",
+      "title": "moonlit-academy",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "neon",
+      "title": "neon",
+      "minimum_narration_words": 807,
+      "minutes_at_150_wpm": 5.38,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "noir",
+      "title": "noir",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "orbit",
+      "title": "orbit",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "redwater-lab",
+      "title": "redwater-lab",
+      "minimum_narration_words": 809,
+      "minutes_at_150_wpm": 5.39,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "signal",
+      "title": "signal",
+      "minimum_narration_words": 1041,
+      "minutes_at_150_wpm": 6.94,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "silk-and-starlight",
+      "title": "silk-and-starlight",
+      "minimum_narration_words": 716,
+      "minutes_at_150_wpm": 4.77,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "spirit-train",
+      "title": "spirit-train",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-001",
+      "title": "tls-adult-001",
+      "minimum_narration_words": 1363,
+      "minutes_at_150_wpm": 9.09,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-002",
+      "title": "tls-adult-002",
+      "minimum_narration_words": 1329,
+      "minutes_at_150_wpm": 8.86,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-003",
+      "title": "tls-adult-003",
+      "minimum_narration_words": 1370,
+      "minutes_at_150_wpm": 9.13,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-004",
+      "title": "tls-adult-004",
+      "minimum_narration_words": 1321,
+      "minutes_at_150_wpm": 8.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-005",
+      "title": "tls-adult-005",
+      "minimum_narration_words": 1344,
+      "minutes_at_150_wpm": 8.96,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-006",
+      "title": "tls-adult-006",
+      "minimum_narration_words": 1361,
+      "minutes_at_150_wpm": 9.07,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-007",
+      "title": "tls-adult-007",
+      "minimum_narration_words": 1343,
+      "minutes_at_150_wpm": 8.95,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-008",
+      "title": "tls-adult-008",
+      "minimum_narration_words": 1326,
+      "minutes_at_150_wpm": 8.84,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-009",
+      "title": "tls-adult-009",
+      "minimum_narration_words": 1346,
+      "minutes_at_150_wpm": 8.97,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-010",
+      "title": "tls-adult-010",
+      "minimum_narration_words": 1360,
+      "minutes_at_150_wpm": 9.07,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-011",
+      "title": "tls-adult-011",
+      "minimum_narration_words": 1336,
+      "minutes_at_150_wpm": 8.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-012",
+      "title": "tls-adult-012",
+      "minimum_narration_words": 1356,
+      "minutes_at_150_wpm": 9.04,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-013",
+      "title": "tls-adult-013",
+      "minimum_narration_words": 1332,
+      "minutes_at_150_wpm": 8.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-014",
+      "title": "tls-adult-014",
+      "minimum_narration_words": 1328,
+      "minutes_at_150_wpm": 8.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-015",
+      "title": "tls-adult-015",
+      "minimum_narration_words": 1377,
+      "minutes_at_150_wpm": 9.18,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-016",
+      "title": "tls-adult-016",
+      "minimum_narration_words": 1300,
+      "minutes_at_150_wpm": 8.67,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-017",
+      "title": "tls-adult-017",
+      "minimum_narration_words": 1365,
+      "minutes_at_150_wpm": 9.1,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-018",
+      "title": "tls-adult-018",
+      "minimum_narration_words": 1316,
+      "minutes_at_150_wpm": 8.77,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-019",
+      "title": "tls-adult-019",
+      "minimum_narration_words": 1347,
+      "minutes_at_150_wpm": 8.98,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-020",
+      "title": "tls-adult-020",
+      "minimum_narration_words": 1347,
+      "minutes_at_150_wpm": 8.98,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-021",
+      "title": "tls-adult-021",
+      "minimum_narration_words": 1317,
+      "minutes_at_150_wpm": 8.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-022",
+      "title": "tls-adult-022",
+      "minimum_narration_words": 1360,
+      "minutes_at_150_wpm": 9.07,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-023",
+      "title": "tls-adult-023",
+      "minimum_narration_words": 1319,
+      "minutes_at_150_wpm": 8.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-024",
+      "title": "tls-adult-024",
+      "minimum_narration_words": 1360,
+      "minutes_at_150_wpm": 9.07,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-025",
+      "title": "tls-adult-025",
+      "minimum_narration_words": 1333,
+      "minutes_at_150_wpm": 8.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-026",
+      "title": "tls-adult-026",
+      "minimum_narration_words": 1334,
+      "minutes_at_150_wpm": 8.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-027",
+      "title": "tls-adult-027",
+      "minimum_narration_words": 1350,
+      "minutes_at_150_wpm": 9.0,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-028",
+      "title": "tls-adult-028",
+      "minimum_narration_words": 1332,
+      "minutes_at_150_wpm": 8.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-029",
+      "title": "tls-adult-029",
+      "minimum_narration_words": 1342,
+      "minutes_at_150_wpm": 8.95,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-030",
+      "title": "tls-adult-030",
+      "minimum_narration_words": 1332,
+      "minutes_at_150_wpm": 8.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-031",
+      "title": "tls-adult-031",
+      "minimum_narration_words": 1337,
+      "minutes_at_150_wpm": 8.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-032",
+      "title": "tls-adult-032",
+      "minimum_narration_words": 1313,
+      "minutes_at_150_wpm": 8.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-033",
+      "title": "tls-adult-033",
+      "minimum_narration_words": 1359,
+      "minutes_at_150_wpm": 9.06,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-034",
+      "title": "tls-adult-034",
+      "minimum_narration_words": 1362,
+      "minutes_at_150_wpm": 9.08,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-035",
+      "title": "tls-adult-035",
+      "minimum_narration_words": 1322,
+      "minutes_at_150_wpm": 8.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-036",
+      "title": "tls-adult-036",
+      "minimum_narration_words": 1350,
+      "minutes_at_150_wpm": 9.0,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-037",
+      "title": "tls-adult-037",
+      "minimum_narration_words": 1331,
+      "minutes_at_150_wpm": 8.87,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-038",
+      "title": "tls-adult-038",
+      "minimum_narration_words": 1343,
+      "minutes_at_150_wpm": 8.95,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-039",
+      "title": "tls-adult-039",
+      "minimum_narration_words": 1317,
+      "minutes_at_150_wpm": 8.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-040",
+      "title": "tls-adult-040",
+      "minimum_narration_words": 1332,
+      "minutes_at_150_wpm": 8.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-041",
+      "title": "tls-adult-041",
+      "minimum_narration_words": 1341,
+      "minutes_at_150_wpm": 8.94,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-042",
+      "title": "tls-adult-042",
+      "minimum_narration_words": 1325,
+      "minutes_at_150_wpm": 8.83,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-043",
+      "title": "tls-adult-043",
+      "minimum_narration_words": 1354,
+      "minutes_at_150_wpm": 9.03,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-044",
+      "title": "tls-adult-044",
+      "minimum_narration_words": 1351,
+      "minutes_at_150_wpm": 9.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-045",
+      "title": "tls-adult-045",
+      "minimum_narration_words": 1348,
+      "minutes_at_150_wpm": 8.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-046",
+      "title": "tls-adult-046",
+      "minimum_narration_words": 1352,
+      "minutes_at_150_wpm": 9.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-047",
+      "title": "tls-adult-047",
+      "minimum_narration_words": 1354,
+      "minutes_at_150_wpm": 9.03,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-048",
+      "title": "tls-adult-048",
+      "minimum_narration_words": 1327,
+      "minutes_at_150_wpm": 8.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-049",
+      "title": "tls-adult-049",
+      "minimum_narration_words": 1294,
+      "minutes_at_150_wpm": 8.63,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-050",
+      "title": "tls-adult-050",
+      "minimum_narration_words": 1328,
+      "minutes_at_150_wpm": 8.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-051",
+      "title": "tls-adult-051",
+      "minimum_narration_words": 1322,
+      "minutes_at_150_wpm": 8.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-052",
+      "title": "tls-adult-052",
+      "minimum_narration_words": 1373,
+      "minutes_at_150_wpm": 9.15,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-053",
+      "title": "tls-adult-053",
+      "minimum_narration_words": 1333,
+      "minutes_at_150_wpm": 8.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-054",
+      "title": "tls-adult-054",
+      "minimum_narration_words": 1352,
+      "minutes_at_150_wpm": 9.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-055",
+      "title": "tls-adult-055",
+      "minimum_narration_words": 1333,
+      "minutes_at_150_wpm": 8.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-056",
+      "title": "tls-adult-056",
+      "minimum_narration_words": 1316,
+      "minutes_at_150_wpm": 8.77,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-057",
+      "title": "tls-adult-057",
+      "minimum_narration_words": 1319,
+      "minutes_at_150_wpm": 8.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-058",
+      "title": "tls-adult-058",
+      "minimum_narration_words": 1337,
+      "minutes_at_150_wpm": 8.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-059",
+      "title": "tls-adult-059",
+      "minimum_narration_words": 1343,
+      "minutes_at_150_wpm": 8.95,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-060",
+      "title": "tls-adult-060",
+      "minimum_narration_words": 1349,
+      "minutes_at_150_wpm": 8.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-061",
+      "title": "tls-adult-061",
+      "minimum_narration_words": 1362,
+      "minutes_at_150_wpm": 9.08,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-062",
+      "title": "tls-adult-062",
+      "minimum_narration_words": 1349,
+      "minutes_at_150_wpm": 8.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-063",
+      "title": "tls-adult-063",
+      "minimum_narration_words": 1321,
+      "minutes_at_150_wpm": 8.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-064",
+      "title": "tls-adult-064",
+      "minimum_narration_words": 1356,
+      "minutes_at_150_wpm": 9.04,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-065",
+      "title": "tls-adult-065",
+      "minimum_narration_words": 1322,
+      "minutes_at_150_wpm": 8.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-066",
+      "title": "tls-adult-066",
+      "minimum_narration_words": 1337,
+      "minutes_at_150_wpm": 8.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-067",
+      "title": "tls-adult-067",
+      "minimum_narration_words": 1359,
+      "minutes_at_150_wpm": 9.06,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-adult-068",
+      "title": "tls-adult-068",
+      "minimum_narration_words": 1344,
+      "minutes_at_150_wpm": 8.96,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-001",
+      "title": "tls-hero-001",
+      "minimum_narration_words": 1189,
+      "minutes_at_150_wpm": 7.93,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-002",
+      "title": "tls-hero-002",
+      "minimum_narration_words": 1150,
+      "minutes_at_150_wpm": 7.67,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-003",
+      "title": "tls-hero-003",
+      "minimum_narration_words": 1168,
+      "minutes_at_150_wpm": 7.79,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-004",
+      "title": "tls-hero-004",
+      "minimum_narration_words": 1205,
+      "minutes_at_150_wpm": 8.03,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-005",
+      "title": "tls-hero-005",
+      "minimum_narration_words": 1179,
+      "minutes_at_150_wpm": 7.86,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-006",
+      "title": "tls-hero-006",
+      "minimum_narration_words": 1212,
+      "minutes_at_150_wpm": 8.08,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-007",
+      "title": "tls-hero-007",
+      "minimum_narration_words": 1199,
+      "minutes_at_150_wpm": 7.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-008",
+      "title": "tls-hero-008",
+      "minimum_narration_words": 1201,
+      "minutes_at_150_wpm": 8.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-009",
+      "title": "tls-hero-009",
+      "minimum_narration_words": 1154,
+      "minutes_at_150_wpm": 7.69,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-010",
+      "title": "tls-hero-010",
+      "minimum_narration_words": 1182,
+      "minutes_at_150_wpm": 7.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-011",
+      "title": "tls-hero-011",
+      "minimum_narration_words": 1195,
+      "minutes_at_150_wpm": 7.97,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-012",
+      "title": "tls-hero-012",
+      "minimum_narration_words": 1173,
+      "minutes_at_150_wpm": 7.82,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-013",
+      "title": "tls-hero-013",
+      "minimum_narration_words": 1197,
+      "minutes_at_150_wpm": 7.98,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-014",
+      "title": "tls-hero-014",
+      "minimum_narration_words": 1183,
+      "minutes_at_150_wpm": 7.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-015",
+      "title": "tls-hero-015",
+      "minimum_narration_words": 1197,
+      "minutes_at_150_wpm": 7.98,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-016",
+      "title": "tls-hero-016",
+      "minimum_narration_words": 1177,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-017",
+      "title": "tls-hero-017",
+      "minimum_narration_words": 1177,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-018",
+      "title": "tls-hero-018",
+      "minimum_narration_words": 1225,
+      "minutes_at_150_wpm": 8.17,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-019",
+      "title": "tls-hero-019",
+      "minimum_narration_words": 1183,
+      "minutes_at_150_wpm": 7.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-020",
+      "title": "tls-hero-020",
+      "minimum_narration_words": 1199,
+      "minutes_at_150_wpm": 7.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-021",
+      "title": "tls-hero-021",
+      "minimum_narration_words": 1196,
+      "minutes_at_150_wpm": 7.97,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-022",
+      "title": "tls-hero-022",
+      "minimum_narration_words": 1201,
+      "minutes_at_150_wpm": 8.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-023",
+      "title": "tls-hero-023",
+      "minimum_narration_words": 1148,
+      "minutes_at_150_wpm": 7.65,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-024",
+      "title": "tls-hero-024",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-025",
+      "title": "tls-hero-025",
+      "minimum_narration_words": 1204,
+      "minutes_at_150_wpm": 8.03,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-026",
+      "title": "tls-hero-026",
+      "minimum_narration_words": 1167,
+      "minutes_at_150_wpm": 7.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-027",
+      "title": "tls-hero-027",
+      "minimum_narration_words": 1225,
+      "minutes_at_150_wpm": 8.17,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-028",
+      "title": "tls-hero-028",
+      "minimum_narration_words": 1181,
+      "minutes_at_150_wpm": 7.87,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-029",
+      "title": "tls-hero-029",
+      "minimum_narration_words": 1190,
+      "minutes_at_150_wpm": 7.93,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-030",
+      "title": "tls-hero-030",
+      "minimum_narration_words": 1183,
+      "minutes_at_150_wpm": 7.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-031",
+      "title": "tls-hero-031",
+      "minimum_narration_words": 1185,
+      "minutes_at_150_wpm": 7.9,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-032",
+      "title": "tls-hero-032",
+      "minimum_narration_words": 1197,
+      "minutes_at_150_wpm": 7.98,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-033",
+      "title": "tls-hero-033",
+      "minimum_narration_words": 1200,
+      "minutes_at_150_wpm": 8.0,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-034",
+      "title": "tls-hero-034",
+      "minimum_narration_words": 1167,
+      "minutes_at_150_wpm": 7.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-035",
+      "title": "tls-hero-035",
+      "minimum_narration_words": 1170,
+      "minutes_at_150_wpm": 7.8,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-036",
+      "title": "tls-hero-036",
+      "minimum_narration_words": 1202,
+      "minutes_at_150_wpm": 8.01,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-037",
+      "title": "tls-hero-037",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-038",
+      "title": "tls-hero-038",
+      "minimum_narration_words": 1164,
+      "minutes_at_150_wpm": 7.76,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-039",
+      "title": "tls-hero-039",
+      "minimum_narration_words": 1220,
+      "minutes_at_150_wpm": 8.13,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-040",
+      "title": "tls-hero-040",
+      "minimum_narration_words": 1152,
+      "minutes_at_150_wpm": 7.68,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-041",
+      "title": "tls-hero-041",
+      "minimum_narration_words": 1182,
+      "minutes_at_150_wpm": 7.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-042",
+      "title": "tls-hero-042",
+      "minimum_narration_words": 1186,
+      "minutes_at_150_wpm": 7.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-043",
+      "title": "tls-hero-043",
+      "minimum_narration_words": 1178,
+      "minutes_at_150_wpm": 7.85,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-044",
+      "title": "tls-hero-044",
+      "minimum_narration_words": 1167,
+      "minutes_at_150_wpm": 7.78,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-045",
+      "title": "tls-hero-045",
+      "minimum_narration_words": 1174,
+      "minutes_at_150_wpm": 7.83,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-046",
+      "title": "tls-hero-046",
+      "minimum_narration_words": 1208,
+      "minutes_at_150_wpm": 8.05,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-047",
+      "title": "tls-hero-047",
+      "minimum_narration_words": 1191,
+      "minutes_at_150_wpm": 7.94,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-048",
+      "title": "tls-hero-048",
+      "minimum_narration_words": 1179,
+      "minutes_at_150_wpm": 7.86,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-049",
+      "title": "tls-hero-049",
+      "minimum_narration_words": 1187,
+      "minutes_at_150_wpm": 7.91,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-050",
+      "title": "tls-hero-050",
+      "minimum_narration_words": 1203,
+      "minutes_at_150_wpm": 8.02,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-051",
+      "title": "tls-hero-051",
+      "minimum_narration_words": 1166,
+      "minutes_at_150_wpm": 7.77,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-052",
+      "title": "tls-hero-052",
+      "minimum_narration_words": 1174,
+      "minutes_at_150_wpm": 7.83,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-053",
+      "title": "tls-hero-053",
+      "minimum_narration_words": 1179,
+      "minutes_at_150_wpm": 7.86,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-054",
+      "title": "tls-hero-054",
+      "minimum_narration_words": 1198,
+      "minutes_at_150_wpm": 7.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-055",
+      "title": "tls-hero-055",
+      "minimum_narration_words": 1212,
+      "minutes_at_150_wpm": 8.08,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-056",
+      "title": "tls-hero-056",
+      "minimum_narration_words": 1182,
+      "minutes_at_150_wpm": 7.88,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-057",
+      "title": "tls-hero-057",
+      "minimum_narration_words": 1199,
+      "minutes_at_150_wpm": 7.99,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-058",
+      "title": "tls-hero-058",
+      "minimum_narration_words": 1175,
+      "minutes_at_150_wpm": 7.83,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-059",
+      "title": "tls-hero-059",
+      "minimum_narration_words": 1162,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-060",
+      "title": "tls-hero-060",
+      "minimum_narration_words": 1190,
+      "minutes_at_150_wpm": 7.93,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-061",
+      "title": "tls-hero-061",
+      "minimum_narration_words": 1172,
+      "minutes_at_150_wpm": 7.81,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-062",
+      "title": "tls-hero-062",
+      "minimum_narration_words": 1192,
+      "minutes_at_150_wpm": 7.95,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-063",
+      "title": "tls-hero-063",
+      "minimum_narration_words": 1163,
+      "minutes_at_150_wpm": 7.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-064",
+      "title": "tls-hero-064",
+      "minimum_narration_words": 1194,
+      "minutes_at_150_wpm": 7.96,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-065",
+      "title": "tls-hero-065",
+      "minimum_narration_words": 1151,
+      "minutes_at_150_wpm": 7.67,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-066",
+      "title": "tls-hero-066",
+      "minimum_narration_words": 1183,
+      "minutes_at_150_wpm": 7.89,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "tls-hero-067",
+      "title": "tls-hero-067",
+      "minimum_narration_words": 1225,
+      "minutes_at_150_wpm": 8.17,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "velvet-roommates",
+      "title": "velvet-roommates",
+      "minimum_narration_words": 712,
+      "minutes_at_150_wpm": 4.75,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "violet-harbor",
+      "title": "violet-harbor",
+      "minimum_narration_words": 755,
+      "minutes_at_150_wpm": 5.03,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    },
+    {
+      "id": "wildwood-pact",
+      "title": "wildwood-pact",
+      "minimum_narration_words": null,
+      "minutes_at_150_wpm": null,
+      "passes_20_minutes": false,
+      "missing_targets": []
+    }
+  ]
+}

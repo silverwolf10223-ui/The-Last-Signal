@@ -1,0 +1,36 @@
+THE LAST SIGNAL v4.9.1 — ANDROID REBUILD SOURCE / TEST BUILD
+==============================================================
+IMPORTANT: This is a work-in-progress rebuilt SOURCE package, not a compiled APK.
+The exact APK cannot be compiled/signed without GitHub Android SDK and the existing signing key.
+DO NOT UNINSTALL THE INSTALLED GAME; SAVES MAY BE LOST.
+
+FIXES IN THIS SOURCE:
+1. Native update bridge now uses the full v4.9 verified snapshot updater (rather than old 8MB web cache).
+2. Auto update defaults on; already-current content does not cause reload loops.
+3. Art/script updates are applied atomically after SHA verification; older saves and personal data are preserved.
+4. User-supplied content hostname and version code now reach the compiled Android app.
+5. All 241 story IDs have matching physically bundled cover files; 705 existing scene pictures remain.
+6. Ten cinematic cover checksums corrected; story catalog/editor includes all 241 stories.
+7. Automated integrity and route-length report included with strict-release option.
+
+TO BUILD A TEST APK FROM AN ANDROID PHONE (GitHub browser/app):
+A. Upload all EIGHT The-Last-Signal-v4.9.1-Offline-Part-XX-of-08.zip files to your GitHub game's repository ROOT (same level as server.mjs). These are parts of a source tree, NOT one split ZIP: DO NOT combine them by bytes.
+B. In .github/workflows/ save Build-The-Last-Signal-v4.9.1-APK.yml from this release. GitHub Actions -> The Last Signal v4.9.1 - Rebuild Test APK -> Run workflow.
+C. Specify the EXACT Render content hostname (without https://). version_code must be > your installed versionCode; default 4901. Set native_ai=false unless building the unverified native model bridge. strict_content=false will allow a TEST APK while story/content work remains unfinished.
+D. In GitHub Actions Secrets, set TLS_KEYSTORE_B64, TLS_RELEASE_STORE_PASSWORD, TLS_RELEASE_KEY_ALIAS, TLS_RELEASE_KEY_PASSWORD matching your ORIGINAL installed app's signer. If not provided, only a debug APK is built, and it probably CANNOT be installed over your existing app.
+E. Download Actions Artifacts -> The-Last-Signal-v4.9.1-Android-APK. Install *as an update* only if signer matches existing APK. Do NOT uninstall or erase storage for a mismatch.
+
+TO INSTALL THE FULL CONTENT MANIFEST SERVER ENDPOINT ONCE:
+1. Upload The-Last-Signal-v4.9.1-Server-Kit.zip to repository root.
+2. Save Install-The-Last-Signal-v4.9.1-Server.yml into .github/workflows/.
+3. Run Actions -> The Last Signal v4.9.1 - Install Snapshot Endpoint on main.
+4. After Render successfully deploys, visit https://YOUR-HOST/api/latest-content-manifest; it should return JSON with format=2 and assets.
+5. In installed TEST app's Update Center, update to latest. Existing saves should remain in place; verify on phone.
+
+UNFINISHED (NOT A FINAL RELEASE):
+- 6 story-specific artwork ZIPs (18 standalone scene illustrations) still absent.
+- Only 1 of 241 shortest routes passes the static 20-minute non-dialogue story audit.
+- The majority of cover paintings still need the requested high-detail anime redraw.
+- 90 requested improvements not all individually acceptance-tested.
+- Native offline AI, final APK compile/signing, Render deployment and device behavior NOT VERIFIED here.
+Use strict_content=true later to block incomplete content from being called production-ready.
