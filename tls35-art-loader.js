@@ -4,7 +4,7 @@
 (()=>{'use strict';
 if(window.TLS35PackStore)return;
 const INDEX=window.TLS35PackIndex||{};
-const REV=String(window.TLS35PackRevision||"380-recovery-20261016");
+const REV=String(window.TLS35PackRevision||"4602-story-covers-20261016");
 const artErrors=new Map(),coverFingerprints=new Map();
 const waiting=new Map(),coverUrl=new Map(),active=new Map();
 const COVER_INDEX=window.TLS39CoverIndex||{};
@@ -118,6 +118,13 @@ function badge(element,message){
  target.onclick=retry;target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){retry(e)}};
 }
 async function getCover(id){
+ if(Object.hasOwn(window.TLS46CoverGroups||{},id)){
+  try{const improved=await window.TLS46CoverLoader?.get?.(id);
+   if(typeof improved==='string'&&improved.startsWith('data:image/webp;base64,UklG')&&improved.length>2000){artErrors.delete(id);return improved;}
+  }catch(e){console.warn('[TLS46] New artwork unavailable; retained last working cover',id,e.message);}
+ }
+ const local=window.TLS44Covers?.[id];
+ if(typeof local==='string'&&local.startsWith('data:image/webp;base64,UklG')&&local.length>1600){artErrors.delete(id);return local;}
 if(Object.hasOwn(COVER_INDEX,id)){
   try{
    const group=COVER_INDEX[id];await loadCoverGroup(group);
@@ -149,7 +156,7 @@ let version=0;
 function applyPoster(id,element){
  if(!safe(id)||!element)return;
  // Built-in archives are indexed; custom stories may have a user-owned cover.
- if(!Object.hasOwn(INDEX,id)&&!Object.hasOwn(COVER_INDEX,id))return;
+ if(!Object.hasOwn(INDEX,id)&&!Object.hasOwn(COVER_INDEX,id)&&!Object.hasOwn(window.TLS44Covers||{},id))return;
  const generation=++version;element.dataset.tls35Image=String(generation);
  element.dataset.tls35Story=id;
  element.removeAttribute('data-tls35-missing');element.querySelector(':scope > .tls35-art-warning')?.remove();
