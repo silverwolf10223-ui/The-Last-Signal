@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "compressedBytes": 6277618,
-  "uncompressedBytes": 8495425,
-  "fileCount": 9,
+  "compressedBytes": 218910,
+  "uncompressedBytes": 411085,
+  "fileCount": 4,
   "partCount": 1,
   "partBytes": 7500000,
-  "sha256": "b4c686edd6bd9f27d984fa45e23e9856e33cffb0cb0742e47e845579c5954046",
-  "publishedAt": "2026-10-17T01:14:33.175Z"
+  "sha256": "c788a2c69b5eb7c2a8c65b7a05feff51284a22378705eaa3142af4a7479598a6",
+  "publishedAt": "2026-10-17T01:31:10.797Z"
 }

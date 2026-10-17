@@ -7,6 +7,30 @@ const INDEX=window.TLS35PackIndex||{};
 const REV=String(window.TLS35PackRevision||"380-recovery-20261016");
 const artErrors=new Map(),coverFingerprints=new Map();
 const waiting=new Map(),coverUrl=new Map(),active=new Map();
+const COVER_INDEX=window.TLS39CoverIndex||{};
+const coverPending=new Map();
+function loadCoverGroup(group){
+ if(window.TLS39CoverShards?.[group])return Promise.resolve();
+ if(coverPending.has(group))return coverPending.get(group);
+ const app=location.hostname==='appassets.androidplatform.net';
+ const configured=typeof TLS_BACKEND==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(TLS_BACKEND)?TLS_BACKEND:'';
+ const sources=app?[configured,'https://the-last-signal-1.onrender.com','https://the-last-signal-2.onrender.com'].filter(Boolean):[''];
+ const unique=[...new Set(sources)];let at=0;
+ const v=encodeURIComponent(window.TLS39CoverVersion||'390-pilot');
+ const job=new Promise((resolve,reject)=>{
+  function next(){
+   if(window.TLS39CoverShards?.[group])return resolve();
+   if(at>=unique.length)return reject(Error('New anime cover group is not published'));
+   const el=document.createElement('script');
+   el.src=unique[at++]+'/tls39-cover-'+String(group).padStart(2,'0')+'.js?v='+v;
+   el.onload=()=>window.TLS39CoverShards?.[group]?resolve():next();
+   el.onerror=()=>next();document.head.appendChild(el);
+  }next();
+ });
+ coverPending.set(group,job);job.finally(()=>coverPending.delete(group)).catch(()=>{});
+ return job;
+}
+
 const safe=s=>/^[a-z0-9_-]{1,90}$/i.test(String(s||''));
 
 // Offline: keep previously opened stories in IndexedDB as their original ZIP bytes.
@@ -94,6 +118,13 @@ function badge(element,message){
  target.onclick=retry;target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){retry(e)}};
 }
 async function getCover(id){
+if(Object.hasOwn(COVER_INDEX,id)){
+  try{
+   const group=COVER_INDEX[id];await loadCoverGroup(group);
+   const override=window.TLS39CoverShards?.[group]?.[id];
+   if(typeof override==='string'&&override.startsWith('data:image/webp;base64,')&&override.length>2000)return override;
+  }catch(err){console.warn('TLS 3.9 preview cover could not load; retained existing story cover',id,err.message)}
+ }
  if(coverUrl.has(id)){const val=coverUrl.get(id);coverUrl.delete(id);coverUrl.set(id,val);return val}
  const zip=await getZip(id);
  if(!zip){artErrors.set(id,'No published archive found for this story');return null;}
