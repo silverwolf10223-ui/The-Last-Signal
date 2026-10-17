@@ -4,7 +4,7 @@
 (()=>{'use strict';
 if(window.TLS35PackStore)return;
 const INDEX=window.TLS35PackIndex||{};
-const REV=String(window.TLS35PackRevision||"350");
+const REV=String(window.TLS35PackRevision||"380-recovery-20261016");
 const artErrors=new Map(),coverFingerprints=new Map();
 const waiting=new Map(),coverUrl=new Map(),active=new Map();
 const safe=s=>/^[a-z0-9_-]{1,90}$/i.test(String(s||''));
@@ -34,15 +34,29 @@ async function cacheZip(id,bytes){const db=await cacheDb();if(!db)return;
 function scriptFor(group){
  if(window.TLS35Shards?.[group])return Promise.resolve();
  if(waiting.has(group))return waiting.get(group);
+ // Android bundled WebViews may be using a local appassets origin; story archives
+ // must come from the published website. Try the configured site first, then
+ // the other previously used Render deployment if the first cannot serve them.
+ const app=location.hostname==='appassets.androidplatform.net';
+ const configured=typeof TLS_BACKEND==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(TLS_BACKEND)?TLS_BACKEND:'';
+ const sources=app?[configured,'https://the-last-signal-1.onrender.com','https://the-last-signal-2.onrender.com'].filter(Boolean):[''];
+ const unique=[...new Set(sources)];
+ const filename='/tls35-pack-'+String(group).padStart(2,'0')+'.js?v='+encodeURIComponent(REV);
  const job=new Promise((resolve,reject)=>{
+  let attempt=0;
+  const next=()=>{
+   if(window.TLS35Shards?.[group])return resolve();
+   if(attempt>=unique.length)return reject(Error('Cover archive unavailable. Check connection and confirm that the v3.8 update ZIP has been published.'));
    const script=document.createElement('script');
-   const base=location.hostname==='appassets.androidplatform.net'?(typeof TLS_BACKEND==='string'?TLS_BACKEND:'https://the-last-signal-1.onrender.com'):'';
-   script.src=base+'/tls35-pack-'+String(group).padStart(2,'0')+'.js?v='+encodeURIComponent(REV);script.async=true;
-   script.onload=()=>window.TLS35Shards?.[group]?resolve():reject(Error('Missing image archive group'));
-   script.onerror=()=>reject(Error('Could not download story art. Reopen when online.'));
+   script.src=unique[attempt++]+filename;
+   script.async=true;
+   script.onload=()=>{if(window.TLS35Shards?.[group])resolve();else{script.remove();next()}};
+   script.onerror=()=>{script.remove();next()};
    document.head.append(script);
+  };
+  next();
  });
- waiting.set(group,job);job.catch(()=>waiting.delete(group));return job;
+ waiting.set(group,job);job.finally(()=>waiting.delete(group)).catch(()=>{});return job;
 }
 async function getZip(id){
  if(!safe(id)||!Object.hasOwn(INDEX,id))return null;
@@ -70,14 +84,20 @@ async function hashCover(bytes){
 function badge(element,message){
  if(!element||!element.isConnected)return;
  element.dataset.tls35Missing='1';
+ element.style.setProperty('background-image','linear-gradient(145deg,#0d2238,#1e1237)','important');
  let target=element.querySelector(':scope > .tls35-art-warning');
  if(!target){target=document.createElement('span');target.className='tls35-art-warning';element.appendChild(target)}
  target.textContent=message;
+ target.title='Tap to retry downloading this story art';
+ target.setAttribute('role','button');target.setAttribute('tabindex','0');
+ const retry=event=>{event.stopPropagation();event.preventDefault();active.delete(element.dataset.tls35Story);applyPoster(element.dataset.tls35Story,element)};
+ target.onclick=retry;target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){retry(e)}};
 }
 async function getCover(id){
  if(coverUrl.has(id)){const val=coverUrl.get(id);coverUrl.delete(id);coverUrl.set(id,val);return val}
  const zip=await getZip(id);
- if(!zip||!window.TLSVisuals?.packImages)return null;
+ if(!zip){artErrors.set(id,'No published archive found for this story');return null;}
+ if(!window.TLSVisuals?.packImages){artErrors.set(id,'Artwork decoder did not load');return null;}
  const files=window.TLSVisuals.packImages(zip);const image=files.get('cover.webp');
  if(!image){artErrors.set(id,'Cover not present in downloaded art pack');return null}
  const fingerprint=await hashCover(image);
@@ -97,19 +117,20 @@ async function getCover(id){
 let version=0;
 function applyPoster(id,element){
  if(!safe(id)||!element)return;
+ // Built-in archives are indexed; custom stories may have a user-owned cover.
+ if(!Object.hasOwn(INDEX,id))return;
  const generation=++version;element.dataset.tls35Image=String(generation);
- // Do not reuse any other story's cover while this image is loading.
+ element.dataset.tls35Story=id;
  element.removeAttribute('data-tls35-missing');element.querySelector(':scope > .tls35-art-warning')?.remove();
- element.style.setProperty('background-image','linear-gradient(140deg,#121d41,#421a53)','important');
+ // Never show a reused v3.4 generic portrait while a real cover downloads.
+ element.style.setProperty('background-image','linear-gradient(140deg,#142f44,#25163e)','important');
  getCover(id).then(url=>{
-  if(url&&element.isConnected&&element.dataset.tls35Image===String(generation)){
-   element.style.setProperty('background-image',`url("${url}")`,'important');
+  if(!element.isConnected||element.dataset.tls35Image!==String(generation))return;
+  if(url){element.style.setProperty('background-image',`url("${url}")`,'important');
    element.style.backgroundPosition='center 31%';element.style.backgroundSize='cover';
-  }else if(element.isConnected&&element.dataset.tls35Image===String(generation)){
-   const message=artErrors.get(id)||'Cover unavailable';artErrors.set(id,message);badge(element,'Cover unavailable');
-   console.error('COVER AUDIT:',id,message);
-  }
- }).catch(err=>{artErrors.set(id,err.message);if(element.isConnected&&element.dataset.tls35Image===String(generation))badge(element,'Cover unavailable');console.error('COVER AUDIT:',id,err.message)});
+   element.removeAttribute('data-tls35-missing');element.querySelector(':scope > .tls35-art-warning')?.remove();
+  }else{const reason=artErrors.get(id)||'Artwork unavailable';artErrors.set(id,reason);badge(element,'Artwork not loaded · Retry');console.error('COVER AUDIT:',id,reason)}
+ }).catch(err=>{artErrors.set(id,err.message);if(element.isConnected&&element.dataset.tls35Image===String(generation))badge(element,'Artwork not loaded · Retry');console.error('COVER AUDIT:',id,err.message)});
 }
 function refreshCards(){
  for(const wrap of document.querySelectorAll('#storyGrid [data-story-id]')){
@@ -123,7 +144,7 @@ function boot(){
 }
 function installWarningStyle(){if(document.getElementById('tls35ArtWarningStyle'))return;
  const css=document.createElement('style');css.id='tls35ArtWarningStyle';
- css.textContent='.poster[data-tls35-missing] {position:relative!important;background:#161327!important}.poster>.tls35-art-warning{position:absolute;left:6px;right:6px;bottom:6px;padding:7px 4px;color:#fff;font:700 11px system-ui,sans-serif;line-height:1.3;text-align:center;z-index:3;border:1px solid #f9a8c0;border-radius:7px;background:#781e35e8}';
+ css.textContent='.poster[data-tls35-missing]{position:relative!important;background-image:linear-gradient(135deg,#142e44,#351739)!important}.poster>.tls35-art-warning{position:absolute;left:8px;right:8px;bottom:8px;padding:7px 5px;color:#fcefe8;font:600 11px system-ui,sans-serif;line-height:1.3;text-align:center;z-index:3;border:1px solid #ad8bca;border-radius:7px;background:#3d254ddd;cursor:pointer}';
  document.head.appendChild(css);
 }
 window.TLS35PackStore={getZip,getCover,applyPoster,refreshCards,count:Object.keys(INDEX).length,
