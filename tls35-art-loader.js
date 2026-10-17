@@ -149,7 +149,7 @@ let version=0;
 function applyPoster(id,element){
  if(!safe(id)||!element)return;
  // Built-in archives are indexed; custom stories may have a user-owned cover.
- if(!Object.hasOwn(INDEX,id))return;
+ if(!Object.hasOwn(INDEX,id)&&!Object.hasOwn(COVER_INDEX,id))return;
  const generation=++version;element.dataset.tls35Image=String(generation);
  element.dataset.tls35Story=id;
  element.removeAttribute('data-tls35-missing');element.querySelector(':scope > .tls35-art-warning')?.remove();
