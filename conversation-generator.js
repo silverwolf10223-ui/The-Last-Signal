@@ -16,7 +16,7 @@
   try{
    if($('game')?.classList.contains('hide')||typeof selected==='undefined'||typeof state==='undefined'||!selected?.scenes?.[state?.scene])return null;
    const scene=selected.scenes[state.scene];
-   return {title:String(selected.title||'').slice(0,130),genre:String(selected.genre||'').slice(0,70),hero:String(selected.hero||'').slice(0,90),scene:String(scene.title||scene.label||state.scene).slice(0,100),speaker:String(scene.speaker||'Story character').slice(0,70),narrative:String(scene.text||'').slice(0,1000),lastLine:String(scene.line||'').slice(0,300),recentEvents:Array.isArray(state.history)?state.history.slice(-8).map(x=>String(x).slice(0,180)):[],inventory:Array.isArray(state.inventory)?state.inventory.slice(0,15):[]};
+   return {title:String(selected.title||'').slice(0,130),genre:String(selected.genre||'').slice(0,70),hero:String(selected.hero||'').slice(0,90),scene:String(scene.title||scene.label||state.scene).slice(0,100),speaker:String(scene.speaker||'Story character').slice(0,70),narrative:String(scene.text||'').slice(0,1000),lastLine:String(scene.line||'').slice(0,300),recentEvents:Array.isArray(state.history)?state.history.slice(-8).map(x=>String(x).slice(0,180)):[],inventory:Array.isArray(state.inventory)?state.inventory.slice(0,15):[],livingMemory:window.TLSLivingWorld?.aiContext?.()||''};
   }catch(e){return null;}
  }
  function character(){
@@ -59,7 +59,7 @@
    let result;
    if(localPreferred){
     if(!offline?.modelStatus?.()?.ready)throw Error('Offline conversation AI is not ready. Finish its download in Settings or enable Online AI in Settings.');
-    const prompt='You are '+ch.name+', an ORIGINAL fictional anime character. Genre: '+ch.genre+'. Personality: '+ch.personality+'. Relationship: '+ch.relationship+'. Scene: '+ch.setting+'. Stay in character, respond naturally in 2-6 sentences, remember messages and facts. Do not claim nonexistent events already happened. Be age-appropriate and non-explicit. '+(ch.storyContext?'Established story context: '+JSON.stringify(ch.storyContext).slice(0,1100):'')+'\nRecent conversation: '+previous.map(e=>(e.role==='user'?'Player: ':'Character: ')+e.text).join('\n').slice(-1700)+'\nPlayer: '+message+'\n'+ch.name+':';
+    const prompt='You are '+ch.name+', an ORIGINAL fictional anime character. Genre: '+ch.genre+'. Personality: '+ch.personality+'. Relationship: '+ch.relationship+'. Scene: '+ch.setting+'. Stay in character, respond naturally in 2-6 sentences, remember messages and facts. Do not claim nonexistent events already happened. Be age-appropriate and non-explicit. '+(ch.storyContext?'Established story context and PINNED CANON MEMORY: '+JSON.stringify(ch.storyContext).slice(0,1850):'')+'\nRecent conversation: '+previous.map(e=>(e.role==='user'?'Player: ':'Character: ')+e.text).join('\n').slice(-1700)+'\nPlayer: '+message+'\n'+ch.name+':';
     const raw=await offline.generate(prompt,180);const reply=String(raw||'').replace(/<\|im_(?:start|end|sep)\|>/g,'').trim().slice(0,900);
     if(!reply)throw Error('The offline AI did not return a reply.');result={reply,suggestedReplies:[]};
    }else{
@@ -68,7 +68,7 @@
     const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:{name:ch.name,genre:ch.genre,personality:ch.personality,relationship:ch.relationship,setting:ch.setting},message,history:previous,storyContext:ch.storyContext||null,audience:{age:profile.age,mature:profile.mature===true}})});
     const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Server HTTP '+r.status);result=data;
    }
-   entries.push({role:'assistant',text:result.reply});options=Array.isArray(result.suggestedReplies)?result.suggestedReplies.filter(x=>typeof x==='string').slice(0,3):[];save();renderChat();setStatus('Saved on this device · '+(localPreferred?'Offline AI':'Online AI')+' · Characters remember recent messages.');
+   if(mode==='scene'&&window.TLSLivingWorld){window.dispatchEvent(new CustomEvent('tls-v27-chat',{detail:{role:'player',speaker:'You',text:message,story:(typeof selected!=='undefined'?selected.id:''),scene:(typeof state!=='undefined'?state.scene:'')}}));window.dispatchEvent(new CustomEvent('tls-v27-chat',{detail:{role:'character',speaker:ch.name,text:result.reply,story:(typeof selected!=='undefined'?selected.id:''),scene:(typeof state!=='undefined'?state.scene:'')}}));}entries.push({role:'assistant',text:result.reply});options=Array.isArray(result.suggestedReplies)?result.suggestedReplies.filter(x=>typeof x==='string').slice(0,3):[];save();renderChat();setStatus('Saved on this device · '+(localPreferred?'Offline AI':'Online AI')+' · Characters remember recent messages.');
   }catch(e){entries.pop(); // discard only the failed, pending player message
    renderChat();save();input.value=message;setStatus('Could not generate: '+e.message);
   }finally{busy=false;$('tlsCgSend').disabled=false;}

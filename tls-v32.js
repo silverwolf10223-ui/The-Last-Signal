@@ -143,3 +143,9 @@ window.TLSWebAutoUpdate={check};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+/* v3.6 living-world loader: deliberately separate from the game's original home and artwork. */
+(()=>{'use strict';
+ if(window.__tls36Requested)return;window.__tls36Requested=true;
+ const style=document.createElement('link');style.rel='stylesheet';style.href='/tls-v36-world.css?v=360';document.head.appendChild(style);
+ const s=document.createElement('script');s.src='/tls-v36-world.js?v=360';s.async=true;s.onerror=()=>console.warn('Living World optional update unavailable; original gameplay remains usable.');document.head.appendChild(s);
+})();
