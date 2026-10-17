@@ -4,7 +4,7 @@
 (()=>{'use strict';
 if(window.TLS35PackStore)return;
 const INDEX=window.TLS35PackIndex||{};
-const REV=String(window.TLS35PackRevision||"4701-cinematic-batch-20261016");
+const REV=String(window.TLS35PackRevision||"4602-story-covers-20261016");
 const artErrors=new Map(),coverFingerprints=new Map();
 const waiting=new Map(),coverUrl=new Map(),active=new Map();
 const COVER_INDEX=window.TLS39CoverIndex||{};
@@ -85,6 +85,12 @@ function scriptFor(group){
 async function getZip(id){
  if(!safe(id)||!Object.hasOwn(INDEX,id))return null;
  if(active.has(id)){const v=active.get(id);active.delete(id);active.set(id,v);return v;}
+ if(window.TLS_OFFLINE_BUNDLE){
+  try{const local=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip');
+   if(local.ok){const bytes=new Uint8Array(await local.arrayBuffer());
+    if(bytes.length>30){active.set(id,bytes);while(active.size>8)active.delete(active.keys().next().value);return bytes;}}
+  }catch(err){console.warn('[TLS47] Packaged story missing',id,err.message)}
+ }
  const saved=await cachedZip(id);
  if(saved){active.set(id,saved);return saved;}
  const group=INDEX[id];await scriptFor(group);
@@ -118,11 +124,11 @@ function badge(element,message){
  target.onclick=retry;target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){retry(e)}};
 }
 async function getCover(id){
- if(Object.hasOwn(window.TLS47CoverGroups||{},id)){
-  try{const newCover=await window.TLS47CoverLoader?.get?.(id);
-   if(typeof newCover==='string'&&newCover.startsWith('data:image/webp;base64,UklG')&&newCover.length>2000){artErrors.delete(id);return newCover;}
-  }catch(err){console.warn('[TLS47] Cinematic cover unavailable; retaining existing cover',id,err.message);}
- }
+ const approved=window.TLS48Covers?.[id];
+ if(typeof approved==='string' && approved.startsWith('data:image/webp;base64,UklG') && approved.length>1600) return approved;
+
+ if(window.TLS_OFFLINE_BUNDLE && window.TLS47OfflineCovers && Object.prototype.hasOwnProperty.call(window.TLS47OfflineCovers,id)) return window.TLS47OfflineCovers[id];
+
  if(Object.hasOwn(window.TLS46CoverGroups||{},id)){
   try{const improved=await window.TLS46CoverLoader?.get?.(id);
    if(typeof improved==='string'&&improved.startsWith('data:image/webp;base64,UklG')&&improved.length>2000){artErrors.delete(id);return improved;}
