@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import path from "node:path";
 import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
+import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
 
 const app = express();
@@ -26,6 +27,9 @@ app.use('/api', (req,res,next) => {
 app.use(express.json({ limit: "17mb" }));
 // Serve static files from the directory containing server.mjs, not from
 // whichever working directory Render happens to use.
+// Mount validated artwork updates ahead of bundled game assets.
+const largePublishedAssets = await hydrateLargeWebAssets(__dirname);
+if (largePublishedAssets) app.use(express.static(largePublishedAssets));
 app.use(express.static(__dirname));
 app.get("/", (_req, res) => res.sendFile(indexPath));
 
@@ -365,6 +369,7 @@ app.post('/api/admin/cover',tlsAdminAuth,async(req,res)=>{
 });
 
 installWebPublisher(app, __dirname, tlsAdminAuth, tlsGHRepo);
+installLargeWebPublisher(app, tlsAdminAuth, tlsGHRepo);
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`The Last Signal at http://localhost:${port}; serving ${indexPath}`));
