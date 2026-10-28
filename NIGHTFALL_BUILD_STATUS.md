@@ -1,8 +1,12 @@
-# NightFall v6.6.0 experimental offline-image beta (source candidate)
+# NightFall v6.6.0 experimental offline-image beta — signed APK built
 
-The current candidate introduces a CPU-only SDXS 512 image model and Java/JNI bridge. It is designed to generate one picture at a time, keep the prior bundled picture visible during generation, cache finished images in IndexedDB, and allow individual covers to be regenerated offline. Custom Create Story choices also request new locally generated scenes and preserve their IDs across save/resume. These functions are **not verified on a physical Moto G Play (2026)** and may be too slow or memory-constrained. The previously signed 6.5.2 APK remains the known assembled release until the new workflow succeeds. The original `main` branch is preserved.
+The current candidate introduces a CPU-only SDXS 512 image model and Java/JNI bridge. It is designed to generate one picture at a time, keep the prior bundled picture visible during generation, cache finished images in IndexedDB, and allow individual covers to be regenerated offline. Custom Create Story choices also request new locally generated scenes and preserve their IDs across save/resume. The source tests and Android release build passed, including the ARM64 image runtime; these functions are **not verified on a physical Moto G Play (2026)** and may be too slow or memory-constrained. The previously signed 6.5.2 APK remains the known fallback until real-device testing succeeds. The original `main` branch is preserved.
 
 The SDXS GGUF comes from `concedo/sdxs-512-tinySDdistilled-GGUF` at a pinned revision, with OpenRAIL++ model-license terms; `stable-diffusion.cpp` is pinned separately. The beta is not a public production release. Device testing is required for startup, memory, heat, storage, scene generation, cover generation, and save/resume.
+
+- [Signed NightFall v6.6.0 experimental APK (artifact 12849703820)](https://github.com/silverwolf10223-ui/The-Last-Signal/actions/runs/40763767952/artifacts/12849703820). GitHub stores the approximately 1.13 GB artifact as a ZIP containing the APK; download, extract, and install on Android. If access is denied, sign in to the private repository's GitHub account.
+- [Successful Android build run](https://github.com/silverwolf10223-ui/The-Last-Signal/actions/runs/40763767952) for commit `bb2815b04c31d0f14a101c5e695a79eaf8da52e1`: portable source tests passed, native SDXS engine compiled and bundled, Gradle `:app:assembleRelease` succeeded using the existing release signing key, and APK upload succeeded.
+- The first image beta run failed only because the workflow referenced the wrong native-library output directory; the corrected workflow rebuilt successfully and caches the compiled image runtime for future builds.
 
 ---
 
