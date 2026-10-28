@@ -1,3 +1,11 @@
+# NightFall v6.6.0 experimental offline-image beta (source candidate)
+
+The current candidate introduces a CPU-only SDXS 512 image model and Java/JNI bridge. It is designed to generate one picture at a time, keep the prior bundled picture visible during generation, cache finished images in IndexedDB, and allow individual covers to be regenerated offline. Custom Create Story choices also request new locally generated scenes and preserve their IDs across save/resume. These functions are **not verified on a physical Moto G Play (2026)** and may be too slow or memory-constrained. The previously signed 6.5.2 APK remains the known assembled release until the new workflow succeeds. The original `main` branch is preserved.
+
+The SDXS GGUF comes from `concedo/sdxs-512-tinySDdistilled-GGUF` at a pinned revision, with OpenRAIL++ model-license terms; `stable-diffusion.cpp` is pinned separately. The beta is not a public production release. Device testing is required for startup, memory, heat, storage, scene generation, cover generation, and save/resume.
+
+---
+
 # NightFall — separate Android application
 
 **Project status (2026-10-28):** NightFall 6.5.2 was successfully assembled as a **signed release APK**, with the offline AI and eight embedded neural dialogue voices. **Physical Android startup, voice playback, and save-import testing are not yet verified.**

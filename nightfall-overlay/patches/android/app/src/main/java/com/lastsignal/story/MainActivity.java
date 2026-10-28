@@ -293,6 +293,7 @@ public final class MainActivity extends Activity {
   settings.setMediaPlaybackRequiresUserGesture(true);
   webView.addJavascriptInterface(new ExportBridge(),"TLSNative");
   webView.addJavascriptInterface(offlineBridge,"TLSOfflineNative");
+  webView.addJavascriptInterface(new NightFallImageBridge(this,webView,aiWorker),"TLSImageNative");
   // Expose the SAME configured deployment to all web/online APIs. No secrets here.
   webView.addJavascriptInterface(new Object(){
    @JavascriptInterface public String contentHost(){return "https://"+WEB_HOST;}
