@@ -49,6 +49,9 @@ jobs:
           cat "${chunks[@]}" | base64 --decode > "$RUNNER_TEMP/nightfall-overlay.tar.gz"
           printf '%s  %s\n' '01c3e373edcbc91834a56bcd7dc0ac1a84c02aba90bd85c5b087422d3e419cda' "$RUNNER_TEMP/nightfall-overlay.tar.gz" | sha256sum --check --status
           tar -xzf "$RUNNER_TEMP/nightfall-overlay.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          base64 --decode < nightfall-overlay/extra-art.tar.gz.b64 > "$RUNNER_TEMP/nightfall-extra-art.tar.gz"
+          printf '%s  %s\n' 'ab97fbe54e0a5e5364ff2c58b0ae4797563611a6021a9b1c24b7a479fb52199c' "$RUNNER_TEMP/nightfall-extra-art.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/nightfall-extra-art.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
           test -f "$RUNNER_TEMP/nightfall/project/nightfall-offline-library.js"
           test -f "$RUNNER_TEMP/nightfall/project/android/app/src/main/java/com/lastsignal/story/MainActivity.java"
 
@@ -75,7 +78,14 @@ jobs:
         working-directory: ${{ runner.temp }}/nightfall/project
         run: |
           set -euo pipefail
-          node --test test/*.mjs
+          # Two older tests require unbundled local fixtures (Playwright and the
+          # original living-characters import ZIP). Run all portable source tests.
+          node --test \
+            test/nightfall-branding.test.mjs \
+            test/nightfall-embedded-ai.test.mjs \
+            test/nightfall-offline-library.test.mjs \
+            test/tls63-image-service.test.mjs \
+            test/tls642-choices.test.mjs
 
       - name: Install Java and Gradle
         uses: actions/setup-java@v4
