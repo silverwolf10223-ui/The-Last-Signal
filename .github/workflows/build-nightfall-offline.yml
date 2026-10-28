@@ -108,9 +108,9 @@ jobs:
 
           mkdir -p android/app/src/main/java/com/k2fsa/sherpa/onnx
           curl --fail --location --retry 4 --connect-timeout 20 --max-time 180 \
-            'https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/android/SherpaOnnxTts/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' \
+            'https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/sherpa-onnx/kotlin-api/Tts.kt' \
             --output android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt
-          echo '59786200fc8c8f4c7287e51a975c5e993aadf47446da367c6295f8800b643887  android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' | sha256sum --check
+          echo '291d30c045ae1cb88a87cce8d6794189e5e63f6ecefd012259694932a5594f38  android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' | sha256sum --check
 
       - name: Run offline catalog, branding, integrity, and regression tests
         shell: bash

@@ -210,6 +210,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <label for="autoDialogueEnabled" style="display:flex;align-items:center;gap:10px"><input id="autoDialogueEnabled" type="checkbox" style="width:22px;height:22px;accent-color:#a78bfa"/><span><b>Speak character dialogue automatically</b><small style="display:block;color:#9db7d2">Optional · OFF by default · No API credits</small></span></label>
 <p class="muted settings-note">Only character dialogue is spoken. NightFall's Android APK includes eight fully offline voices for recurring male and female characters, with the system voice as fallback. No microphone, cloud speech service, or automatic narration.</p>
 <label for="voiceSelect">Browser voice (Android has built-in character voices)</label><select id="voiceSelect"><option value="">Automatic English voice</option></select>
+<label for="currentSpeakerGender" id="currentSpeakerGenderLabel">Current character voice</label><select id="currentSpeakerGender"><option value="">Automatic character match</option><option value="female">Female voice</option><option value="male">Male voice</option></select>
 <label for="voiceRate">Speaking speed <span id="rateValue">0.96×</span></label><input id="voiceRate" type="range" min="0.78" max="1.20" step="0.02" value="0.96">
 <label for="voicePitch">Voice pitch <span id="pitchValue">1.00</span></label><input id="voicePitch" type="range" min="0.82" max="1.18" step="0.02" value="1">
 <div class="panel tls-v28-admin-settings"><h3>Admin & content publishing</h3><p class="muted settings-note">Local admin controls live here. Publish story edits and covers through your secured browser dashboard, without deleting or replacing game files.</p><div class="tls-v28-admin-buttons"><button class="btn" id="tlsV28AdminHub" type="button">⚙ Admin controls & diagnostics</button><button class="btn" id="tlsV28BrowserPublisher" type="button">↗ Browser story & cover editor</button><button class="btn" id="tlsV28RefreshContent" type="button">↻ Refresh published stories</button></div><p class="muted settings-note" id="tlsV28PublishStatus">Content updates refresh independently of signed Android APK updates.</p></div>
@@ -674,6 +675,10 @@ function choose(next,label,authoredConsequence,choiceEffect){
   gainDiscovery(next,label);
  }state.character.experience=(Number(state.character.experience)||0)+5;state.character.level=1+Math.floor(state.character.experience/50);addLog("You chose: "+label);state.scene=tlsScene(next)?next:selected.start;render()}
 const voicePrefs={name:localStorage.getItem("tls_voice_name")||"",rate:Number(localStorage.getItem("tls_voice_rate")||0.96),pitch:Number(localStorage.getItem("tls_voice_pitch")||1),autoDialogue:localStorage.getItem("tls_auto_dialogue_voice_v1")==="true"};
+let speakerGenderOverrides={};
+try{const stored=JSON.parse(localStorage.getItem('nightfall_character_voice_genders_v1')||'{}');if(stored&&typeof stored==='object'&&!Array.isArray(stored))speakerGenderOverrides=stored}catch(e){}
+function currentVoiceSpeaker(){const scene=selected?.scenes?.[state?.scene]||selected?.scenes?.start;return String(scene?.speaker||'Narrator').trim()}
+function speakerGenderKey(name){return String(selected?.id||'new-story')+'|'+String(name||'Narrator').trim().toLowerCase()}
 let lastSpokenDialogue="";
 function stopSpeaking(){
  try{if(window.TLSVoiceNative&&TLS_IS_ANDROID)window.TLSVoiceNative.stop()}catch(e){console.warn('VOICE: native stop unavailable',e.message)}
@@ -684,7 +689,7 @@ function speakNaturally(text,mood="natural",speaker=null,genderHint=""){
  // Android APK includes eight local neural voices, with system TTS as the recovery fallback.
  if(TLS_IS_ANDROID&&window.TLSVoiceNative){try{
   const character=String(speaker||document.getElementById('speaker')?.textContent||'Narrator');
-  if(typeof window.TLSVoiceNative.speakCharacter==='function')window.TLSVoiceNative.speakCharacter(words.slice(0,750),character,String(mood),String(genderHint),voicePrefs.rate,voicePrefs.pitch);
+  if(typeof window.TLSVoiceNative.speakCharacter==='function')window.TLSVoiceNative.speakCharacter(words.slice(0,750),character,String(mood),String(speakerGenderOverrides[speakerGenderKey(character)]||genderHint),voicePrefs.rate,voicePrefs.pitch);
   else window.TLSVoiceNative.speak(words.slice(0,1800),voicePrefs.rate,voicePrefs.pitch);
   return;
  }catch(e){console.warn('VOICE: embedded dialogue voice unavailable',e.message)}}
@@ -769,11 +774,12 @@ async function launchSelectedStory(slotId=null){
 $("#startBtn").onclick=()=>launchSelectedStory();
 $("#libraryBtn").onclick=()=>{stopSpeaking();saveProgress();$("#game").classList.add("hide");$("#library").classList.remove("hide");renderLibrary()};
 function populateVoices(){const select=$("#voiceSelect");if(!select)return;const previous=voicePrefs.name;const voices=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en(-|_)/i.test(v.lang)):[];select.innerHTML='<option value="">Automatic natural English voice</option>';voices.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" · "+v.lang;select.appendChild(o)});select.value=previous}
-function openSettings(){populateVoices();tlsRefreshAIControls();window.TLSProfileSyncSettings?.();$("#autoDialogueEnabled").checked=voicePrefs.autoDialogue;$("#voiceRate").value=voicePrefs.rate;$("#voicePitch").value=voicePrefs.pitch;$("#rateValue").textContent=Number(voicePrefs.rate).toFixed(2)+"×";$("#pitchValue").textContent=Number(voicePrefs.pitch).toFixed(2);$("#voiceSelect").value=voicePrefs.name;$("#settingsModal").classList.remove("hide")}
+function showCurrentVoiceGender(){const speaker=currentVoiceSpeaker();$("#currentSpeakerGenderLabel").textContent="Voice for "+speaker;$("#currentSpeakerGender").value=speakerGenderOverrides[speakerGenderKey(speaker)]||''}
+function openSettings(){populateVoices();showCurrentVoiceGender();tlsRefreshAIControls();window.TLSProfileSyncSettings?.();$("#autoDialogueEnabled").checked=voicePrefs.autoDialogue;$("#voiceRate").value=voicePrefs.rate;$("#voicePitch").value=voicePrefs.pitch;$("#rateValue").textContent=Number(voicePrefs.rate).toFixed(2)+"×";$("#pitchValue").textContent=Number(voicePrefs.pitch).toFixed(2);$("#voiceSelect").value=voicePrefs.name;$("#settingsModal").classList.remove("hide")}
 $("#settingsBtn").onclick=openSettings;$("#closeSettings").onclick=()=>$("#settingsModal").classList.add("hide");
 $("#voiceRate").oninput=e=>$("#rateValue").textContent=Number(e.target.value).toFixed(2)+"×";
 $("#voicePitch").oninput=e=>$("#pitchValue").textContent=Number(e.target.value).toFixed(2);
-$("#previewVoice").onclick=()=>{voicePrefs.name=$("#voiceSelect").value;voicePrefs.rate=Number($("#voiceRate").value);voicePrefs.pitch=Number($("#voicePitch").value);speakNaturally("I have something important to tell you.")};
+$("#previewVoice").onclick=()=>{voicePrefs.name=$("#voiceSelect").value;voicePrefs.rate=Number($("#voiceRate").value);voicePrefs.pitch=Number($("#voicePitch").value);speakNaturally("I have something important to tell you.","natural",currentVoiceSpeaker(),$("#currentSpeakerGender").value)};
 $("#saveSettings").onclick=()=>{
  const previouslyEnabled=voicePrefs.autoDialogue;
  voicePrefs.autoDialogue=$("#autoDialogueEnabled").checked;
@@ -781,6 +787,9 @@ $("#saveSettings").onclick=()=>{
  voicePrefs.rate=Number($("#voiceRate").value);voicePrefs.pitch=Number($("#voicePitch").value);
  localStorage.setItem("tls_auto_dialogue_voice_v1",String(voicePrefs.autoDialogue));localStorage.setItem("tls_voice_name",voicePrefs.name);
  localStorage.setItem("tls_voice_rate",String(voicePrefs.rate));localStorage.setItem("tls_voice_pitch",String(voicePrefs.pitch));
+ const key=speakerGenderKey(currentVoiceSpeaker()),chosenGender=$("#currentSpeakerGender").value;
+ if(chosenGender)speakerGenderOverrides[key]=chosenGender;else delete speakerGenderOverrides[key];
+ localStorage.setItem('nightfall_character_voice_genders_v1',JSON.stringify(speakerGenderOverrides));
  if(!voicePrefs.autoDialogue)stopSpeaking();
  else if(!previouslyEnabled&&selected?.scenes&&document.body.classList.contains('playing')){
   const scene=selected.scenes[state.scene]||selected.scenes.start;lastSpokenDialogue=[selected.id,state.scene,scene.line].join('|');speakNaturally(scene.line,scene.mood||selected.genre,scene.speaker,scene.gender||scene.speakerGender||'');

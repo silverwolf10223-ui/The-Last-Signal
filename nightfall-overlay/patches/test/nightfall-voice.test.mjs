@@ -22,6 +22,9 @@ test('built-in neural voices are wired into the native app and web dialogue',()=
  assert.match(engine,/lexicon-en-us\.txt/);
  assert.match(html,/TLSVoiceNative\.speakCharacter\(/);
  assert.match(html,/speakNaturally\(s\.line,s\.mood\|\|selected\.genre,s\.speaker/);
+ assert.match(html,/id="currentSpeakerGender"/);
+ assert.match(html,/nightfall_character_voice_genders_v1/);
+ assert.match(html,/speakerGenderOverrides\[speakerGenderKey\(character\)\]/);
  assert.match(project,/org\.jetbrains\.kotlin\.android/);
  assert.match(app,/id 'org\.jetbrains\.kotlin\.android'/);
 });
