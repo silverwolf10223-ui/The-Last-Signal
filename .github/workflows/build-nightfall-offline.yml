@@ -1,0 +1,151 @@
+name: NightFall - Android Offline Build
+
+on:
+  push:
+    branches: [nightfall-development]
+    paths:
+      - 'nightfall-overlay/**'
+      - '.github/workflows/build-nightfall-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out private NightFall development branch
+        uses: actions/checkout@v4
+
+      - name: Restore approved historical offline story and art archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          parts=(The-Last-Signal-v4.7-Offline-Part-*.zip)
+          if [[ "${#parts[@]}" != 8 ]]; then
+            echo '::error::Expected eight v4.7 offline archive parts.'
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/nightfall"
+          for archive in "${parts[@]}"; do
+            unzip -t "$archive" > /dev/null
+            unzip -qo "$archive" -d "$RUNNER_TEMP/nightfall"
+          done
+          test -f "$RUNNER_TEMP/nightfall/project/index.html"
+
+      - name: Verify and apply NightFall 6.5 source overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          chunks=(nightfall-overlay/chunk-*.b64)
+          if [[ "${#chunks[@]}" != 31 ]]; then
+            echo "::error::Unexpected overlay segment count: ${#chunks[@]}"
+            exit 1
+          fi
+          cat "${chunks[@]}" | base64 --decode > "$RUNNER_TEMP/nightfall-overlay.tar.gz"
+          printf '%s  %s\n' '01c3e373edcbc91834a56bcd7dc0ac1a84c02aba90bd85c5b087422d3e419cda' "$RUNNER_TEMP/nightfall-overlay.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/nightfall-overlay.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          test -f "$RUNNER_TEMP/nightfall/project/nightfall-offline-library.js"
+          test -f "$RUNNER_TEMP/nightfall/project/android/app/src/main/java/com/lastsignal/story/MainActivity.java"
+
+      - name: Set up Node.js and verify restored game content
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download the pinned, Apache-licensed on-device language model
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets/models
+          curl --fail --location --retry 3 'https://www.apache.org/licenses/LICENSE-2.0.txt' \
+            --output android/app/src/main/assets/models/QWEN2.5-LICENSE.txt
+          curl --fail --location --retry 4 --connect-timeout 25 --max-time 1200 \
+            'https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/eadd1b868ae382c989d828189bdb8e5d34dc675c/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf' \
+            --output android/app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+          echo '6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653  android/app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf' | sha256sum --check
+
+      - name: Run offline catalog, branding, integrity, and regression tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project
+        run: |
+          set -euo pipefail
+          node --test test/*.mjs
+
+      - name: Install Java and Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install supported Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android platform, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+
+      - name: Fetch local inference engine for ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/nightfall/project/android/app/src/main/cpp/llama.cpp"
+
+      - name: Configure optional persistent NightFall signing key
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$TLS_KEYSTORE_B64" ]]; then
+            test -n "$TLS_RELEASE_STORE_PASSWORD"
+            test -n "$TLS_RELEASE_KEY_ALIAS"
+            test -n "$TLS_RELEASE_KEY_PASSWORD"
+            printf '%s' "$TLS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/nightfall-release.jks"
+            echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/nightfall-release.jks" >> "$GITHUB_ENV"
+            echo 'NIGHTFALL_RELEASE_SIGNED=true' >> "$GITHUB_ENV"
+          else
+            echo 'NIGHTFALL_RELEASE_SIGNED=false' >> "$GITHUB_ENV"
+            echo '::notice::Signing key unavailable; creating a separate NightFall Preview APK.'
+          fi
+
+      - name: Build installable native Android APK with offline AI
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project/android
+        env:
+          TLS_NATIVE_AI: 'true'
+          TLS_ANDROID_VERSION_CODE: '6501'
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$NIGHTFALL_RELEASE_SIGNED" == true ]]; then
+            gradle --no-daemon --stacktrace :app:assembleRelease
+          else
+            gradle --no-daemon --stacktrace :app:assembleDebug
+          fi
+
+      - name: Upload resulting APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-v6.5.1-Offline-Android-APK
+          path: ${{ runner.temp }}/nightfall/project/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
