@@ -172,7 +172,15 @@ jobs:
           set -euo pipefail
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
 
+      - name: Restore the pinned ARM64 image runtime cache
+        id: image-runtime-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/nightfall-image-cache/libtls_images.so
+          key: nightfall-sdxs-arm64-ndk27-77b72a2-${{ hashFiles('nightfall-overlay/patches/android/app/src/main/cpp/nightfall_image.cpp', 'nightfall-overlay/patches/android/app/src/main/cpp/nightfall-image/CMakeLists.txt') }}
+
       - name: Compile the experimental CPU image engine for ARM64
+        if: steps.image-runtime-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -186,7 +194,22 @@ jobs:
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=29 -DCMAKE_BUILD_TYPE=Release \
             -DSD_CPP_SOURCE="$RUNNER_TEMP/nightfall-sd"
           cmake --build "$RUNNER_TEMP/nightfall-sd-build" --target tls_images --parallel 2
-          install -Dm644 "$RUNNER_TEMP/nightfall-sd-build/bin/libtls_images.so" \
+          install -Dm644 "$RUNNER_TEMP/nightfall-sd-build/libtls_images.so" \
+            "$RUNNER_TEMP/nightfall-image-cache/libtls_images.so"
+
+      - name: Cache the compiled image engine for future NightFall builds
+        if: steps.image-runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/nightfall-image-cache/libtls_images.so
+          key: nightfall-sdxs-arm64-ndk27-77b72a2-${{ hashFiles('nightfall-overlay/patches/android/app/src/main/cpp/nightfall_image.cpp', 'nightfall-overlay/patches/android/app/src/main/cpp/nightfall-image/CMakeLists.txt') }}
+
+      - name: Package the image engine into the NightFall APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/nightfall-image-cache/libtls_images.so"
+          install -Dm644 "$RUNNER_TEMP/nightfall-image-cache/libtls_images.so" \
             "$RUNNER_TEMP/nightfall/project/android/app/src/main/jniLibs/arm64-v8a/libtls_images.so"
 
       - name: Fetch local inference engine for ARM64
