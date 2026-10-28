@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+// Reuse the SAME Android signing key for every published update. Never commit the keystore.
+def releaseKeyFile = System.getenv('TLS_RELEASE_KEYSTORE')
+def releaseKeyPassword = System.getenv('TLS_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('TLS_RELEASE_KEY_ALIAS')
+def releaseAliasPassword = System.getenv('TLS_RELEASE_KEY_PASSWORD')
+def buildNativeAI = System.getenv('TLS_NATIVE_AI') == 'true'
+def requestedVersion = System.getenv('TLS_ANDROID_VERSION_CODE') ?: '6500'
+if (!(requestedVersion ==~ /[0-9]{1,9}/) || requestedVersion.toInteger() < 5000) throw new GradleException('TLS_ANDROID_VERSION_CODE must be an integer >= 5000')
+def contentHost = System.getenv('TLS_CONTENT_HOST') ?: 'the-last-signal-1.onrender.com'
+if (!(contentHost ==~ /[A-Za-z0-9.-]+/) || contentHost.contains('..') || contentHost.startsWith('-')) throw new GradleException('TLS_CONTENT_HOST must be a valid hostname')
+def hasReleaseKey = [releaseKeyFile, releaseKeyPassword, releaseKeyAlias, releaseAliasPassword].every { it != null && !it.isEmpty() }
+android {
+    // Keep the Java namespace while migrating the separate app identity.
+    // Renaming the namespace without moving JNI entry points breaks local AI.
+    namespace 'com.lastsignal.story'
+    ndkVersion '27.2.12479018'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'com.nightfall.story'
+        minSdk 29
+        targetSdk 35
+        ndk { abiFilters 'arm64-v8a' }
+        versionCode requestedVersion.toInteger()
+        versionName '6.5.2-nightfall'
+        buildConfigField 'String', 'CONTENT_HOST', '"' + contentHost + '"'
+    }
+    if (buildNativeAI) { externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } } }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(releaseKeyFile)
+                storePassword releaseKeyPassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseAliasPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // A preview can install alongside the NightFall release and legacy DEV app.
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
+            resValue 'string', 'app_name', 'NightFall Preview'
+        }
+        release {
+            minifyEnabled false
+            resValue 'string', 'app_name', 'NightFall'
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+// Offline v4.7: copy every front-end script, every existing cover, all 705 scene
+// images, and all 235 compressed playable story archives directly inside APK.
+// Server, Android source, keys and build instructions are NOT copied as assets.
+tasks.register('syncGameAssets', Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include '*.html', '*.js', '*.css', '*.webmanifest', '*.png', '*.jpg', '*.jpeg'
+        include 'artwork/**', 'covers/**', 'scene-art/**', 'icons/**', 'art/**', 'story-packs/**', 'content/**'
+        exclude 'server*.js', 'web-publisher.mjs', 'package*.json', 'node_modules/**', '**/.DS_Store'
+    }
+    into('src/main/assets/www')
+}
+tasks.named('preBuild') { dependsOn('syncGameAssets') }

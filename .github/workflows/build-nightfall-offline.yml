@@ -52,6 +52,15 @@ jobs:
           base64 --decode < nightfall-overlay/extra-art.tar.gz.b64 > "$RUNNER_TEMP/nightfall-extra-art.tar.gz"
           printf '%s  %s\n' 'ab97fbe54e0a5e5364ff2c58b0ae4797563611a6021a9b1c24b7a479fb52199c' "$RUNNER_TEMP/nightfall-extra-art.tar.gz" | sha256sum --check --status
           tar -xzf "$RUNNER_TEMP/nightfall-extra-art.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          for relative in \
+            index.html \
+            android/build.gradle \
+            android/app/build.gradle \
+            android/app/src/main/java/com/lastsignal/story/MainActivity.java \
+            android/app/src/main/java/com/lastsignal/story/NightFallTts.kt \
+            test/nightfall-voice.test.mjs; do
+            install -Dm644 "nightfall-overlay/patches/$relative" "$RUNNER_TEMP/nightfall/project/$relative"
+          done
           test -f "$RUNNER_TEMP/nightfall/project/nightfall-offline-library.js"
           test -f "$RUNNER_TEMP/nightfall/project/android/app/src/main/java/com/lastsignal/story/MainActivity.java"
 
@@ -73,6 +82,36 @@ jobs:
             --output android/app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
           echo '6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653  android/app/src/main/assets/models/qwen2.5-0.5b-instruct-q4_k_m.gguf' | sha256sum --check
 
+      - name: Install eight fully offline male and female neural voices
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 300 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.1/sherpa-onnx-v2.0.1-android.tar.bz2' \
+            --output "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2"
+          printf '%s  %s\n' '39003753ec293425ed56723ea9b972b98841a490af3311670c3060548d654330' "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/sherpa-onnx" android/app/src/main/jniLibs/arm64-v8a
+          tar -xjf "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2" -C "$RUNNER_TEMP/sherpa-onnx"
+          cp "$RUNNER_TEMP"/sherpa-onnx/jniLibs/arm64-v8a/*.so android/app/src/main/jniLibs/arm64-v8a/
+
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 300 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_1-fp16.tar.bz2' \
+            --output "$RUNNER_TEMP/kitten-voices.tar.bz2"
+          printf '%s  %s\n' 'f35dac93754fe2ac97c66e1f468311d0d2130f7f0f5a89bfa1197e09a0cbdec5' "$RUNNER_TEMP/kitten-voices.tar.bz2" | sha256sum --check
+          mkdir -p android/app/src/main/assets/tts
+          tar -xjf "$RUNNER_TEMP/kitten-voices.tar.bz2" -C android/app/src/main/assets/tts
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 180 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt' \
+            --output android/app/src/main/assets/tts/kitten-nano-en-v0_1-fp16/lexicon-en-us.txt
+          echo '8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a  android/app/src/main/assets/tts/kitten-nano-en-v0_1-fp16/lexicon-en-us.txt' | sha256sum --check
+
+          mkdir -p android/app/src/main/java/com/k2fsa/sherpa/onnx
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 180 \
+            'https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/android/SherpaOnnxTts/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' \
+            --output android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt
+          echo '59786200fc8c8f4c7287e51a975c5e993aadf47446da367c6295f8800b643887  android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' | sha256sum --check
+
       - name: Run offline catalog, branding, integrity, and regression tests
         shell: bash
         working-directory: ${{ runner.temp }}/nightfall/project
@@ -83,6 +122,7 @@ jobs:
           node --test \
             test/nightfall-branding.test.mjs \
             test/nightfall-embedded-ai.test.mjs \
+            test/nightfall-voice.test.mjs \
             test/nightfall-offline-library.test.mjs \
             test/tls63-image-service.test.mjs \
             test/tls642-choices.test.mjs
@@ -141,7 +181,7 @@ jobs:
         working-directory: ${{ runner.temp }}/nightfall/project/android
         env:
           TLS_NATIVE_AI: 'true'
-          TLS_ANDROID_VERSION_CODE: '6501'
+          TLS_ANDROID_VERSION_CODE: '6502'
           TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
           TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
           TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
@@ -156,6 +196,6 @@ jobs:
       - name: Upload resulting APK
         uses: actions/upload-artifact@v4
         with:
-          name: NightFall-v6.5.1-Offline-Android-APK
+          name: NightFall-v6.5.2-Offline-AI-Voices-APK
           path: ${{ runner.temp }}/nightfall/project/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
