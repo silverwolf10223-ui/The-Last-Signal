@@ -51,7 +51,9 @@ async function getPack(id){
  const promise=(async()=>{try{
   let bytes=await window.TLS35PackStore?.getZip?.(id);
   if(!bytes){
-    const response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default'});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+     let response;try{response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default',signal:controller.signal})}
+     finally{clearTimeout(timer)}
     if(!response.ok)return null;
     const len=Number(response.headers.get('content-length'))||0;if(len>14_000_000)throw Error('Pack exceeds limit');
     bytes=new Uint8Array(await response.arrayBuffer());
@@ -98,6 +100,9 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  // Reusing the same book cover for all scenes is worse than the existing background.
  const fallback=INDEX[w.id]?.path;
  if(!a.style.backgroundImage && fallback)display(fallback);
+ // Restore previously generated art without waiting for a remote pack on mobile.
+ const cached=await cacheGet(key);if(token!==visualToken)return;
+ if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
  const files=await getPack(w.id);if(token!==visualToken)return;
  let existing=imageFor(files,id);
  // In the bundled 3-act visual library, each chapter segment uses a different
@@ -117,8 +122,6 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    a.dataset.tlsLastSceneImage=existing.name;
    display(objectFor(existing),true);status('');log('Scene art',w.id,id,'->',existing.name);return
   }
- const cached=await cacheGet(key);if(token!==visualToken)return;
- if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
  if(!canGenerate()){a.dataset.tlsSceneImage='fallback:'+id;status('');console.warn('VISUAL: No story-specific illustration for scene',w.id,id,'— keeping base scene background, not duplicating the cover');return}
  if(lastRequestedKey===key)return;lastRequestedKey=key;
  status('ILLUSTRATING THIS SCENE…');
@@ -132,7 +135,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
   const blob=await toWebP(data.image);await cachePut(key,w.id,blob);
   if(token!==visualToken)return;display(URL.createObjectURL(blob),true);status('');log('New unique scene image',w.id,id);
- }catch(err){if(token===visualToken){status('Art unavailable · using existing scene');console.warn('VISUAL: Live illustration unavailable, showing bundled art:',err.message)}}
+ }catch(err){if(token===visualToken){lastRequestedKey='';status('Art unavailable · tap Art to check setup or retry');console.warn('VISUAL: Live illustration unavailable, showing bundled art:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=canGenerate()?'✦ Art: On':accessCode().length<16?'✦ Art: Setup':'✦ Art: Off';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 function setToggle(){let yes=false;try{yes=localStorage.getItem(PREF)==='true'}catch(_){return}
