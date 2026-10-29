@@ -111,6 +111,12 @@ body.playing #stage .story-overlay .caption b{
   letter-spacing:.23em!important;margin-bottom:7px!important;
 }
 body.playing #stage .story-overlay .caption p{font-size:clamp(16px,4.6vw,20px)!important}
+body.playing.nf-has-dialogue #stage .story-overlay .caption{display:none!important}
+body.playing #stage .nf-cinema-dialogue[hidden]{display:none!important}
+body.playing #stage .nf-cinema-dialogue{display:flex;flex-direction:column;gap:8px;margin:9px 0 13px}
+body.playing #stage .nf-dialogue-line{border-left:2px solid #e6aacb;padding:2px 0 3px 11px}
+body.playing #stage .nf-dialogue-speaker{color:#f0bad3;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+body.playing #stage .nf-dialogue-text{color:#fff;margin:4px 0 0;font:normal clamp(15px,4.4vw,19px)/1.43 Georgia,serif;white-space:pre-wrap;text-shadow:0 2px 7px #000e}
 body.playing #stage .story-overlay .choices{display:flex!important;flex-direction:column!important;gap:0!important;margin:12px 0 0!important}
 body.playing #stage .story-overlay .choices .choice{
   width:100%;min-height:46px!important;display:block!important;margin:0!important;
