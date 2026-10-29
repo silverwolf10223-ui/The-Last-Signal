@@ -89,11 +89,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node};
   let busy=false,mode='Do',fateOn=false,reader=false,imageOnly=false,playingVoice=false;
   let head,toolbar,composer,input,send,status,modeButton,rollButton,readerSheet,readerCopy,readerTitle,readerPlay;
+  let legacyPanel=null,legacyField=null,legacyContinue=null,legacyGrow=null,growButton=null;
   let lastScene='',attached=false;
   try{fateOn=localStorage.getItem('nf_cinema_fate_v1')==='true'}catch(_){}
 
   function showStatus(message,isError=false){
     if(!status)return;status.textContent=message||'';status.classList.toggle('nf-error',!!isError);
+  }
+  function findLegacyAction(){
+    if(legacyPanel?.isConnected&&legacyField?.isConnected&&legacyContinue?.isConnected)return true;
+    legacyPanel=legacyField=legacyContinue=legacyGrow=null;
+    for(const node of document.querySelectorAll('label,h2,h3,h4,strong,p,span,div')){
+      if(node.children.length>3)continue;
+      const direct=Array.from(node.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join(' ').trim();
+      const label=direct||node.textContent.trim();
+      if(!/^YOUR ACTION\s*[·•—:-]\s*SAY OR DO ANYTHING$/i.test(label))continue;
+      let box=node;
+      for(let depth=0;depth<5&&box;depth++,box=box.parentElement){
+        if(box.id==='stage'||box.id==='game'||box.classList.contains('story-overlay'))break;
+        const field=box.querySelector('textarea');
+        const buttons=Array.from(box.querySelectorAll('button'));
+        const next=buttons.find(b=>/continue story/i.test(b.textContent));
+        if(field&&next){
+          legacyPanel=box;legacyField=field;legacyContinue=next;
+          legacyGrow=buttons.find(b=>/grow older/i.test(b.textContent))||null;
+          box.classList.add('nf-legacy-action-hidden');
+          if(growButton)growButton.hidden=!legacyGrow;
+          console.info('NightFall: merged duplicate action panels');
+          return true;
+        }
+      }
+    }
+    if(growButton)growButton.hidden=true;
+    return false;
   }
   function textFromChoice(button){
     return Array.from(button.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE)
@@ -140,6 +168,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!active())return;
     const s=current(),w=world(),p=progress();if(!s||!w||!p)return;
     const key=w.id+'|'+p.scene;
+    findLegacyAction();
     if(key!==lastScene){lastScene=key;stopVoice();showStatus('');}
     const title=head?.querySelector('.nf-cinema-title');if(title)title.textContent=s.label||s.title||w.title;
     const count=head?.querySelector('.nf-cinema-count');if(count)count.textContent=String((Number(p.count)||0)+1);
@@ -199,24 +228,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   async function requestBeat(action,chosenMode,roll){
     const c=contextFor(action,chosenMode,roll);
-    if(typeof tlsOnlineAI==='function'&&!tlsOnlineAI()){
+    const generateOffline=async()=>{
       if(!window.TLSOfflineAI?.generate)throw Error('The offline story model is not installed. Install it in Settings, or choose online text AI.');
+      const model=window.TLSOfflineAI.modelStatus?.();
+      if(model&&model.ready===false)throw Error('Offline story AI is not ready. Install its text model in Settings, or use online story AI.');
       const system='Narrate a living original anime adventure. The PLAYER ACTION must happen now in a NEW scene; never rewrite the introduction or choose extra actions for the player. Characters have independent motives, distinctive natural speech and emotional reactions; no canned filler or repeated lines. Remember names, promises, outfits and facts. Write 3 vivid sentences and 2 short conversational replies. Format exactly SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words, DIALOGUE2: Name | words, OPTION1:, OPTION2:, OPTION3:, OPTION4:. Options are concrete actions without spoilers. Respect age and content preferences.';
-      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(c).slice(0,3200)):(system+'\n'+JSON.stringify(c));
-      const raw=await window.TLSOfflineAI.generate(prompt,340);
+      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(c).slice(0,1900)):(system+'\n'+JSON.stringify(c));
+      const raw=await window.TLSOfflineAI.generate(prompt,290);
       return parseLocal(raw);
-    }
-    // The existing hosted endpoint predates freeform turns. Put the action in
-    // the fields it already understands so the current server can honor it
-    // without requiring a new backend deployment or privileged credentials.
+    };
+    // The owner explicitly chose cloud-first generation for responsive scenes.
+    // Preserve offline play when the connection is unavailable.
+    const online=typeof navigator!=='undefined'&&navigator.onLine!==false;
+    if(!online)return generateOffline();
+    // Keep older hosted /api/story deployments compatible until the new action
+    // endpoint is deployed. The new endpoint also receives the action directly.
     const context={...c,current:{...c.current,text:String(c.current?.text||'').slice(0,1300)+
       '\n\nPLAYER ACTION JUST TAKEN ('+chosenMode+'): '+action},
       history:[...c.history,'Player '+chosenMode+': '+action],
       recentDecisions:[...c.recentDecisions,{from:c.scene,choice:chosenMode+': '+action}]};
     const path=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
-    const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context)});
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),35000);
+    let response;
+    try{response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal});}
+    catch(e){
+      const model=window.TLSOfflineAI?.modelStatus?.();
+      if(model?.ready===true){showStatus('Online AI unavailable. Switching to the slower offline model…');return generateOffline()}
+      if(e?.name==='AbortError')throw Error('Online story generation timed out. Your action was not lost.');throw e
+    }
+    finally{clearTimeout(timeout)}
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(String(data.error||'Online story generation unavailable.').slice(0,180));
+    if(!response.ok){
+      const model=window.TLSOfflineAI?.modelStatus?.();
+      if(model?.ready===true){showStatus('Online AI error. Switching to the slower offline model…');return generateOffline()}
+      throw Error(String(data.error||'Online story generation unavailable.').slice(0,180));
+    }
     return data;
   }
   async function actionTurn(action,chosenMode='Do'){
@@ -228,11 +275,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.nfDirectorNote=action;try{saveProgress()}catch(_){}
       showStatus('Director instruction saved for the next story turn.');return;
     }
+    // Newer Life Story builds already have a working age/action engine. Reuse
+    // that path rather than running a second competing AI generator on top.
+    if(findLegacyAction()){
+      if(legacyContinue.disabled)return showStatus('The life-story engine is still working. Wait for its current turn.',true);
+      legacyField.value=chosenMode==='Say'?'"'+action+'"':action;
+      legacyField.dispatchEvent(new Event('input',{bubbles:true}));
+      showStatus('Continuing your life story…');
+      legacyContinue.click();input.value='';return;
+    }
     busy=true;send.disabled=true;input.disabled=true;document.body.classList.add('nf-generating');
     const originalScene=p.scene,previous=current();
     let roll=null;
     if(fateOn){const die=1+Math.floor(Math.random()*20);roll={die,dc:11,outcome:die>=11?'success':'setback'};}
-    showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · Creating next scene…':'Creating your next scene…');
+    const cloud=typeof navigator!=='undefined'&&navigator.onLine!==false;
+    showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
       const data=await requestBeat(action,chosenMode,roll);
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
@@ -282,6 +339,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     rollButton.setAttribute('aria-label','Toggle optional dice rolls');
     send=makeButton('➤','send',()=>actionTurn(input.value,mode));send.setAttribute('aria-label','Generate next story scene');
     modeRow.append(modeButton,input,rollButton,send);
+    growButton=makeButton('⏳ Grow','grow',()=>{
+      if(findLegacyAction()&&legacyGrow&&!legacyGrow.disabled){legacyGrow.click();showStatus('Advancing to the next life stage…')}
+    });
+    growButton.hidden=true;modeRow.insertBefore(growButton,send);
     status=el('p','nf-cinema-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     stage.append(modeRow,status);
     toolbar=el('nav','nf-cinema-toolbar');toolbar.id='nfCinemaToolbar';toolbar.setAttribute('aria-label','Story controls');
@@ -314,6 +375,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const dialogueHost=el('div','nf-cinema-dialogue');dialogueHost.id='nfCinemaDialogue';dialogueHost.hidden=true;
     overlay.insertBefore(dialogueHost,choices);
     const narrative=$('narrative');if(narrative)new MutationObserver(updateSceneUI).observe(narrative,{childList:true,subtree:true,characterData:true});
+    new MutationObserver(findLegacyAction).observe(stage,{childList:true,subtree:true});
     new MutationObserver(()=>{if(!active()){stopVoice();toggleReader(false);imageOnly=false;document.body.classList.remove('nf-image-only');lastScene=''}else updateSceneUI();}).observe(document.body,{attributes:true,attributeFilter:['class']});
     window.NightFallCinema={generate:actionTurn,showReader:toggleReader,toggleImage,version:'1.0'};
     updateSceneUI();
