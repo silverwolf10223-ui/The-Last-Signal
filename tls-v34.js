@@ -70,6 +70,13 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  requestAnimationFrame(()=>setTimeout(()=>window.TLSV34HideSplash?.(),500));
  document.getElementById('saveProfileBtn')?.addEventListener('click',()=>queueMicrotask(recoverHome));
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
+  // This was never loaded by the legacy index, leaving the new artwork engine idle.
+  if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nightfall-scene-fix-2';
+    artScript.dataset.nightfallVisuals='true';
+    artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
+    document.head.appendChild(artScript);
+  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
@@ -127,22 +134,73 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return Array.from(button.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE)
       .map(node=>node.textContent).join(' ').trim()||button.textContent.trim();
   }
+  let speechGeneration=0;
+  function voiceEnabled(){try{return localStorage.getItem('tls_auto_dialogue_voice_v1')!=='false'}catch(_){return true}}
   function stopVoice(){
+    speechGeneration++;
     try{window.TLSVoiceNative?.stop?.()}catch(_){}
     try{window.speechSynthesis?.cancel?.()}catch(_){}
     playingVoice=false;if(readerPlay)readerPlay.textContent='▶ Listen';
   }
+  function sceneSegments(s=current()){
+    if(!s)return [];
+    const mood=String(s.mood||world()?.genre||'natural');
+    const segments=[];
+    if(String(s.text||'').trim())segments.push({speaker:'Narrator',text:String(s.text).trim().slice(0,950),mood:'narration',gender:''});
+    const dialogue=Array.isArray(s.dialogue)?s.dialogue.filter(d=>d&&d.speaker&&d.text).slice(0,4):[];
+    const opening=String(s.line||'').trim();
+    if(opening&&!dialogue.some(d=>String(d.text).trim()===opening))segments.push({speaker:String(s.speaker||'Character').slice(0,60),text:opening.slice(0,320),mood,gender:String(s.gender||s.speakerGender||'')});
+    for(const d of dialogue)segments.push({speaker:String(d.speaker).slice(0,60),text:String(d.text).slice(0,320),mood:String(d.emotion||mood).slice(0,70),gender:String(d.gender||'')});
+    return segments;
+  }
+  function speakSegments(raw){
+    const segments=(Array.isArray(raw)?raw:[]).filter(x=>x&&String(x.text||'').trim()).slice(0,6);
+    stopVoice();if(!segments.length)return;
+    const generation=speechGeneration;
+    const rate=typeof voicePrefs!=='undefined'?voicePrefs.rate:0.96;
+    const pitch=typeof voicePrefs!=='undefined'?voicePrefs.pitch:1;
+    const native=window.TLSVoiceNative;
+    // Newer APKs render each voice sequentially in the embedded neural engine.
+    if(typeof native?.speakScene==='function'){
+      try{native.speakScene(JSON.stringify(segments),rate,pitch);playingVoice=true;if(readerPlay)readerPlay.textContent='■ Stop';return}catch(e){console.warn('NightFall native voice queue:',e)}
+    }
+    // Earlier APKs have only a one-line native bridge. Browser speech can
+    // queue distinct speakers in turn without cutting each other off.
+    const synth=window.speechSynthesis;
+    if(synth&&typeof SpeechSynthesisUtterance==='function'){
+      const voices=synth.getVoices?.()||[];
+      const english=voices.filter(v=>/^en(-|_)/i.test(v.lang));
+      const chosen=english.filter(v=>v.localService!==false);
+      const pool=chosen.length?chosen:english;
+      const stableHash=name=>[...String(name)].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,7);
+      let index=0;
+      const next=()=>{
+        if(generation!==speechGeneration)return;
+        if(index>=segments.length){playingVoice=false;if(readerPlay)readerPlay.textContent='▶ Listen';return}
+        const segment=segments[index++],msg=new SpeechSynthesisUtterance(segment.text);
+        const narrator=segment.speaker.toLowerCase()==='narrator';
+        const selectedVoice=pool.length?pool[(narrator?0:1+stableHash(segment.speaker))%pool.length]:null;
+        if(selectedVoice)msg.voice=selectedVoice;
+        msg.rate=narrator?Math.min(rate,0.97):rate;msg.pitch=narrator?Math.max(.85,pitch-.09):pitch;
+        msg.onend=next;msg.onerror=next;try{synth.speak(msg)}catch(e){console.warn('NightFall browser voice:',e);next()}
+      };
+      playingVoice=true;if(readerPlay)readerPlay.textContent='■ Stop';next();return;
+    }
+    // Compatibility fallback for installed APKs without a queue interface.
+    if(typeof native?.speakCharacter==='function'){
+      const last=segments.findLast(x=>x.speaker!=='Narrator')||segments[0];
+      try{native.speakCharacter(last.text,last.speaker,last.mood||'natural',last.gender||'',rate,pitch);
+        playingVoice=true;if(readerPlay)readerPlay.textContent='■ Stop';return}catch(e){console.warn('NightFall character voice:',e)}
+    }
+    showStatus('Voice playback is unavailable on this device.',true);
+  }
   function playVoice(){
     if(playingVoice){stopVoice();return}
-    const s=current();if(!s)return;
-    const voices=Array.isArray(s.dialogue)&&s.dialogue.length?s.dialogue.map(d=>d.speaker+': '+d.text).join('\n'):s.line;
-    const words=[s.text,voices].filter(Boolean).join('\n\n').slice(0,1800);
-    try{
-      if(typeof speakNaturally==='function')speakNaturally(words,s.mood||world()?.genre||'natural');
-      else if(window.speechSynthesis){const msg=new SpeechSynthesisUtterance(words);speechSynthesis.speak(msg)}
-      else{showStatus('Voice playback is not available on this device.',true);return}
-      playingVoice=true;if(readerPlay)readerPlay.textContent='Ⅱ Pause';
-    }catch(e){stopVoice();showStatus('Could not start narration: '+e.message,true)}
+    speakSegments(sceneSegments());
+  }
+  function speakCharacter(text,speaker,mood='natural',gender=''){
+    if(!voiceEnabled())return;
+    speakSegments([{speaker:String(speaker||'Character'),text:String(text||''),mood,gender}]);
   }
   function updateReader(){
     const s=current(),w=world();if(!s)return;
@@ -169,7 +227,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const s=current(),w=world(),p=progress();if(!s||!w||!p)return;
     const key=w.id+'|'+p.scene;
     findLegacyAction();
-    if(key!==lastScene){lastScene=key;stopVoice();showStatus('');}
+    const newBeat=key!==lastScene;if(newBeat){lastScene=key;stopVoice();showStatus('');}
     const title=head?.querySelector('.nf-cinema-title');if(title)title.textContent=s.label||s.title||w.title;
     const count=head?.querySelector('.nf-cinema-count');if(count)count.textContent=String((Number(p.count)||0)+1);
     const dialogue=$('nfCinemaDialogue');
@@ -184,6 +242,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(document.body.classList.contains('nf-has-dialogue')!==!!lines.length)document.body.classList.toggle('nf-has-dialogue',!!lines.length);
     }
     updateReader();
+    if(newBeat&&voiceEnabled()){
+      setTimeout(()=>{if(active()&&lastScene===key)speakSegments(sceneSegments())},70);
+    }
   }
   function setMode(next){
     mode=next;modeButton.textContent=mode+' ▾';
@@ -217,13 +278,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const w=world(),p=progress(),s=current();
     return {
       story:w.title,genre:w.genre,hero:w.hero,scene:p.scene,current:s,
-      history:(p.history||[]).slice(-12),recentDecisions:(p.path||[]).slice(-8),
+      history:(p.history||[]).slice(0,12),recentDecisions:(p.path||[]).slice(-8),
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
       audience:typeof tlsAudience==='function'?tlsAudience():{},
       action:action.slice(0,500),actionMode:chosenMode,
       direction:String(p.nfDirectorNote||'').slice(0,500),
-      recentMemory:(p.nfMemories||[]).slice(-10),roll
+      recentMemory:(p.nfMemories||[]).slice(-18),roll
     };
   }
   async function requestBeat(action,chosenMode,roll){
@@ -234,7 +295,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(model&&model.ready===false)throw Error('Offline story AI is not ready. Install its text model in Settings, or use online story AI.');
       const system='Narrate a living original anime adventure. The PLAYER ACTION must happen now in a NEW scene; never rewrite the introduction or choose extra actions for the player. Characters have independent motives, distinctive natural speech and emotional reactions; no canned filler or repeated lines. Remember names, promises, outfits and facts. Write 3 vivid sentences and 2 short conversational replies. Format exactly SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words, DIALOGUE2: Name | words, OPTION1:, OPTION2:, OPTION3:, OPTION4:. Options are concrete actions without spoilers. Respect age and content preferences.';
       const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(c).slice(0,1900)):(system+'\n'+JSON.stringify(c));
-      const raw=await window.TLSOfflineAI.generate(prompt,290);
+      const raw=await window.TLSOfflineAI.generate(prompt,220);
       return parseLocal(raw);
     };
     // The owner explicitly chose cloud-first generation for responsive scenes.
@@ -249,19 +310,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       recentDecisions:[...c.recentDecisions,{from:c.scene,choice:chosenMode+': '+action}]};
     const path=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
     const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),35000);
+    const timeout=setTimeout(()=>controller.abort(),25000);
     let response;
     try{response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal});}
     catch(e){
       const model=window.TLSOfflineAI?.modelStatus?.();
-      if(model?.ready===true){showStatus('Online AI unavailable. Switching to the slower offline model…');return generateOffline()}
+      if(model?.ready===true&&navigator.onLine===false)return generateOffline()
       if(e?.name==='AbortError')throw Error('Online story generation timed out. Your action was not lost.');throw e
     }
     finally{clearTimeout(timeout)}
     const data=await response.json().catch(()=>({}));
     if(!response.ok){
       const model=window.TLSOfflineAI?.modelStatus?.();
-      if(model?.ready===true){showStatus('Online AI error. Switching to the slower offline model…');return generateOffline()}
+      if(model?.ready===true&&navigator.onLine===false)return generateOffline()
       throw Error(String(data.error||'Online story generation unavailable.').slice(0,180));
     }
     return data;
@@ -309,8 +370,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.path=Array.isArray(p.path)?p.path:[];
       p.path.push({from:originalScene,to:nextId,choice:chosenMode+': '+action});p.path=p.path.slice(-80);
       p.nfMemories=Array.isArray(p.nfMemories)?p.nfMemories:[];
-      p.nfMemories.push({action:chosenMode+': '+action,result:narrative.slice(0,340),scene:nextId});
-      p.nfMemories=p.nfMemories.slice(-30);
+      p.nfMemories.push({action:chosenMode+': '+action,result:narrative.slice(0,340),dialogue:nextScene.dialogue.map(d=>d.speaker+': '+d.text).join(' | ').slice(0,640),scene:nextId});
+      p.nfMemories=p.nfMemories.slice(-60);
       p.aiHistory=Array.isArray(p.aiHistory)?p.aiHistory:[];
       p.aiHistory.push({scene:nextId,at:Date.now(),line:nextScene.line});p.aiHistory=p.aiHistory.slice(-35);
       p.lastDecision={from:originalScene,to:nextId,choice:action,at:Date.now()};p.lastTransition='';
@@ -377,7 +438,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const narrative=$('narrative');if(narrative)new MutationObserver(updateSceneUI).observe(narrative,{childList:true,subtree:true,characterData:true});
     new MutationObserver(findLegacyAction).observe(stage,{childList:true,subtree:true});
     new MutationObserver(()=>{if(!active()){stopVoice();toggleReader(false);imageOnly=false;document.body.classList.remove('nf-image-only');lastScene=''}else updateSceneUI();}).observe(document.body,{attributes:true,attributeFilter:['class']});
-    window.NightFallCinema={generate:actionTurn,showReader:toggleReader,toggleImage,version:'1.0'};
+    window.NightFallCinema={generate:actionTurn,showReader:toggleReader,toggleImage,speakCharacter,stopVoice,version:'1.1'};
     updateSceneUI();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
