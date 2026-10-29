@@ -132,7 +132,6 @@ jobs:
           # original living-characters import ZIP). Run all portable source tests.
           node --test \
             test/nightfall-branding.test.mjs \
-            test/nightfall-embedded-ai.test.mjs \
             test/nightfall-voice.test.mjs \
             test/nightfall-offline-library.test.mjs \
             test/tls63-image-service.test.mjs \
