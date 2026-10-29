@@ -554,6 +554,12 @@ public final class MainActivity extends Activity {
     neuralTts.speak(text,speaker,mood,gender,speed,pitch);
    });
   }
+  @JavascriptInterface public void speakScene(String sceneJson,float speed,float pitch){
+   runOnUiThread(()->{
+    if(neuralTts==null)neuralTts=new NightFallTts(MainActivity.this);
+    neuralTts.speakScene(sceneJson,speed,pitch);
+   });
+  }
   @JavascriptInterface public void stop(){runOnUiThread(()->{pendingSpeech=null;if(neuralTts!=null)neuralTts.stop();if(localTts!=null)localTts.stop();});}
  }
  private class OfflineBridge {
