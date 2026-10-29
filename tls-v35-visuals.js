@@ -151,8 +151,8 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
  observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(a,{attributes:true,attributeFilter:['data-scene-key']});
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
- const toolbar=document.querySelector('#stage .story-topbar')||document.querySelector('#game .tools');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Manage the capped online scene illustrations. Built-in compressed artwork works offline.';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ const toolbar=document.querySelector('#stage');
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(70px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Manage the capped online scene illustrations. Built-in compressed artwork works offline.';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
