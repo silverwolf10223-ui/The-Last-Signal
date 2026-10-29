@@ -77,7 +77,7 @@ body.playing #stage .nf-cinema-header{
   position:absolute;z-index:34;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;
   min-height:48px;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);
   border-radius:30px;padding:5px 12px 5px 5px;
-  color:#fff;background:linear-gradient(105deg,rgba(11,16,30,.74),rgba(18,22,38,.57));
+  color:#fff;background:linear-gradient(105deg,rgba(11,16,30,.46),rgba(18,22,38,.30));
   border:1px solid rgba(255,255,255,.18);font:500 13px/1.2 system-ui,sans-serif;
   box-shadow:0 8px 28px #0004;
 }
@@ -99,6 +99,9 @@ body.playing #stage .story-overlay{
   scrollbar-width:thin;scrollbar-color:#ffffff3d transparent;
 }
 body.playing #stage .story-overlay #chapterTitle{display:none!important}
+/* The installed Life Story update may still inject its old action form.
+   One cinematic composer remains; the old engine can still run behind it. */
+body.playing #stage .nf-legacy-action-hidden{display:none!important}
 body.playing #stage .story-overlay #narrative,
 body.playing #stage .story-overlay .caption p{
   font:normal clamp(15px,4.2vw,19px)/1.43 Georgia,'Times New Roman',serif!important;
@@ -136,7 +139,9 @@ body.playing #stage .nf-cinema-composer{
   display:flex;align-items:center;gap:6px;position:absolute;z-index:31;
   left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));height:54px;
   border:1px solid #ffffff25;border-radius:30px;padding:6px;
-  background:rgba(25,26,40,.89);box-shadow:0 8px 24px #0008;
+  background:linear-gradient(95deg,rgba(19,26,42,.42),rgba(32,23,45,.32));
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  box-shadow:0 5px 18px #0003;
 }
 body.playing #stage .nf-cinema-composer .nf-cinema-input{
   min-width:0;flex:1;height:42px;background:transparent;border:0;outline:0;
@@ -149,6 +154,8 @@ body.playing #stage .nf-cinema-composer .nf-cinema-tool{
 }
 body.playing #stage .nf-cinema-composer [data-role='mode']{min-width:48px}
 body.playing #stage .nf-cinema-composer [data-role='fate']{font-size:11px;min-width:47px}
+body.playing #stage .nf-cinema-composer [data-role='grow']{font-size:11px;min-width:48px;background:#a780c033}
+body.playing #stage .nf-cinema-composer [hidden]{display:none!important}
 body.playing #stage .nf-cinema-composer [data-role='send']{
   width:42px;background:linear-gradient(120deg,#b65b8b,#8756aa);font-size:23px;
 }
@@ -166,7 +173,7 @@ body.playing #stage .nf-cinema-toolbar{
   color:#e9e9f4;
 }
 body.playing #stage .nf-cinema-toolbar button{
-  border:0;border-radius:9px;background:#080b1c45;color:inherit;
+  border:0;border-radius:9px;background:transparent;color:inherit;
   min-height:59px;padding:8px 1px;font:500 12px/1.4 system-ui,sans-serif;
 }
 body.playing #stage .nf-cinema-toolbar button:active{background:#a86aa244}
