@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
+import { installNightfallImageService } from "./nightfall-image-service.mjs";
 import { fileURLToPath } from "node:url";
 
 const app = express();
@@ -19,7 +20,7 @@ app.use('/api', (req,res,next) => {
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TLS-Image-Code');
  }
  if(req.method==='OPTIONS')return res.sendStatus(204);
  next();
@@ -37,6 +38,8 @@ app.get("/", (_req, res) => res.sendFile(indexPath));
 const client = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+// All new pictures use durable capped reservations; missing quota config fails closed.
+installNightfallImageService(app, apiKey => new OpenAI({ apiKey, timeout: 180000, maxRetries: 0 }));
 // Public, no-cost readiness check for the Android WebView and Render deployment.
 app.get('/api/image-status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -224,49 +227,9 @@ app.post("/api/story", async (req, res) => {
   }
 });
 
-app.post("/api/scene-image", async (req, res) => {
-  if (!requireAI(res)) return;
-  try {
-    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, visualDirection } = req.body;
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
-    const result = await client.images.generate({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt, size: "1024x1536", quality: "medium" });
-    const encoded = result.data?.[0]?.b64_json;
-    if (!encoded) throw new Error("Image service returned no image data");
-    res.json({ image: `data:image/png;base64,${encoded}` });
-  } catch (e) {
-    console.error("Scene image generation error:", e.message);
-    const code = e?.status || 502;
-    res.status(code >= 400 && code < 600 ? code : 502).json({ error: "AI scene image generation failed: " + String(e.message || "unknown error").replace(/sk-(?:proj-)?[A-Za-z0-9_-]+/g,"[REDACTED]").slice(0,350) });
-  }
-});
-
-// v2.6 Image Studio: requested art styles and explicit scene context.
-// This is an ONLINE image provider route; it does not pretend to be on-device diffusion.
-app.post('/api/studio-image', async (req,res)=>{
- if(!requireAI(res))return;
- const {prompt,style,shot,mature,age,characterLock,hero}=req.body||{};
- const description=typeof prompt==='string'?prompt.trim():'';
- if(description.length<5||description.length>1500)return res.status(400).json({error:'Describe your picture in 5–1500 characters.'});
- const availableStyles=new Set(['anime','semi-realistic','realistic','fantasy','cinematic','comic','watercolor']);
- const availableShots=new Set(['portrait','full-body','close-up','scene','duo']);
- const kind=availableStyles.has(style)?style:'anime',angle=availableShots.has(shot)?shot:'scene';
- const ageNum=Number(age);
- const adult=Number.isInteger(ageNum)&&ageNum>=18&&ageNum<=100;
- const matureOn=mature===true&&adult;
- if(mature===true&&!adult)return res.status(403).json({error:'Adult image preferences require a clearly adult profile.'});
- // These checks are deliberately contextual reminders, not a claim that word blocking
- // alone guarantees age safety. The model also receives a clear adult-only instruction.
- if(matureOn&&/\b(child|children|kid|kids|minor|underage|teen|teenager|schoolgirl|schoolboy|preteen|little girl|little boy|young-looking)\b/i.test(description))
-   return res.status(400).json({error:'Mature imagery cannot include minors or age-ambiguous characters.'});
- try{
-  const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). ${matureOn?'Nonsexual artistic nudity of clearly adult characters may be included where permitted by the image provider; do not depict sexual acts, sexualized minors or uncertain ages.':'Use nonsexual, clothed, generally safe visual presentation.'} ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
-  const generated=await client.images.generate({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:instructions,size:'1024x1536',quality:'medium'});
-  const bytes=generated.data?.[0]?.b64_json;
-  if(!bytes)throw Error('Provider returned no image data');
-  res.json({image:'data:image/png;base64,'+bytes,engine:'online',style:kind});
- }catch(e){console.error('Image Studio:',e.message);res.status(e?.status>=400&&e?.status<600?e.status:502).json({error:'Image service unavailable: '+String(e.message||'Unknown error').slice(0,170)});}
-});
-
+// Legacy uncapped routes are disabled so no image request bypasses the $10 allowance.
+app.post('/api/scene-image',(_req,res)=>res.status(410).json({error:'Use the budgeted NightFall scene-image endpoint.'}));
+app.post('/api/studio-image',(_req,res)=>res.status(410).json({error:'The legacy image studio is disabled until budgeted artwork support is installed.'}));
 app.post("/api/voice", async (req, res) => {
   if (!requireAI(res)) return;
   try {
