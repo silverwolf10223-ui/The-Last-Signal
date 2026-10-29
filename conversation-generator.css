@@ -40,3 +40,8 @@
 #tlsConversationStudio .tls-cg-back{white-space:nowrap}
 .tls-cg-home .tls-menu-icon{color:#e4abff}
 @media(max-width:380px){#tlsConversationStudio .tls-cg-grid{grid-template-columns:1fr}#tlsConversationStudio .tls-cg-inputline{flex-wrap:wrap}#tlsConversationStudio .tls-cg-inputline input{flex-basis:100%}#tlsConversationStudio .tls-cg-inputline button{flex:1}}
+
+/* Show only the live conversation exchange; earlier messages remain saved as
+   private AI context, not a transcript the player can scroll back through. */
+#tlsConversationStudio .tls-cg-chat{overflow:hidden!important;max-height:none!important;min-height:0!important;scrollbar-width:none!important}
+#tlsConversationStudio .tls-cg-chat::-webkit-scrollbar{display:none}
