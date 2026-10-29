@@ -211,3 +211,12 @@ body.playing.nf-generating #stage .story-overlay .choice{pointer-events:none;opa
   body.playing #stage .nf-cinema-toolbar button{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){body.playing #stage .scene-art{animation:none!important;transition:none!important}}
+
+/* NightFall current-beat view. The game keeps its state and canon memory, but
+   the player's screen never exposes a scrolling history of previous turns. */
+body.playing #privateStoryMemory,
+body.playing #history,
+body.playing #game .log:has(#history){display:none!important}
+body.playing #stage .nf-cinema-dialogue{max-height:34dvh;overflow:hidden}
+body.playing #stage .story-overlay{scrollbar-width:none!important}
+body.playing #stage .story-overlay::-webkit-scrollbar{display:none}
