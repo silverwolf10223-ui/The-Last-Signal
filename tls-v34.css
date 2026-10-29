@@ -181,6 +181,7 @@ body.playing #stage #nfCinemaReveal{display:none}
 body.playing.nf-image-only #stage .story-overlay,
 body.playing.nf-image-only #stage .nf-cinema-composer,
 body.playing.nf-image-only #stage .nf-cinema-toolbar,
+body.playing.nf-image-only #stage #tlsLiveSceneArtButton,
 body.playing.nf-image-only #stage .nf-cinema-status{display:none!important}
 body.playing.nf-image-only #stage #nfCinemaReveal{
   display:block;position:absolute;z-index:40;bottom:calc(20px + env(safe-area-inset-bottom));
@@ -190,6 +191,7 @@ body.playing.nf-image-only #stage #nfCinemaReveal{
 body.playing.nf-reader-mode #stage .story-overlay,
 body.playing.nf-reader-mode #stage .nf-cinema-composer,
 body.playing.nf-reader-mode #stage .nf-cinema-toolbar,
+body.playing.nf-reader-mode #stage #tlsLiveSceneArtButton,
 body.playing.nf-reader-mode #stage .nf-cinema-status{display:none!important}
 body.playing #stage .nf-cinema-reader[hidden]{display:none!important}
 body.playing #stage .nf-cinema-reader{
