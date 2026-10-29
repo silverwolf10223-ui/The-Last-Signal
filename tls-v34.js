@@ -107,7 +107,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function playVoice(){
     if(playingVoice){stopVoice();return}
     const s=current();if(!s)return;
-    const words=[s.text,s.line].filter(Boolean).join('\n\n').slice(0,1800);
+    const voices=Array.isArray(s.dialogue)&&s.dialogue.length?s.dialogue.map(d=>d.speaker+': '+d.text).join('\n'):s.line;
+    const words=[s.text,voices].filter(Boolean).join('\n\n').slice(0,1800);
     try{
       if(typeof speakNaturally==='function')speakNaturally(words,s.mood||world()?.genre||'natural');
       else if(window.speechSynthesis){const msg=new SpeechSynthesisUtterance(words);speechSynthesis.speak(msg)}
@@ -117,7 +118,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function updateReader(){
     const s=current(),w=world();if(!s)return;
-    if(readerCopy)readerCopy.textContent=[s.text,s.line].filter(Boolean).join('\n\n');
+    const voices=Array.isArray(s.dialogue)&&s.dialogue.length?s.dialogue.map(d=>d.speaker+': '+d.text).join('\n'):s.line;
+    if(readerCopy)readerCopy.textContent=[s.text,voices].filter(Boolean).join('\n\n');
     if(readerTitle)readerTitle.textContent='NARRATOR · '+String(w?.title||'NIGHTFALL').toUpperCase();
   }
   function toggleReader(force){
@@ -141,6 +143,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(key!==lastScene){lastScene=key;stopVoice();showStatus('');}
     const title=head?.querySelector('.nf-cinema-title');if(title)title.textContent=s.label||s.title||w.title;
     const count=head?.querySelector('.nf-cinema-count');if(count)count.textContent=String((Number(p.count)||0)+1);
+    const dialogue=$('nfCinemaDialogue');
+    if(dialogue){
+      const lines=Array.isArray(s.dialogue)?s.dialogue.filter(d=>d&&d.speaker&&d.text).slice(0,4):[];
+      dialogue.replaceChildren();dialogue.hidden=!lines.length;
+      for(const line of lines){
+        const row=el('div','nf-dialogue-line');
+        row.append(el('span','nf-dialogue-speaker',String(line.speaker).slice(0,60)),el('p','nf-dialogue-text',String(line.text).slice(0,300)));
+        dialogue.append(row);
+      }
+      if(document.body.classList.contains('nf-has-dialogue')!==!!lines.length)document.body.classList.toggle('nf-has-dialogue',!!lines.length);
+    }
     updateReader();
   }
   function setMode(next){
@@ -164,10 +177,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
     const take=(field)=>{const match=value.match(new RegExp('(?:^|\\n)\\s*'+field+'\\s*:\\s*([^\\n]+)','i'));return match?.[1]?.trim()||''};
-    let narrative=value.match(/(?:^|\n)\s*NARRATIVE\s*:\s*([\s\S]*?)(?=\n\s*(?:OPTION|CHOICE)\s*[1-4]\s*:|$)/i)?.[1]?.trim();
+    let narrative=value.match(/(?:^|\n)\s*NARRATIVE\s*:\s*([\s\S]*?)(?=\n\s*(?:DIALOGUE|OPTION|CHOICE)\s*[1-4]\s*:|$)/i)?.[1]?.trim();
     if(!narrative)narrative=value.replace(/(?:^|\n)\s*(?:LINE|SPEAKER|OPTION\s*[1-4]|CHOICE\s*[1-4])\s*:[^\n]*/gi,'').trim();
     narrative=narrative.replace(/\n\s*(?:OPTION|CHOICE)\s*[1-4]\s*:[^\n]*/gi,'').trim();
-    return {speaker:take('SPEAKER'),line:take('LINE'),narrative,choices:choicesFor(value,null).map(label=>({label}))};
+    const dialogue=[...value.matchAll(/(?:^|\n)\s*DIALOGUE\s*[1-4]\s*:\s*([^|:\n]{1,60})\s*[|:]\s*([^\n]+)/gi)]
+      .map(m=>({speaker:m[1].trim(),text:m[2].trim()})).slice(0,4);
+    return {speaker:take('SPEAKER'),line:take('LINE'),narrative,dialogue,choices:choicesFor(value,null).map(label=>({label}))};
   }
   function contextFor(action,chosenMode,roll){
     const w=world(),p=progress(),s=current();
@@ -186,7 +201,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const c=contextFor(action,chosenMode,roll);
     if(typeof tlsOnlineAI==='function'&&!tlsOnlineAI()){
       if(!window.TLSOfflineAI?.generate)throw Error('The offline story model is not installed. Install it in Settings, or choose online text AI.');
-      const system='You are a responsive narrator in an original interactive anime adventure. The PLAYER ACTION must happen now. Continue with a NEW scene, never rewrite the previous introduction. Do not invent the player choosing anything else. Keep names, locations, promises, outfits and known facts consistent. Write brief cinematic prose and four short spoiler-free next actions. Format: SPEAKER:, LINE:, NARRATIVE:, OPTION1:, OPTION2:, OPTION3:, OPTION4:. Respect the player age and content preferences.';
+      const system='Narrate a living original anime adventure. The PLAYER ACTION must happen now in a NEW scene; never rewrite the introduction or choose extra actions for the player. Characters have independent motives, distinctive natural speech and emotional reactions; no canned filler or repeated lines. Remember names, promises, outfits and facts. Write 3 vivid sentences and 2 short conversational replies. Format exactly SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words, DIALOGUE2: Name | words, OPTION1:, OPTION2:, OPTION3:, OPTION4:. Options are concrete actions without spoilers. Respect age and content preferences.';
       const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(c).slice(0,3200)):(system+'\n'+JSON.stringify(c));
       const raw=await window.TLSOfflineAI.generate(prompt,340);
       return parseLocal(raw);
@@ -230,6 +245,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         title:String(data.title||('Scene '+((Number(p.count)||0)+2))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:String(data.line||'').slice(0,320),text:narrative,
+        dialogue:Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,4).map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,320),emotion:String(d.emotion||'').slice(0,50)})):[],
         mood:previous?.mood||world().tone,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
       p.aiScenes=p.aiScenes||{};p.aiScenes[nextId]=nextScene;
@@ -295,6 +311,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       actionTurn(textFromChoice(button),'Do');
     },true);
     const ai=$('aiBtn');if(ai)ai.onclick=()=>actionTurn('Let the next story beat happen naturally, respecting the last choice.','Do');
+    const dialogueHost=el('div','nf-cinema-dialogue');dialogueHost.id='nfCinemaDialogue';dialogueHost.hidden=true;
+    overlay.insertBefore(dialogueHost,choices);
     const narrative=$('narrative');if(narrative)new MutationObserver(updateSceneUI).observe(narrative,{childList:true,subtree:true,characterData:true});
     new MutationObserver(()=>{if(!active()){stopVoice();toggleReader(false);imageOnly=false;document.body.classList.remove('nf-image-only');lastScene=''}else updateSceneUI();}).observe(document.body,{attributes:true,attributeFilter:['class']});
     window.NightFallCinema={generate:actionTurn,showReader:toggleReader,toggleImage,version:'1.0'};
