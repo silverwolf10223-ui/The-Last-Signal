@@ -1,0 +1,212 @@
+name: NightFall - Signed Lean Android v6.6.6
+
+on:
+  push:
+    branches: [nightfall-development]
+    paths:
+      - 'nightfall-release-v666/**'
+      - '.github/workflows/build-nightfall-lean.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out private NightFall development branch
+        uses: actions/checkout@v4
+
+      - name: Restore approved historical offline story and art archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          parts=(The-Last-Signal-v4.7-Offline-Part-*.zip)
+          if [[ "${#parts[@]}" != 8 ]]; then
+            echo '::error::Expected eight v4.7 offline archive parts.'
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/nightfall"
+          for archive in "${parts[@]}"; do
+            unzip -t "$archive" > /dev/null
+            unzip -qo "$archive" -d "$RUNNER_TEMP/nightfall"
+          done
+          test -f "$RUNNER_TEMP/nightfall/project/index.html"
+
+      - name: Verify and apply NightFall 6.5 source overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          chunks=(nightfall-overlay/chunk-*.b64)
+          if [[ "${#chunks[@]}" != 31 ]]; then
+            echo "::error::Unexpected overlay segment count: ${#chunks[@]}"
+            exit 1
+          fi
+          cat "${chunks[@]}" | base64 --decode > "$RUNNER_TEMP/nightfall-overlay.tar.gz"
+          printf '%s  %s\n' '01c3e373edcbc91834a56bcd7dc0ac1a84c02aba90bd85c5b087422d3e419cda' "$RUNNER_TEMP/nightfall-overlay.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/nightfall-overlay.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          base64 --decode < nightfall-overlay/extra-art.tar.gz.b64 > "$RUNNER_TEMP/nightfall-extra-art.tar.gz"
+          printf '%s  %s\n' 'ab97fbe54e0a5e5364ff2c58b0ae4797563611a6021a9b1c24b7a479fb52199c' "$RUNNER_TEMP/nightfall-extra-art.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/nightfall-extra-art.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          for relative in \
+            index.html \
+            android/build.gradle \
+            android/app/build.gradle \
+            android/app/src/main/java/com/lastsignal/story/MainActivity.java \
+            android/app/src/main/java/com/lastsignal/story/NightFallTts.kt \
+            android/app/src/main/java/com/lastsignal/story/NightFallImageBridge.java \
+            android/app/src/main/cpp/nightfall_image.cpp \
+            android/app/src/main/cpp/nightfall-image/CMakeLists.txt \
+            tls35-art-loader.js \
+            test/nightfall-voice.test.mjs \
+            test/nightfall-image.test.mjs; do
+            install -Dm644 "nightfall-overlay/patches/$relative" "$RUNNER_TEMP/nightfall/project/$relative"
+          done
+          test -f "$RUNNER_TEMP/nightfall/project/nightfall-offline-library.js"
+          test -f "$RUNNER_TEMP/nightfall/project/android/app/src/main/java/com/lastsignal/story/MainActivity.java"
+
+      - name: Integrate NightFall 6.6.6 story continuity, age, and back fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/nightfall/project"
+          unzip -t nightfall-release-v666/NightFall-v6.6.6-Back-Button-Fix.zip > /dev/null
+          unzip -qo nightfall-release-v666/NightFall-v6.6.6-Back-Button-Fix.zip -d "$project"
+          # The life-mode module was included in the in-app ZIP but not loaded by its index.
+          # Register it exactly once after the main story engine initializes.
+          sed -i 's|<script src="/tls-v34.js|<script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/tls-v34.js|' "$project/index.html"
+          grep -qF 'nightfall-life-mode.js?v=nf-age17-1' "$project/index.html"
+          # Preserve the original Android application ID and release signing key.
+          sed -i "s/versionName '6.6.0-nightfall-image-beta'/versionName '6.6.6-nightfall'/" "$project/android/app/build.gradle"
+          for file in nightfall-memory.js nightfall-life-mode.js tls-v34.js conversation-generator.js tls-v35-visuals.js tls-v61-story-art.js tls35-art-loader.js; do
+            node --check "$project/$file"
+          done
+          test -f "$project/nightfall-offline-library.js"
+          echo 'NightFall 6.6.6 client assets and age-17 engine installed.'
+
+      - name: Set up Node.js and verify restored game content
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install eight fully offline male and female neural voices
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 300 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.1/sherpa-onnx-v2.0.1-android.tar.bz2' \
+            --output "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2"
+          printf '%s  %s\n' '39003753ec293425ed56723ea9b972b98841a490af3311670c3060548d654330' "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/sherpa-onnx" android/app/src/main/jniLibs/arm64-v8a
+          tar -xjf "$RUNNER_TEMP/sherpa-onnx-android.tar.bz2" -C "$RUNNER_TEMP/sherpa-onnx"
+          cp "$RUNNER_TEMP"/sherpa-onnx/jniLibs/arm64-v8a/*.so android/app/src/main/jniLibs/arm64-v8a/
+
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 300 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_1-fp16.tar.bz2' \
+            --output "$RUNNER_TEMP/kitten-voices.tar.bz2"
+          printf '%s  %s\n' 'f35dac93754fe2ac97c66e1f468311d0d2130f7f0f5a89bfa1197e09a0cbdec5' "$RUNNER_TEMP/kitten-voices.tar.bz2" | sha256sum --check
+          mkdir -p android/app/src/main/assets/tts
+          tar -xjf "$RUNNER_TEMP/kitten-voices.tar.bz2" -C android/app/src/main/assets/tts
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 180 \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt' \
+            --output android/app/src/main/assets/tts/kitten-nano-en-v0_1-fp16/lexicon-en-us.txt
+          echo '8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a  android/app/src/main/assets/tts/kitten-nano-en-v0_1-fp16/lexicon-en-us.txt' | sha256sum --check
+
+          mkdir -p android/app/src/main/java/com/k2fsa/sherpa/onnx
+          curl --fail --location --retry 4 --connect-timeout 20 --max-time 180 \
+            'https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/sherpa-onnx/kotlin-api/Tts.kt' \
+            --output android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt
+          echo '291d30c045ae1cb88a87cce8d6794189e5e63f6ecefd012259694932a5594f38  android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt' | sha256sum --check
+
+      - name: Run offline catalog, branding, integrity, and regression tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project
+        run: |
+          set -euo pipefail
+          # Two older tests require unbundled local fixtures (Playwright and the
+          # original living-characters import ZIP). Run all portable source tests.
+          node --test \
+            test/nightfall-branding.test.mjs \
+            test/nightfall-embedded-ai.test.mjs \
+            test/nightfall-voice.test.mjs \
+            test/nightfall-offline-library.test.mjs \
+            test/tls63-image-service.test.mjs \
+            test/tls642-choices.test.mjs
+
+      - name: Install Java and Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install supported Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android platform, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+
+      - name: Fetch local inference engine for ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/nightfall/project/android/app/src/main/cpp/llama.cpp"
+
+      - name: Configure optional persistent NightFall signing key
+        shell: bash
+        env:
+          TLS_KEYSTORE_B64: ${{ secrets.TLS_KEYSTORE_B64 }}
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$TLS_KEYSTORE_B64" ]]; then
+            test -n "$TLS_RELEASE_STORE_PASSWORD"
+            test -n "$TLS_RELEASE_KEY_ALIAS"
+            test -n "$TLS_RELEASE_KEY_PASSWORD"
+            printf '%s' "$TLS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/nightfall-release.jks"
+            echo "TLS_RELEASE_KEYSTORE=$RUNNER_TEMP/nightfall-release.jks" >> "$GITHUB_ENV"
+            echo 'NIGHTFALL_RELEASE_SIGNED=true' >> "$GITHUB_ENV"
+          else
+            echo 'NIGHTFALL_RELEASE_SIGNED=false' >> "$GITHUB_ENV"
+            echo '::notice::Signing key unavailable; creating a separate NightFall Preview APK.'
+          fi
+
+      - name: Build installable native NightFall APK with optional offline AI
+        shell: bash
+        working-directory: ${{ runner.temp }}/nightfall/project/android
+        env:
+          TLS_NATIVE_AI: 'true'
+          TLS_ANDROID_VERSION_CODE: '6606'
+          TLS_RELEASE_STORE_PASSWORD: ${{ secrets.TLS_RELEASE_STORE_PASSWORD }}
+          TLS_RELEASE_KEY_ALIAS: ${{ secrets.TLS_RELEASE_KEY_ALIAS }}
+          TLS_RELEASE_KEY_PASSWORD: ${{ secrets.TLS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$NIGHTFALL_RELEASE_SIGNED" == true ]]; then
+            gradle --no-daemon --stacktrace :app:assembleRelease
+          else
+            gradle --no-daemon --stacktrace :app:assembleDebug
+          fi
+
+      - name: Upload resulting APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-v6.6.6-Signed-Lean-Android-APK
+          path: ${{ runner.temp }}/nightfall/project/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
