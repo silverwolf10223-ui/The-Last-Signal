@@ -7,6 +7,7 @@
 if(window.TLSVisuals)return;
 const INDEX=window.TLSV34ArtIndex||{};
 const PREF='tls_live_scene_art_opt_in_v1';
+const CODE='nf_picture_access_code_v1';
 const DBNAME='tls_visual_art_343',STORE='images';
 let pack=null,packId='',packPending=null,visualToken=0,attached=false;
 let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false;
@@ -50,7 +51,9 @@ async function getPack(id){
  const promise=(async()=>{try{
   let bytes=await window.TLS35PackStore?.getZip?.(id);
   if(!bytes){
-    const response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default'});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+     let response;try{response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default',signal:controller.signal})}
+     finally{clearTimeout(timer)}
     if(!response.ok)return null;
     const len=Number(response.headers.get('content-length'))||0;if(len>14_000_000)throw Error('Pack exceeds limit');
     bytes=new Uint8Array(await response.arrayBuffer());
@@ -85,7 +88,8 @@ async function toWebP(data){const result=await fetch(data);if(!result.ok)throw E
 function sceneKey(w,scene,s){const content=[s?.title,s?.label,s?.line,s?.text].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
-function canGenerate(){try{return localStorage.getItem(PREF)==='true'&&typeof tlsOnlineAI==='function'&&tlsOnlineAI()}catch(_){return false}}
+function accessCode(){try{return localStorage.getItem(CODE)||''}catch(_){return ''}}
+function canGenerate(){try{return localStorage.getItem(PREF)==='true'&&accessCode().length>=16&&navigator.onLine!==false}catch(_){return false}}
 function clearScene(){visualToken++;clearObject();pack=null;packId='';packPending=null;currentArtKey='';lastRequestedKey='';status('');}
 async function paint(){if(!document.body.classList.contains('playing'))return;
  const w=activeWorld(),s=activeState(),a=artElement(),scene=getScene();if(!w||!s||!a||!scene)return;
@@ -96,6 +100,9 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  // Reusing the same book cover for all scenes is worse than the existing background.
  const fallback=INDEX[w.id]?.path;
  if(!a.style.backgroundImage && fallback)display(fallback);
+ // Restore previously generated art without waiting for a remote pack on mobile.
+ const cached=await cacheGet(key);if(token!==visualToken)return;
+ if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
  const files=await getPack(w.id);if(token!==visualToken)return;
  let existing=imageFor(files,id);
  // In the bundled 3-act visual library, each chapter segment uses a different
@@ -115,36 +122,40 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    a.dataset.tlsLastSceneImage=existing.name;
    display(objectFor(existing),true);status('');log('Scene art',w.id,id,'->',existing.name);return
   }
- const cached=await cacheGet(key);if(token!==visualToken)return;
- if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
  if(!canGenerate()){a.dataset.tlsSceneImage='fallback:'+id;status('');console.warn('VISUAL: No story-specific illustration for scene',w.id,id,'— keeping base scene background, not duplicating the cover');return}
  if(lastRequestedKey===key)return;lastRequestedKey=key;
  status('ILLUSTRATING THIS SCENE…');
  try{
-  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image'):'/api/scene-image',{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/nightfall-scene-image'):'/api/nightfall-scene-image',{
+   method:'POST',headers:{'Content-Type':'application/json','X-TLS-Image-Code':accessCode()},body:JSON.stringify({
     key,story:w.title,genre:w.genre,hero:w.hero,mood:w.tone,scene:id,label:scene.label,title:scene.title,
-    speaker:scene.speaker,line:scene.line,narrative:scene.text,beat:(s.history||[]).length,
+    speaker:scene.speaker,line:scene.line,narrative:String(scene.text||'').slice(0,1750),beat:(s.history||[]).length,
     visualDirection:`This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Maintain recurring character appearance across this particular story. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
    })
   });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
   const blob=await toWebP(data.image);await cachePut(key,w.id,blob);
   if(token!==visualToken)return;display(URL.createObjectURL(blob),true);status('');log('New unique scene image',w.id,id);
- }catch(err){if(token===visualToken){status('');console.warn('VISUAL: Live illustration unavailable, showing bundled art:',err.message)}}
+ }catch(err){if(token===visualToken){lastRequestedKey='';status('Art unavailable · tap Art to check setup or retry');console.warn('VISUAL: Live illustration unavailable, showing bundled art:',err.message)}}
 }
-function updateButton(){if(!button)return;button.textContent=canGenerate()?'✦ Live art: On':'✦ Live art: Off';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
+function updateButton(){if(!button)return;button.textContent=canGenerate()?'✦ Art: On':accessCode().length<16?'✦ Art: Setup':'✦ Art: Off';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 function setToggle(){let yes=false;try{yes=localStorage.getItem(PREF)==='true'}catch(_){return}
- if(!yes){if(typeof tlsOnlineAI==='function'&&!tlsOnlineAI()){alert('Turn on Online AI in Settings first. Bundled story images will still work offline.');return}
-  if(!confirm('Enable automatic scene-image generation? Each new scene that has no built-in illustration may use your online image API credits. Existing scenes are cached on this device.'))return;
+ if(!yes){
+  if(accessCode().length<16){
+   const entered=prompt('Enter the picture access code configured in your NightFall server settings. This is NOT your OpenAI API key.');
+   if(entered===null)return;
+   if(entered.trim().length<16){alert('Picture access codes must contain at least 16 characters. Configure NIGHTFALL_IMAGE_ACCESS_CODE on the server first.');return}
+   localStorage.setItem(CODE,entered.trim());
+  }
+  if(!confirm('Generate medium-detail anime artwork for scenes missing bundled illustrations? Images use your capped online image allowance, are cached on this phone, and may take time to finish.'))return;
  }
- localStorage.setItem(PREF,yes?'false':'true');updateButton();if(!yes){currentArtKey='';paint()}else{visualToken++;status('')}
+ localStorage.setItem(PREF,yes?'false':'true');updateButton();if(!yes){lastRequestedKey='';currentArtKey='';paint()}else{visualToken++;status('')}
 }
 function attach(){if(attached)return;const a=artElement();if(!a)return;attached=true;
  observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(a,{attributes:true,attributeFilter:['data-scene-key']});
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
- const toolbar=document.querySelector('#stage .story-topbar')||document.querySelector('#game .tools');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='font-size:11px;padding:7px 9px;min-height:34px';button.title='Enable or disable online scene illustrations. Built-in compressed artwork always works.';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ const toolbar=document.querySelector('#stage');
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(70px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Manage the capped online scene illustrations. Built-in compressed artwork works offline.';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,

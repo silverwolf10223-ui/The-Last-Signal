@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
+import { installNightfallImageService } from "./nightfall-image-service.mjs";
 import { fileURLToPath } from "node:url";
 
 const app = express();
@@ -19,7 +20,7 @@ app.use('/api', (req,res,next) => {
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TLS-Image-Code');
  }
  if(req.method==='OPTIONS')return res.sendStatus(204);
  next();
@@ -37,6 +38,8 @@ app.get("/", (_req, res) => res.sendFile(indexPath));
 const client = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+// All new pictures use durable capped reservations; missing quota config fails closed.
+installNightfallImageService(app, apiKey => new OpenAI({ apiKey, timeout: 180000, maxRetries: 0 }));
 // Public, no-cost readiness check for the Android WebView and Render deployment.
 app.get('/api/image-status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -150,6 +153,64 @@ app.post("/api/story", async (req, res) => {
     const age=Number(audience?.age),teen=!(Number.isInteger(age)&&age>=18&&age<=100);
     const mature=!teen&&audience?.mature===true;
     const audienceGuide=teen?'Write age-appropriate scenes without sexual content or graphic violence.':mature?'Serious horror, adult romantic tension and some violence are acceptable; avoid explicit sex or extreme gore.':'Keep scenes non-explicit and broadly suitable.';
+    // NightFall Cinema: real user actions create the next scene. Older clients
+    // keep the original /api/story behavior below this conditional.
+    const freeform=typeof req.body?.action==='string'?req.body.action.trim().slice(0,500):'';
+    if(freeform){
+      const actionMode=req.body?.actionMode==='Say'?'Say':'Do';
+      const director=String(req.body?.direction||'').slice(0,500);
+      const memories=Array.isArray(req.body?.recentMemory)?req.body.recentMemory.slice(-10):[];
+      const r=req.body?.roll;
+      const fate=r&&Number.isInteger(r.die)&&r.die>=1&&r.die<=20
+        ?{die:r.die,dc:Math.max(2,Math.min(19,Number(r.dc)||11)),outcome:r.outcome==='success'?'success':'setback'}:null;
+      const instructions=[
+        'Continue an ORIGINAL illustrated anime RPG called '+String(story||'NightFall').slice(0,130)+' ('+String(genre||'anime').slice(0,90)+').',
+        'The main character is '+String(hero||'the player').slice(0,90)+'.',
+        'The player specifically chose a '+actionMode+' action.',
+        actionMode==='Say'?'Show the player saying the exact submitted words; other characters react to them.':'Make the submitted action happen immediately; describe the visible results.',
+        'Create a NEW story beat in the same continuity. NEVER rewrite, repeat or replace the introduction.',
+        'NEVER turn the player action into a different decision or skip major events unless explicitly directed.',
+        'Keep all names, locations, relationships, wounds, outfits, inventory and history consistent.',
+        'Each character has a specific personality, agenda, manner of speaking and emotional state. Let characters disagree and make independent choices. No stiff exposition, generic filler or canned reassurance.',
+        'If the player chose Say, include their exact words as a player line and show an in-character reply; never rewrite what the player said.',
+        audienceGuide,
+        'Respect Director guidance when safe and consistent with prior facts.',
+        'If a Fate roll is present, honor its result with a credible success or setback.',
+        'Return valid JSON only with keys title, label, speaker, line, narrative, dialogue and choices.',
+        'Narrative is 3 to 5 vivid sentences describing what actually happens now, without repeating the setup.',
+        'Dialogue is an array of 2 to 4 distinct conversational turns, each shaped {speaker:string,text:string,emotion:string}. Use expressive but believable language, reactions and pauses. Do not reveal results before actions are chosen.',
+        'Choices is exactly 4 objects shaped {label:string} with concise distinct, grounded, spoiler-free actions.',
+        'Do not include future outcomes or external copyrighted characters.'
+      ].join(' ');
+      const response=await client.responses.create({
+        model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
+        instructions,
+        input:'Return a JSON object. Scene context: '+JSON.stringify({
+          story:String(story||'').slice(0,130),hero:String(hero||'').slice(0,90),
+          current,action:freeform,actionMode,director,memory:memories,
+          recentHistory:Array.isArray(history)?history.slice(-12):[],
+          recentDecisions:Array.isArray(recentDecisions)?recentDecisions.slice(-8):[],
+          inventory,power,focus,fate
+        }),
+        text:{format:{type:'json_object'}}
+      });
+      const beat=JSON.parse(response.output_text);
+      const narrative=String(beat?.narrative||'').slice(0,1800).trim();
+      if(narrative.length<35)throw Error('New story beat was too short');
+      const choices=Array.isArray(beat.choices)?beat.choices
+        .map(x=>({label:String((typeof x==='string'?x:x?.label)||'').slice(0,150).trim()}))
+        .filter(x=>x.label).slice(0,4):[];
+      const dialogue=Array.isArray(beat.dialogue)?beat.dialogue
+        .filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string')
+        .slice(0,4).map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,320),emotion:String(d.emotion||'').slice(0,50)})):[];
+      return res.json({
+        title:String(beat.title||'Next scene').slice(0,110),
+        label:String(beat.label||current?.label||'NEXT SCENE').slice(0,90),
+        speaker:String(beat.speaker||current?.speaker||'Narrator').slice(0,70),
+        line:String(beat.line||'').slice(0,320),narrative,dialogue,choices
+      });
+    }
+
     const response = await client.responses.create({
       model: process.env.OPENAI_STORY_MODEL || "gpt-4.1-mini",
       instructions: `Write a coherent ORIGINAL anime interactive story beat for ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${String(hero||'').slice(0,90)}. Always respect the supplied current scene, inventory, latest choices, their consequences, and established facts. ${audienceGuide} Return valid JSON with keys speaker (string), line (short dialogue), narrative (5–9 vivid sentences with consequences that follow from the player's actual choice), choices (array of 3–6 objects with label and next). Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}. Every choice must be visibly grounded in a SPECIFIC object, character, immediate danger, spoken question or location in the supplied current scene. Each choice should offer a distinct practical approach and a believable consequence. Do NOT invent unrecognized next IDs; the app will discard them.`,
@@ -166,49 +227,9 @@ app.post("/api/story", async (req, res) => {
   }
 });
 
-app.post("/api/scene-image", async (req, res) => {
-  if (!requireAI(res)) return;
-  try {
-    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, visualDirection } = req.body;
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
-    const result = await client.images.generate({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt, size: "1024x1536", quality: "medium" });
-    const encoded = result.data?.[0]?.b64_json;
-    if (!encoded) throw new Error("Image service returned no image data");
-    res.json({ image: `data:image/png;base64,${encoded}` });
-  } catch (e) {
-    console.error("Scene image generation error:", e.message);
-    const code = e?.status || 502;
-    res.status(code >= 400 && code < 600 ? code : 502).json({ error: "AI scene image generation failed: " + String(e.message || "unknown error").replace(/sk-(?:proj-)?[A-Za-z0-9_-]+/g,"[REDACTED]").slice(0,350) });
-  }
-});
-
-// v2.6 Image Studio: requested art styles and explicit scene context.
-// This is an ONLINE image provider route; it does not pretend to be on-device diffusion.
-app.post('/api/studio-image', async (req,res)=>{
- if(!requireAI(res))return;
- const {prompt,style,shot,mature,age,characterLock,hero}=req.body||{};
- const description=typeof prompt==='string'?prompt.trim():'';
- if(description.length<5||description.length>1500)return res.status(400).json({error:'Describe your picture in 5–1500 characters.'});
- const availableStyles=new Set(['anime','semi-realistic','realistic','fantasy','cinematic','comic','watercolor']);
- const availableShots=new Set(['portrait','full-body','close-up','scene','duo']);
- const kind=availableStyles.has(style)?style:'anime',angle=availableShots.has(shot)?shot:'scene';
- const ageNum=Number(age);
- const adult=Number.isInteger(ageNum)&&ageNum>=18&&ageNum<=100;
- const matureOn=mature===true&&adult;
- if(mature===true&&!adult)return res.status(403).json({error:'Adult image preferences require a clearly adult profile.'});
- // These checks are deliberately contextual reminders, not a claim that word blocking
- // alone guarantees age safety. The model also receives a clear adult-only instruction.
- if(matureOn&&/\b(child|children|kid|kids|minor|underage|teen|teenager|schoolgirl|schoolboy|preteen|little girl|little boy|young-looking)\b/i.test(description))
-   return res.status(400).json({error:'Mature imagery cannot include minors or age-ambiguous characters.'});
- try{
-  const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). ${matureOn?'Nonsexual artistic nudity of clearly adult characters may be included where permitted by the image provider; do not depict sexual acts, sexualized minors or uncertain ages.':'Use nonsexual, clothed, generally safe visual presentation.'} ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
-  const generated=await client.images.generate({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:instructions,size:'1024x1536',quality:'medium'});
-  const bytes=generated.data?.[0]?.b64_json;
-  if(!bytes)throw Error('Provider returned no image data');
-  res.json({image:'data:image/png;base64,'+bytes,engine:'online',style:kind});
- }catch(e){console.error('Image Studio:',e.message);res.status(e?.status>=400&&e?.status<600?e.status:502).json({error:'Image service unavailable: '+String(e.message||'Unknown error').slice(0,170)});}
-});
-
+// Legacy uncapped routes are disabled so no image request bypasses the $10 allowance.
+app.post('/api/scene-image',(_req,res)=>res.status(410).json({error:'Use the budgeted NightFall scene-image endpoint.'}));
+app.post('/api/studio-image',(_req,res)=>res.status(410).json({error:'The legacy image studio is disabled until budgeted artwork support is installed.'}));
 app.post("/api/voice", async (req, res) => {
   if (!requireAI(res)) return;
   try {
