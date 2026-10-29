@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
+import { imageReady, requireImageAccess, getImageBudget, generatePremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -19,7 +20,7 @@ app.use('/api', (req,res,next) => {
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TLS-Image-Code');
  }
  if(req.method==='OPTIONS')return res.sendStatus(204);
  next();
@@ -41,14 +42,22 @@ const client = process.env.OPENAI_API_KEY
 app.get('/api/image-status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({
-    service: 'The Last Signal',
+    service: 'NightFall',
     online: true,
-    version: '3.1.0-web-updates',
+    version: '6.7-capped-openai-art',
     storyGenerationRoute: true,
     sceneImageRoute: true,
     studioImageRoute: true,
-    imageApiConfigured: Boolean(client)
+    imageApiConfigured: imageReady(),
+    imageProvider: 'gpt-image-2-low',
+    imageBudgetLimitUSD: 10
   });
+});
+app.get(['/api/image-budget','/api/nightfall-image-budget'],async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ if(!requireImageAccess(req,res))return;
+ try{res.json(await getImageBudget())}
+ catch(err){res.status(err.status||503).json({error:err.message})}
 });
 
 function requireAI(res) {
@@ -166,15 +175,12 @@ app.post("/api/story", async (req, res) => {
   }
 });
 
-app.post("/api/scene-image", async (req, res) => {
-  if (!requireAI(res)) return;
+app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => {
+  if (!requireImageAccess(req,res)) return;
   try {
     const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, visualDirection } = req.body;
     const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
-    const result = await client.images.generate({ model: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1", prompt, size: "1024x1536", quality: "medium" });
-    const encoded = result.data?.[0]?.b64_json;
-    if (!encoded) throw new Error("Image service returned no image data");
-    res.json({ image: `data:image/png;base64,${encoded}` });
+    res.json(await generatePremiumImage(prompt,req,client));
   } catch (e) {
     console.error("Scene image generation error:", e.message);
     const code = e?.status || 502;
@@ -185,7 +191,7 @@ app.post("/api/scene-image", async (req, res) => {
 // v2.6 Image Studio: requested art styles and explicit scene context.
 // This is an ONLINE image provider route; it does not pretend to be on-device diffusion.
 app.post('/api/studio-image', async (req,res)=>{
- if(!requireAI(res))return;
+ if(!requireImageAccess(req,res))return;
  const {prompt,style,shot,mature,age,characterLock,hero}=req.body||{};
  const description=typeof prompt==='string'?prompt.trim():'';
  if(description.length<5||description.length>1500)return res.status(400).json({error:'Describe your picture in 5–1500 characters.'});
@@ -202,10 +208,7 @@ app.post('/api/studio-image', async (req,res)=>{
    return res.status(400).json({error:'Mature imagery cannot include minors or age-ambiguous characters.'});
  try{
   const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). ${matureOn?'Nonsexual artistic nudity of clearly adult characters may be included where permitted by the image provider; do not depict sexual acts, sexualized minors or uncertain ages.':'Use nonsexual, clothed, generally safe visual presentation.'} ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
-  const generated=await client.images.generate({model:process.env.OPENAI_IMAGE_MODEL||'gpt-image-1',prompt:instructions,size:'1024x1536',quality:'medium'});
-  const bytes=generated.data?.[0]?.b64_json;
-  if(!bytes)throw Error('Provider returned no image data');
-  res.json({image:'data:image/png;base64,'+bytes,engine:'online',style:kind});
+  res.json({...await generatePremiumImage(instructions,req,client),style:kind});
  }catch(e){console.error('Image Studio:',e.message);res.status(e?.status>=400&&e?.status<600?e.status:502).json({error:'Image service unavailable: '+String(e.message||'Unknown error').slice(0,170)});}
 });
 
