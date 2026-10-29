@@ -76,6 +76,68 @@ class NightFallTts(private val activity: MainActivity) {
         }
     }
 
+    /**
+     * Ordered scene narration. Each line is synthesized and played completely
+     * before the next begins; names retain stable male/female voice assignments.
+     */
+    fun speakScene(payload: String, rate: Float, pitch: Float) {
+        val queue = mutableListOf<VoiceLine>()
+        try {
+            val source = org.json.JSONArray(payload)
+            for (index in 0 until min(6, source.length())) {
+                val part = source.optJSONObject(index) ?: continue
+                val value = part.optString("text").trim().take(950)
+                if (value.isNotBlank()) {
+                    queue.add(VoiceLine(value, part.optString("speaker", "Narrator"),
+                        part.optString("mood", "natural"), part.optString("gender", "")))
+                }
+            }
+        } catch (error: Exception) {
+            Log.w("NightFall", "Invalid scene voice queue", error)
+            return
+        }
+        if (queue.isEmpty()) return
+        stop()
+        val id = request.get()
+        worker.execute {
+            try {
+                if (disabled) throw IllegalStateException("Neural voice engine unavailable")
+                val model = engine ?: run {
+                    val config = getOfflineTtsConfig(
+                        modelDir = "tts/kitten-nano-en-v0_1-fp16",
+                        modelName = "model.fp16.onnx",
+                        voices = "voices.bin",
+                        lexicon = "lexicon-en-us.txt",
+                        isKitten = true,
+                        numThreads = 2,
+                    )
+                    OfflineTts(assetManager = activity.assets, config = config).also { engine = it }
+                }
+                for (line in queue) {
+                    if (id != request.get()) return@execute
+                    val sid = speakerId(line.speaker, line.gender)
+                    val audio = model.generate(line.text, sid = sid,
+                        speed = speedForMood(line.mood, rate))
+                    if (id != request.get()) return@execute
+                    require(audio.samples.isNotEmpty() && audio.sampleRate > 8000) {
+                        "No scene speech generated"
+                    }
+                    playAudio(audio.samples, audio.sampleRate, id)
+                }
+            } catch (error: Throwable) {
+                Log.e("NightFall", "Scene voice sequence failed; using system narration", error)
+                if (error is UnsatisfiedLinkError || error is IllegalArgumentException) disabled = true
+                if (id == request.get()) activity.runOnUiThread {
+                    if (id == request.get()) activity.speakDevice(
+                        queue.joinToString(" ") { it.text }.take(1800), rate, pitch)
+                }
+            }
+        }
+    }
+
+    private data class VoiceLine(val text: String, val speaker: String,
+        val mood: String, val gender: String)
+
     private fun playAudio(samples: FloatArray, sampleRate: Int, id: Int) {
         val channel = AudioFormat.CHANNEL_OUT_MONO
         val encoding = AudioFormat.ENCODING_PCM_FLOAT
@@ -120,6 +182,7 @@ class NightFallTts(private val activity: MainActivity) {
     private fun speakerId(speaker: String, genderHint: String): Int {
         val normalized = speaker.substringBefore('·').substringBefore(':').trim()
             .lowercase(Locale.US)
+        if (normalized == "narrator") return 4 // Stable, distinct narrator voice.
         val first = normalized.split(Regex("[^a-z]+" )).firstOrNull().orEmpty()
         val femaleNames = setOf("maya", "aria", "luna", "sora", "yuna", "mei", "emma", "ava",
             "mia", "zoe", "rose", "hana", "rin", "sakura", "aiko", "nina", "elena", "alice",
