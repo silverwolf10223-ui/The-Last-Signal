@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
+import { installNightfallImageService } from "./nightfall-image-service.mjs";
 import { fileURLToPath } from "node:url";
 
 const app = express();
@@ -19,7 +20,7 @@ app.use('/api', (req,res,next) => {
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-TLS-Image-Code, X-TLS-Admin-Password, X-TLS-Offset');
  }
  if(req.method==='OPTIONS')return res.sendStatus(204);
  next();
@@ -37,6 +38,9 @@ app.get("/", (_req, res) => res.sendFile(indexPath));
 const client = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+// New NightFall artwork uses its own dedicated key and durable monthly reservation.
+// Existing story and legacy API routes remain unchanged.
+installNightfallImageService(app, apiKey => new OpenAI({ apiKey, timeout: 180000, maxRetries: 0 }));
 // Public, no-cost readiness check for the Android WebView and Render deployment.
 app.get('/api/image-status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
