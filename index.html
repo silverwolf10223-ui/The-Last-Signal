@@ -152,7 +152,21 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 .tls38-resume-pill{display:block;width:max-content;max-width:100%;font-size:10px;line-height:1.4;color:#bdfbe8;background:#13443788;border:1px solid #4acda570;border-radius:99px;padding:3px 8px;margin-top:5px}
 </style><script>if(/\bwv\b/i.test(navigator.userAgent)||location.hostname==='appassets.androidplatform.net')document.documentElement.classList.add('tls38-android-webview')</script><style id="tls39-webview-safe-area">
 @media (max-width:800px){html.tls38-android-webview body:not(.playing) main.app{padding-top:58px!important}}
-</style><link rel="stylesheet" href="/tls-v55-rpg.css?v=550"/><link rel="stylesheet" href="/tls-v56-scenes.css?v=560"/><link rel="stylesheet" href="/tls-v61-story-art.css?v=630"/><link rel="stylesheet" href="/tls-v64-conversation.css?v=642"/></head><body><div id="tlsV34Splash" role="status" aria-live="polite" aria-label="Loading NightFall"><div class="tls34-splash-panel"><div class="tls34-splash-logo">NightFall</div><p class="tls34-splash-caption">Loading your story world and artwork…</p><div class="tls34-splash-track"><span class="tls34-splash-progress"></span></div></div></div><script>window.TLSV34HideSplash=function(){var e=document.getElementById('tlsV34Splash');if(!e||e.classList.contains('tls34-done'))return;e.classList.add('tls34-done');setTimeout(function(){e.remove()},650)};setTimeout(function(){window.TLSV34HideSplash()},12000);</script><main class="app">
+</style><link rel="stylesheet" href="/tls-v55-rpg.css?v=550"/><link rel="stylesheet" href="/tls-v56-scenes.css?v=560"/><link rel="stylesheet" href="/tls-v61-story-art.css?v=630"/><link rel="stylesheet" href="/tls-v64-conversation.css?v=642"/><style id="nf-opening-setup-css">
+#nfOpeningSetup.hide{display:none!important}
+#nfOpeningSetup{position:fixed;inset:0;z-index:2147483450;background:rgba(3,5,18,.88);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+#nfOpeningSetup .nf-opening-card{width:min(100%,520px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid rgba(185,147,253,.58);border-radius:22px;background:linear-gradient(155deg,rgba(24,23,51,.96),rgba(10,16,35,.98));box-shadow:0 24px 80px #000b;padding:20px;color:#f7f1ff}
+#nfOpeningSetup h2{font-size:25px;line-height:1.15;margin:7px 0 8px}#nfOpeningSetup p{color:#c7c2e1;margin:0 0 14px;font-size:13px}
+#nfOpeningSetup .nf-opening-world{font-size:12px;color:#f2c1ff;letter-spacing:.06em}
+#nfOpeningSetup .nf-opening-list{display:grid;gap:9px;margin:12px 0}
+#nfOpeningSetup .nf-opening-choice{display:flex;align-items:flex-start;gap:12px;border:1px solid rgba(192,173,252,.27);background:rgba(66,65,110,.2);border-radius:14px;padding:11px 12px;cursor:pointer}
+#nfOpeningSetup .nf-opening-choice:has(input:checked){border-color:#c8a9ff;background:rgba(132,80,193,.25)}
+#nfOpeningSetup .nf-opening-choice input{width:19px;height:19px;flex-shrink:0;accent-color:#c497f5;margin:3px 0 0}
+#nfOpeningSetup .nf-opening-choice b{display:block;font-size:14px;color:#fff}#nfOpeningSetup .nf-opening-choice small{display:block;color:#d0c9e6;font-size:12px;margin-top:3px}
+#nfOpeningSetup textarea{display:block;box-sizing:border-box;width:100%;min-height:74px;resize:vertical;color:#fff;background:rgba(5,8,24,.6);border:1px solid #7d71a1;border-radius:12px;padding:11px;font:inherit;font-size:14px}
+#nfOpeningSetup .nf-opening-actions{display:flex;gap:10px;margin-top:14px}#nfOpeningSetup .nf-opening-actions button{flex:1;min-height:46px}
+#nfOpeningSetup .nf-opening-message{min-height:18px;margin:8px 0 0;color:#ffd6e9;font-size:12px}
+</style></head><body><div id="tlsV34Splash" role="status" aria-live="polite" aria-label="Loading NightFall"><div class="tls34-splash-panel"><div class="tls34-splash-logo">NightFall</div><p class="tls34-splash-caption">Loading your story world and artwork…</p><div class="tls34-splash-track"><span class="tls34-splash-progress"></span></div></div></div><script>window.TLSV34HideSplash=function(){var e=document.getElementById('tlsV34Splash');if(!e||e.classList.contains('tls34-done'))return;e.classList.add('tls34-done');setTimeout(function(){e.remove()},650)};setTimeout(function(){window.TLSV34HideSplash()},12000);</script><main class="app">
 <header><div class="brand">NIGHT<span>FALL</span></div><button class="live" id="animeDebugBadge" type="button" aria-label="Open admin diagnostics" aria-expanded="false">● INTERACTIVE ANIME</button></header>
 <section id="library"><h1 class="section-title">Your Anime Adventure</h1><p class="muted">Create a new adventure, choose a world, or return to your saved stories.</p>
 <section class="panel" id="playerProfile" style="margin:12px 0 18px">
@@ -166,11 +180,25 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <div class="choice-entry tls-main-menu" id="entryOptions">
 <button class="btn tls-menu-card tls-menu-create" id="createOption"><span class="tls-menu-icon" aria-hidden="true">✦</span><span class="tls-menu-copy"><b>Create Story</b><small>Write your idea. Watch a new world awaken.</small></span><span class="tls-menu-arrow" aria-hidden="true">↗</span></button>
 <button class="btn tls-menu-card tls-menu-select" id="selectOption"><span class="tls-menu-icon" aria-hidden="true">◈</span><span class="tls-menu-copy"><b>Select Story</b><small>Explore the original 100 and new age-appropriate adventures.</small></span><span class="tls-menu-arrow" aria-hidden="true">→</span></button>
-<button class="btn tls-menu-card tls-menu-saves" id="myStoriesOption"><span class="tls-menu-icon" aria-hidden="true">▣</span><span class="tls-menu-copy"><b>My Stories <span id="tlsSaveCount" class="tls-save-count" aria-label="Number of saved adventures">0</span></b><small>Only adventures you've actually played.</small></span><span class="tls-menu-arrow" aria-hidden="true">→</span></button>
+<button class="btn tls-menu-card tls-menu-saves" id="myStoriesOption"><span class="tls-menu-icon" aria-hidden="true">▣</span><span class="tls-menu-copy"><b>Load Saves <span id="tlsSaveCount" class="tls-save-count" aria-label="Number of saved adventures">0</span></b><small>Resume an adventure or restore a save backup.</small></span><span class="tls-menu-arrow" aria-hidden="true">→</span></button>
 <div class="tls-menu-utility"><button class="btn" id="homeSettingsOption" type="button">⚙ Settings</button></div>
 </div>
-<section class="panel hide tls-save-panel" id="myStoriesPanel"><div class="tls-heading tls-panel-heading"><div><span class="tls-eyebrow">YOUR PERSONAL LIBRARY</span><h2>◈ My Stories</h2><p class="muted">Every adventure here is one you actually entered. Your choices are yours.</p></div><button type="button" class="btn" id="backFromMyStories">← Home</button></div><div id="myStoriesList" class="tls-saves"></div><div class="tls-backup-actions"><button type="button" class="btn" id="exportSaves">↓ Export backup</button><button type="button" class="btn" id="importSaves">↑ Import backup</button><input type="file" id="importSavesFile" accept=".json,application/json" class="hide" /></div><p id="saveMessage" class="muted" role="status">Save data is stored on this device until you export a backup.</p></section><div id="storySelection" class="hide"><h2>Choose your story world</h2><p class="muted" id="storyLibraryInfo">Pick an adventure to begin or continue.</p><div class="tls-story-filters" id="storyCategoryTabs" role="group" aria-label="Story collections"></div><div class="tls-story-count" id="storyLibraryCount" aria-live="polite"></div><div class="story-grid" id="storyGrid"></div><button class="btn primary full" id="startBtn">Start selected story →</button><button class="btn full" id="backOptionsFromSelect">← Back</button></div>
+<section class="panel hide tls-save-panel" id="myStoriesPanel"><div class="tls-heading tls-panel-heading"><div><span class="tls-eyebrow">YOUR PERSONAL LIBRARY</span><h2>◈ Load Saved Adventures</h2><p class="muted">Choose any saved playthrough to continue exactly where you left off, or import a backup below.</p></div><button type="button" class="btn" id="backFromMyStories">← Home</button></div><div id="myStoriesList" class="tls-saves"></div><div class="tls-backup-actions"><button type="button" class="btn" id="exportSaves">↓ Export backup</button><button type="button" class="btn" id="importSaves">↑ Import backup</button><input type="file" id="importSavesFile" accept=".json,application/json" class="hide" /></div><p id="saveMessage" class="muted" role="status">Save data is stored on this device until you export a backup.</p></section><div id="storySelection" class="hide"><h2>Choose your story world</h2><p class="muted" id="storyLibraryInfo">Pick an adventure to begin or continue.</p><div class="tls-story-filters" id="storyCategoryTabs" role="group" aria-label="Story collections"></div><div class="tls-story-count" id="storyLibraryCount" aria-live="polite"></div><div class="story-grid" id="storyGrid"></div><button class="btn primary full" id="startBtn">Start selected story →</button><button class="btn full" id="backOptionsFromSelect">← Back</button></div>
 <section class="panel custom-story-panel hide" id="customStoryPanel"><h2>✦ Create your own anime story</h2><p class="muted" style="font-size:13px;margin-bottom:10px">Describe your idea and the AI will build characters, scenes, and branching choices for you.</p><label for="customIdea">Your story idea</label><textarea id="customIdea" rows="4" maxlength="1800" placeholder="Example: A shy apprentice discovers her reflection is sending warnings from a future where the moon has disappeared..."></textarea><div class="custom-form-grid"><div><label for="customHero">Main character</label><input id="customHero" maxlength="100" placeholder="Name or leave blank for AI" /></div></div><button class="btn primary full" id="generateStoryBtn">✦ Generate my story</button><p class="log" id="customStoryStatus">AI story creation needs the online game server. Built-in stories work offline.</p><button class="btn full" id="backOptionsFromCreate" type="button">← Back to start options</button></section></section>
+<section id="nfOpeningSetup" class="hide" role="dialog" aria-modal="true" aria-labelledby="nfOpeningTitle">
+ <div class="nf-opening-card"><div class="tls-eyebrow">✦ NEW STORY · YOUR OPENING</div><h2 id="nfOpeningTitle">How should your story begin?</h2>
+ <p class="nf-opening-world" id="nfOpeningWorld"></p><p>Choose the beginning for this new playthrough. Existing saves will not change.</p>
+ <div class="nf-opening-list" role="radiogroup" aria-label="Story opening style">
+ <label class="nf-opening-choice"><input type="radio" name="nfOpeningMode" value="classic" checked><span><b>Original beginning</b><small>Start with the story's intended opening.</small></span></label>
+ <label class="nf-opening-choice"><input type="radio" name="nfOpeningMode" value="slow"><span><b>Slow-burn introduction</b><small>Get to know the setting and people before trouble grows.</small></span></label>
+ <label class="nf-opening-choice"><input type="radio" name="nfOpeningMode" value="action"><span><b>Right into the action</b><small>Open at a turning point with an immediate decision.</small></span></label>
+ <label class="nf-opening-choice"><input type="radio" name="nfOpeningMode" value="connection"><span><b>Meet someone important</b><small>Begin with an encounter that matters to the story.</small></span></label>
+ <label class="nf-opening-choice"><input type="radio" name="nfOpeningMode" value="custom"><span><b>My own opening</b><small>Describe the situation you want to start in.</small></span></label></div>
+ <label for="nfOpeningDirection">Opening details (optional except for “My own opening”)</label>
+ <textarea id="nfOpeningDirection" maxlength="350" placeholder="Example: I arrive at a new school in the rain, and someone knows my name."></textarea>
+ <p class="nf-opening-message" id="nfOpeningMessage" role="status"></p>
+ <div class="nf-opening-actions"><button type="button" class="btn" id="nfOpeningCancel">← Back</button><button type="button" class="btn primary" id="nfOpeningBegin">Begin Story →</button></div>
+ </div></section>
 <section id="game" class="hide">
 <div class="tools"><button class="btn" id="libraryBtn">⌂ Home</button><button class="btn" id="gameMenuBtn" type="button">☰ Game Menu</button><span class="tag" id="genreTag" hidden></span><span class="tag" id="chapterTag">CHAPTER 1</span></div>
 <section class="stage" id="stage" data-style="survival"><div class="scene-art"></div><div class="scan"></div><div class="scene-label" id="sceneLabel">SCENE 01</div><div class="character"><div class="face"><div class="hair"></div><i class="eye left"></i><i class="eye right"></i><i class="mouth"></i></div><div class="coat"></div></div><div class="caption"><b id="speaker">MAYA · RESEARCHER</b><p id="line"></p></div></section>
@@ -799,7 +827,87 @@ $("#speakBtn").onclick=()=>{let s=selected.scenes[state.scene];speakNaturally(s.
 $("#createOption").onclick=()=>{ $("#entryOptions").classList.add("hide"); $("#storySelection").classList.add("hide"); $("#customStoryPanel").classList.remove("hide"); $("#customStoryPanel").scrollIntoView({behavior:"smooth",block:"start"}); };
 $("#selectOption").onclick=()=>{ $("#entryOptions").classList.add("hide"); $("#customStoryPanel").classList.add("hide"); $("#storySelection").classList.remove("hide"); renderLibrary();$("#storySelection").scrollIntoView({behavior:"smooth",block:"start"}); };
 $("#backOptionsFromSelect").onclick=()=>{ $("#storySelection").classList.add("hide"); $("#entryOptions").classList.remove("hide"); window.scrollTo({top:0,behavior:"smooth"}); };
-async function launchSelectedStory(slotId=null){
+
+function requestNewStoryOpening(title){
+ return new Promise(resolve=>{
+  const panel=document.getElementById("nfOpeningSetup");
+  const begin=document.getElementById("nfOpeningBegin"),cancel=document.getElementById("nfOpeningCancel");
+  const direction=document.getElementById("nfOpeningDirection"),message=document.getElementById("nfOpeningMessage");
+  const prior=document.activeElement;
+  if(!panel||!begin||!cancel||!direction){resolve({mode:"classic",direction:""});return;}
+  document.getElementById("nfOpeningWorld").textContent=String(title||"Your adventure").slice(0,100);
+  const first=panel.querySelector('input[name="nfOpeningMode"][value="classic"]');
+  if(first)first.checked=true;
+  direction.value="";message.textContent="";
+  let done=false;
+  const finish=value=>{
+   if(done)return;done=true;panel.classList.add("hide");
+   document.removeEventListener("keydown",onKey,true);
+   begin.onclick=null;cancel.onclick=null;
+   try{prior?.focus?.()}catch(_){}
+   resolve(value);
+  };
+  const onKey=e=>{if(e.key==="Escape"){e.preventDefault();finish(null)}};
+  document.addEventListener("keydown",onKey,true);
+  cancel.onclick=()=>finish(null);
+  begin.onclick=()=>{
+   const mode=panel.querySelector('input[name="nfOpeningMode"]:checked')?.value||"classic";
+   const note=direction.value.trim().slice(0,350);
+   if(mode==="custom"&&note.length<8){message.textContent="Describe your opening in at least 8 characters.";direction.focus();return;}
+   finish({mode,direction:note});
+  };
+  panel.classList.remove("hide");first?.focus();
+ });
+}
+async function prepareWorldOpening(world,opening){
+ if(!opening||opening.mode==="classic")return null;
+ if(!tlsOnlineAI())throw Error("Enable Online AI in Settings for a customized opening, or choose Original beginning.");
+ if(world?._nightfallLazy)await window.NightFallStoryLibrary.hydrate(world);
+ const first=world?.scenes?.[world.start||"start"];
+ if(!first)throw Error("The story opening is missing.");
+ const allowed=[...new Set((first.choices||[]).filter(Array.isArray).map(x=>x[2]).filter(x=>typeof x==="string"&&world.scenes[x]))];
+ if(!allowed.length)allowed.push(world.start||"start");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ let response;
+ try{
+  response=await fetch(tlsApiPath("/api/story"),{
+   method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+   body:JSON.stringify({
+    story:String(world.title||"Story").slice(0,120),genre:world.genre||"Anime adventure",
+    hero:playerNameForWorld(world),scene:world.start||"start",
+    current:first,history:[],inventory:[],power:100,focus:100,
+    availableScenes:allowed,audience:tlsAudience(),recentDecisions:[],
+    storyAge:world.id==="nightfall-my-life"?17:null,opening
+   })
+  });
+ }finally{clearTimeout(timer)}
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(result.error||("Opening service returned HTTP "+response.status));
+ if(!String(result.narrative||"").trim())throw Error("The opening service returned no scene.");
+ const generated=(Array.isArray(result.choices)?result.choices:[])
+  .filter(c=>c&&typeof c.label==="string"&&allowed.includes(c.next))
+  .slice(0,6).map((c,i)=>[String(i+1),c.label.trim().slice(0,150),c.next]);
+ return {...first,speaker:String(result.speaker||first.speaker||"Narrator").slice(0,80),
+  line:String(result.line||first.line||"").slice(0,400),
+  text:String(result.narrative).slice(0,3200),
+  choices:generated.length>=2?generated:first.choices};
+}
+async function startSelectedNewStory(){
+ const config=await requestNewStoryOpening(selected?.title);
+ if(!config)return;
+ const button=document.getElementById("startBtn"),info=document.getElementById("storyLibraryInfo");
+ let scene=null;
+ if(button){button.disabled=true;button.textContent="Preparing your opening…";}
+ try{
+  scene=await prepareWorldOpening(selected,config);
+ }catch(err){
+  console.error("Story opening setup failed:",err);
+  if(info)info.textContent="Could not prepare the chosen opening: "+err.message+" Choose Original beginning or try again.";
+  return;
+ }finally{if(button){button.disabled=false;updateStartLabel();}}
+ await launchSelectedStory(null,{...config,scene});
+}
+async function launchSelectedStory(slotId=null,openingOptions=null){
  const startButton=$("startBtn");
  if(startButton?.disabled)return;
  try{
@@ -810,7 +918,18 @@ async function launchSelectedStory(slotId=null){
   if(!selected?.scenes)throw new Error("Story data missing");
   if(!tlsStoryAllowed(selected))throw new Error("This story is not available for this player profile.");
   const resumed=typeof slotId==="string"&&restoreSlot(slotId);
-  if(!resumed)createSlot(selected);
+  if(!resumed){
+   createSlot(selected);
+   if(openingOptions){
+    state.storyOpening={mode:openingOptions.mode||"classic",direction:String(openingOptions.direction||"").slice(0,350)};
+    if(openingOptions.scene){
+     const openingId="nf-ai-opening-"+Date.now().toString(36);
+     state.aiScenes=state.aiScenes||{};
+     state.aiScenes[openingId]=openingOptions.scene;
+     state.scene=openingId;
+    }
+   }
+  }
 
   $("#library").classList.add("hide");
   $("#game").classList.remove("hide");
@@ -829,7 +948,7 @@ async function launchSelectedStory(slotId=null){
   if(startButton){startButton.disabled=false;updateStartLabel()}
  }
 }
-$("#startBtn").onclick=()=>launchSelectedStory();
+$("#startBtn").onclick=startSelectedNewStory;
 $("#libraryBtn").onclick=()=>{stopSpeaking();saveProgress();$("#game").classList.add("hide");$("#library").classList.remove("hide");renderLibrary()};
 function populateVoices(){const select=$("#voiceSelect");if(!select)return;const previous=voicePrefs.name;const voices=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en(-|_)/i.test(v.lang)):[];select.innerHTML='<option value="">Automatic natural English voice</option>';voices.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" · "+v.lang;select.appendChild(o)});select.value=previous}
 function showCurrentVoiceGender(){const speaker=currentVoiceSpeaker();$("#currentSpeakerGenderLabel").textContent="Voice for "+speaker;$("#currentSpeakerGender").value=speakerGenderOverrides[speakerGenderKey(speaker)]||''}
@@ -890,24 +1009,25 @@ const generateStoryBtn=document.querySelector("#generateStoryBtn");
 if(generateStoryBtn)generateStoryBtn.onclick=async()=>{
  const idea=document.querySelector("#customIdea").value.trim(),genre='Open story',hero=document.querySelector("#customHero").value.trim()||window.NightFallCharacter?.get()?.name||'';
  const status=document.querySelector("#customStoryStatus");if(idea.length<12){status.textContent="Add a little more detail so the AI knows what kind of story to create.";return}
+ const openingConfig=await requestNewStoryOpening("Your custom story");if(!openingConfig)return;
  generateStoryBtn.disabled=true;generateStoryBtn.textContent="Opening your story…";status.textContent="Writing the first scene. Future chapters will generate as you play…";
  try{
  let w;
  if(!tlsOnlineAI()){
-  const prompt=tlsLocalChatPrompt('Write an original opening scene for an anime RPG adventure. Write 120-180 words of gripping story narration in second person. Do not include instructions, lists, or headings.','Genre: '+genre+'\nMain character: '+(hero||'A fitting protagonist')+'\nStory idea: '+idea);
+  const prompt=tlsLocalChatPrompt('Write an original opening scene for an anime RPG adventure. Write 120-180 words of gripping story narration in second person. Do not include instructions, lists, or headings.','Genre: '+genre+'\nMain character: '+(hero||'A fitting protagonist')+'\nStory idea: '+idea+'\nOpening mode: '+openingConfig.mode+'\nOpening detail: '+openingConfig.direction);
   const generated=await TLSOfflineAI.generate(prompt,260);
   w=tlsCreateLocalWorld(idea,genre,hero,generated);
  }else{
   // A full 12-chapter generation kept the user waiting before the first tap.
   // Ask the existing server for ONE opening beat; subsequent scenes are dynamic.
   const starter={label:'THE BEGINNING',title:'Your story begins',speaker:hero||'Story character',
-   line:'',text:idea.slice(0,1000),choices:[]};
+   line:'',text:idea.slice(0,1000),choices:[],opening:openingConfig};
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);
   let r;
   try{r=await fetch(tlsApiPath('/api/story'),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
    body:JSON.stringify({story:idea.slice(0,80),genre,hero:hero||'A new protagonist',scene:'start',
     current:starter,history:[],inventory:[],power:100,focus:100,availableScenes:['start'],
-    audience:tlsAudience(),recentDecisions:[]})});}
+    audience:tlsAudience(),recentDecisions:[],opening:openingConfig})});}
   finally{clearTimeout(timer)}
   const opening=await r.json().catch(()=>({}));if(!r.ok)throw Error(opening.error||('Story opening failed (HTTP '+r.status+')'));
   if(!String(opening.narrative||'').trim())throw Error('The server returned no opening scene.');
@@ -923,7 +1043,7 @@ if(generateStoryBtn)generateStoryBtn.onclick=async()=>{
  }
  w.id=w.id||('custom-'+Date.now());w.tone=["survival","cyber","fantasy","romance","detective","space"].includes(w.tone)?w.tone:"fantasy";w.tags=w.tags||["Your story","AI generated"];
  for(const [id,scene] of Object.entries(w.scenes||{})){scene.label=scene.label||"NEW SCENE";scene.speaker=scene.speaker||w.hero;scene.title=scene.title||w.title;scene.line=scene.line||"We need to decide what happens next.";scene.text=scene.text||"The world shifts around you as a new possibility comes into view.";scene.choices=(scene.choices||[]).map(c=>Array.isArray(c)?c:["CHOICE",String(c),w.start]).map(c=>[String(c[0]||"CHOICE"),String(c[1]||"Continue"),w.scenes[c[2]]?c[2]:(w.start||"start")]);if(!scene.choices.length)scene.choices=[["CONTINUE","Continue the story",w.start||"start"]]}
- worlds.push(w);try{const customs=worlds.filter(x=>String(x.id).startsWith("custom-"));localStorage.setItem(CUSTOM_WORLD_KEY,JSON.stringify(customs.slice(-12)))}catch(e){}selected=w;renderLibrary();status.textContent="Your AI story is ready! Opening your new story…";document.querySelector("#entryOptions").classList.add("hide");document.querySelector("#customStoryPanel").classList.add("hide");document.querySelector("#storySelection").classList.remove("hide");launchSelectedStory();
+ worlds.push(w);try{const customs=worlds.filter(x=>String(x.id).startsWith("custom-"));localStorage.setItem(CUSTOM_WORLD_KEY,JSON.stringify(customs.slice(-12)))}catch(e){}selected=w;renderLibrary();status.textContent="Your AI story is ready! Opening your new story…";document.querySelector("#entryOptions").classList.add("hide");document.querySelector("#customStoryPanel").classList.add("hide");document.querySelector("#storySelection").classList.remove("hide");await launchSelectedStory(null,openingConfig);
  }catch(e){console.error("Create Story failed:",e);status.textContent="Could not create story: "+(e.message||"Check your server and API settings")+". Your idea has been kept."}finally{generateStoryBtn.disabled=false;generateStoryBtn.textContent="✦ Generate my story"}
 };
 function setupImmersiveStage(){
