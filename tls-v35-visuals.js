@@ -13,7 +13,8 @@ const DBNAME='tls_visual_art_343',STORE='images';
 let pack=null,packId='',packPending=null,visualToken=0,attached=false;
 let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false,expectedBackground='none';
 let button=null,observer=null,bodyObserver=null;
-let gatewayCheckedAt=0,gatewayReady=false,gatewayMessage='';
+let gatewayCheckedAt=0,gatewayReady=false,gatewayMessage='',gatewayPending=null;
+const hotArt=new Map();let writesSinceSweep=0;
 const safeId=s=>/^[a-zA-Z0-9_-]{1,90}$/.test(String(s||''));
 const activeWorld=()=>{try{return typeof selected==='undefined'?null:selected}catch(_){return null}};
 const activeState=()=>{try{return typeof state==='undefined'?null:state}catch(_){return null}};
@@ -76,42 +77,54 @@ function openDB(){return new Promise(resolve=>{if(!('indexedDB'in window))return
  let req;try{req=indexedDB.open(DBNAME,1)}catch(_){return resolve(null)}
  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'key'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);
 })}
-async function cacheGet(key){const db=await openDB();if(!db)return null;return new Promise(resolve=>{try{const tr=db.transaction(STORE,'readonly'),q=tr.objectStore(STORE).get(key);q.onsuccess=()=>resolve(q.result?.blob||null);q.onerror=()=>resolve(null);tr.oncomplete=()=>db.close()}catch(_){db.close();resolve(null)}})}
-async function cachePut(key,storyId,blob){if(blob.size>3_200_000)return;const db=await openDB();if(!db)return;
+async function cacheGet(key){if(hotArt.has(key))return hotArt.get(key);const db=await openDB();if(!db)return null;return new Promise(resolve=>{try{const tr=db.transaction(STORE,'readonly'),q=tr.objectStore(STORE).get(key);q.onsuccess=()=>{const blob=q.result?.blob||null;if(blob){hotArt.set(key,blob);if(hotArt.size>8)hotArt.delete(hotArt.keys().next().value)}resolve(blob)};q.onerror=()=>resolve(null);tr.oncomplete=()=>db.close()}catch(_){db.close();resolve(null)}})}
+async function cachePut(key,storyId,blob){if(blob.size>3_200_000)return;hotArt.set(key,blob);if(hotArt.size>8)hotArt.delete(hotArt.keys().next().value);const db=await openDB();if(!db)return;
  await new Promise(resolve=>{try{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({key,storyId,blob,at:Date.now(),size:blob.size});tx.oncomplete=()=>resolve();tx.onerror=()=>resolve()}catch(_){resolve()}});db.close();
  // Bound disk usage; images stay in compressed WebP inside IndexedDB.
- const evict=await openDB();if(!evict)return;try{const tx=evict.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),req=store.getAll();req.onsuccess=()=>{const rows=req.result.sort((a,b)=>b.at-a.at);let sum=0;for(let i=0;i<rows.length;i++){sum+=(rows[i].size||0);if(i>=140||sum>70_000_000)store.delete(rows[i].key)}};tx.oncomplete=()=>evict.close();tx.onerror=()=>evict.close()}catch(_){evict.close()}
+ if(++writesSinceSweep%8!==0)return;const evict=await openDB();if(!evict)return;try{const tx=evict.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),req=store.getAll();req.onsuccess=()=>{const rows=req.result.sort((a,b)=>b.at-a.at);let sum=0;for(let i=0;i<rows.length;i++){sum+=(rows[i].size||0);if(i>=140||sum>70_000_000)store.delete(rows[i].key)}};tx.oncomplete=()=>evict.close();tx.onerror=()=>evict.close()}catch(_){evict.close()}
 }
-async function toWebP(data){const result=await fetch(data);if(!result.ok)throw Error('Image data missing');const blob=await result.blob();
- if(!('createImageBitmap'in window))return blob;
- let bitmap=null;try{bitmap=await createImageBitmap(blob);const c=document.createElement('canvas'),maxSide=1250;
- const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
- c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(v=>r(v||blob),'image/webp',.82));
- }catch(_){return blob}finally{bitmap?.close?.()}}
+async function toWebP(data){
+ // Render already sends compressed phone-sized JPEG. Re-encoding every picture
+ // in a canvas wastes seconds of CPU and battery on lower-end Android devices.
+ const response=await fetch(data);if(!response.ok)throw Error('Image data missing');
+ const blob=await response.blob();if(blob.size<=3_200_000)return blob;
+ if(!('createImageBitmap' in window))return blob;
+ let bitmap=null;try{bitmap=await createImageBitmap(blob);
+  const canvas=document.createElement('canvas'),scale=Math.min(1,1250/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  return await new Promise(resolve=>canvas.toBlob(value=>resolve(value||blob),'image/webp',.78));
+ }finally{bitmap?.close?.()}
+}
+
 function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
 function accessCode(){try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||''}catch(_){return ''}}
 function canGenerate(){try{return accessCode().length>=16&&navigator.onLine!==false}catch(_){return false}}
 async function cappedGatewayReady(){
- if(Date.now()-gatewayCheckedAt<30000)return gatewayReady;
- gatewayCheckedAt=Date.now();gatewayReady=false;
- try{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
-  let response;try{response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-status'):'/api/image-status',{cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}
-  if(!response.ok)throw Error('Image server is unavailable');
-  const info=await response.json();
-  // Older Render deployments expose an uncapped /api/scene-image route.
-  // Refuse requests to it until the $10/month server-side guard is installed.
-  gatewayReady=info.imageApiConfigured===true&&info.imageBudgetLimitUSD===10;
-  gatewayMessage=gatewayReady?'':info.imageBudgetLimitUSD===10?'ENABLE IMAGE BUDGET SETTINGS ON RENDER':'UPDATE THE RENDER IMAGE SERVER TO ENABLE CAPPED ART';
- }catch(_){gatewayMessage='IMAGE SERVER UNAVAILABLE · TRY AGAIN LATER'}
- return gatewayReady;
+ if(Date.now()-gatewayCheckedAt<(gatewayReady?300000:30000))return gatewayReady;
+ if(gatewayPending)return gatewayPending;
+ gatewayPending=(async()=>{
+  try{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+   let response;try{response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-status'):'/api/image-status',{cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}
+   if(!response.ok)throw Error('Image server is unavailable');
+   const info=await response.json();
+   gatewayReady=info.imageApiConfigured===true&&info.imageBudgetLimitUSD===10;
+   gatewayMessage=gatewayReady?'':info.imageBudgetLimitUSD===10?'ENABLE IMAGE BUDGET SETTINGS ON RENDER':'UPDATE THE RENDER IMAGE SERVER TO ENABLE CAPPED ART';
+  }catch(_){gatewayReady=false;gatewayMessage='IMAGE SERVER UNAVAILABLE · TRY AGAIN LATER'}
+  gatewayCheckedAt=Date.now();return gatewayReady;
+ })();
+ try{return await gatewayPending}finally{gatewayPending=null}
 }
+
 function clearScene(){visualToken++;clearObject();pack=null;packId='';packPending=null;currentArtKey='';lastRequestedKey='';status('');}
 async function paint(){if(!document.body.classList.contains('playing'))return;
  const w=activeWorld(),s=activeState(),a=artElement(),scene=getScene();if(!w||!s||!a||!scene)return;
  const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);if(!safeId(w.id)||!safeId(id))return;
+ // Warm the free server readiness check while reading local scene caches and packs.
+ const gatewayTask=canGenerate()?cappedGatewayReady():null;
  if(currentArtKey===key)return;currentArtKey=key;const token=++visualToken;
  clearObject();a.style.backgroundImage='none';expectedBackground='none';a.dataset.tlsSceneImage='pending:'+id;
  status('LOADING THIS SCENE’S PICTURE…');
@@ -125,7 +138,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
  }
  if(!canGenerate()){a.dataset.tlsSceneImage='unavailable:'+id;status(accessCode().length<16?'CONNECT ONLINE ART TO SEE NEW PICTURES':'ONLINE ART UNAVAILABLE');return}
- if(!await cappedGatewayReady()){if(token!==visualToken)return;a.dataset.tlsSceneImage='server-unavailable:'+id;status(gatewayMessage);return}
+ if(!await (gatewayTask||cappedGatewayReady())){if(token!==visualToken)return;a.dataset.tlsSceneImage='server-unavailable:'+id;status(gatewayMessage);return}
  if(lastRequestedKey===key)return;lastRequestedKey=key;
  status('ILLUSTRATING THIS SCENE…');
  try{
@@ -136,7 +149,8 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     key,story:w.title,genre:w.genre,hero:w.hero,mood:w.tone,scene:id,label:scene.label,title:scene.title,
     speaker:scene.speaker,line:scene.line,narrative:String(scene.text||'').slice(0,1750),beat:s.count||0,
     audience:typeof tlsAudience==='function'?tlsAudience():{},
-    visualDirection:`${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Maintain recurring character appearance across this particular story. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    castBible:window.NightFallCharacter?.bible({world:w,scene,state:s})||'',
+    visualDirection:`${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
    })
   });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
   const blob=await toWebP(data.image);await cachePut(key,w.id,blob);

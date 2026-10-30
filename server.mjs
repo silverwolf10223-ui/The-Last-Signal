@@ -180,8 +180,8 @@ app.post("/api/story", async (req, res) => {
 app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => {
   if (!requireImageAccess(req,res)) return;
   try {
-    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, visualDirection } = req.body;
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
+    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, visualDirection, castBible, audience } = req.body||{};
+    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,1500)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
     res.json(await generatePremiumImage(prompt,req,client));
   } catch (e) {
     console.error("Scene image generation error:", e.message);
@@ -194,22 +194,14 @@ app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => 
 // This is an ONLINE image provider route; it does not pretend to be on-device diffusion.
 app.post('/api/studio-image', async (req,res)=>{
  if(!requireImageAccess(req,res))return;
- const {prompt,style,shot,mature,age,characterLock,hero}=req.body||{};
+ const {prompt,style,shot,age,characterLock,hero}=req.body||{};
  const description=typeof prompt==='string'?prompt.trim():'';
  if(description.length<5||description.length>1500)return res.status(400).json({error:'Describe your picture in 5–1500 characters.'});
  const availableStyles=new Set(['anime','semi-realistic','realistic','fantasy','cinematic','comic','watercolor']);
  const availableShots=new Set(['portrait','full-body','close-up','scene','duo']);
  const kind=availableStyles.has(style)?style:'anime',angle=availableShots.has(shot)?shot:'scene';
- const ageNum=Number(age);
- const adult=Number.isInteger(ageNum)&&ageNum>=18&&ageNum<=100;
- const matureOn=mature===true&&adult;
- if(mature===true&&!adult)return res.status(403).json({error:'Adult image preferences require a clearly adult profile.'});
- // These checks are deliberately contextual reminders, not a claim that word blocking
- // alone guarantees age safety. The model also receives a clear adult-only instruction.
- if(matureOn&&/\b(child|children|kid|kids|minor|underage|teen|teenager|schoolgirl|schoolboy|preteen|little girl|little boy|young-looking)\b/i.test(description))
-   return res.status(400).json({error:'Mature imagery cannot include minors or age-ambiguous characters.'});
  try{
-  const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). ${matureOn?'Nonsexual artistic nudity of clearly adult characters may be included where permitted by the image provider; do not depict sexual acts, sexualized minors or uncertain ages.':'Use nonsexual, clothed, generally safe visual presentation.'} ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
+  const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). Use clothed, age-appropriate character depictions and avoid sexualized content. ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
   res.json({...await generatePremiumImage(instructions,req,client),style:kind});
  }catch(e){console.error('Image Studio:',e.message);res.status(e?.status>=400&&e?.status<600?e.status:502).json({error:'Image service unavailable: '+String(e.message||'Unknown error').slice(0,170)});}
 });

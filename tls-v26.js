@@ -91,9 +91,9 @@ async function talkReply(name,message){const c=current();const s=c?.scene;
 }
 function openCharacters(selectedName=''){header('Character Creator & Profiles','Keep personalities, ages, appearances, voices and memories consistent.','characters');const d=store(),people=getCharacters();const gallery=h('div','tls26-character-grid');content.append(gallery);
  for(const [i,name] of people.entries()){const card=btn('',()=>openBonds(name),'tls26-character-card');const pic=h('div','tls26-character-image');pic.style.backgroundImage=`url("${imageFor(['romance','cyber','fantasy'][i%3],i)}")`;card.append(pic,h('b','',name),h('small','','View relationship / memory'));gallery.append(card)}
- content.append(h('h3','','Create your own character'));const n=input('Character name',selectedName),age=input('Adult character age (18+)', '22'),traits=input('Personality, likes and dislikes'),appearance=input('Appearance and clothing'),voice=select([['soft','Soft'],['calm','Calm'],['energetic','Energetic'],['serious','Serious']]);
+ content.append(h('h3','','Create your own character'));const n=input('Character name',selectedName),age=input('Character age (1–100)', '22'),traits=input('Personality, likes and dislikes'),appearance=input('Appearance and clothing'),voice=select([['soft','Soft'],['calm','Calm'],['energetic','Energetic'],['serious','Serious']]);
  content.append(field('Name',n),field('Age',age),field('Personality',traits),field('Appearance',appearance),field('Voice',voice));const notice=status('Created characters appear in chat and world notes.');
- content.append(btn('Save character',()=>{if(n.value.trim().length<2){notice.textContent='Enter a character name.';return;}if(!Number.isInteger(Number(age.value))||Number(age.value)<18){notice.textContent='Custom mature-content characters must be clearly adult (18+).';return;}
+ content.append(btn('Save character',()=>{if(n.value.trim().length<2){notice.textContent='Enter a character name.';return;}if(!Number.isInteger(Number(age.value))||Number(age.value)<1||Number(age.value)>100){notice.textContent='Enter a character age from 1 to 100.';return;}
  const data=store();data.characters ||= [];data.characters=data.characters.filter(x=>x.name.toLowerCase()!==n.value.trim().toLowerCase());data.characters.push({name:n.value.trim().slice(0,60),age:Number(age.value),traits:traits.value.slice(0,300),appearance:appearance.value.slice(0,300),voice:voice.value});save(data);notice.textContent='Character saved on this device.';},'tls26-primary'));
 }
 function openBonds(focus){header('Relationships & Memories','Your actions affect trust, loyalty and character history.','characters');const c=current();if(!c){info('Begin a story to track relationships.');content.append(btn('Create a character',()=>openCharacters()));return;}
@@ -109,17 +109,15 @@ function artFallback(prompt,style,composition){const p=prompt.toLowerCase();let 
 function openStudio(){header('Image Studio','Choose your art style, subject, framing and image source.','studio');const prompt=h('textarea','tls26-input');prompt.rows=4;prompt.maxLength=1500;prompt.placeholder='Describe the scene, lighting, characters, atmosphere and action…';prompt.value=scenePrompt();
  const artStyle=select(styles,store().artStyle||'anime'),shot=select(shots,'scene'),mode=select([['online','Online AI generator (Render)'],['offline','Offline illustration composer (bundled art)']],'offline');
  const lock=h('input','');lock.type='checkbox';lock.checked=store().characterLock!==false;
- const mature=h('input','');mature.type='checkbox';mature.disabled=!adult();mature.checked=false;
- content.append(field('Picture prompt',prompt),field('Art style',artStyle),field('Camera framing',shot),field('Image source',mode),field('Keep character appearance consistent (prompt guidance)',lock));const matureLabel=field('Nonsexual adult nudity (18+, where image provider permits)',mature);content.append(matureLabel);
- info('Offline mode creates styled compositions from artwork bundled with the game; it is not an offline AI diffusion model. Online mode needs a configured Render image API. Adult-only safeguards apply regardless of art style.');
+ content.append(field('Picture prompt',prompt),field('Art style',artStyle),field('Camera framing',shot),field('Image source',mode),field('Keep character appearance consistent (prompt guidance)',lock));
+ info('Offline mode creates styled compositions from artwork bundled with the game; it is not an offline AI diffusion model. Online mode needs a configured Render image API. Age-appropriate image safeguards apply automatically.');
  const preview=h('div','tls26-art-preview');preview.style.backgroundImage=`url("${imageFor('fantasy',4)}")`;content.append(preview);
  const result=status('Ready to make a picture.');let last=null;
  const row=h('div','tls26-row');row.append(btn('Generate picture',async()=>{const description=prompt.value.trim();if(description.length<5){result.textContent='Describe what you want to see first.';return;}
-  if(mature.checked&&!adult()){result.textContent='Adult content is not available to this profile.';return;}
   result.textContent='Preparing image…';const visual=artFallback(description,artStyle.value,shot.value);
   try{
    if(mode.value==='online'){
-    const r=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/studio-image'):'/api/studio-image',{method:'POST',headers:typeof tlsImageHeaders==='function'?tlsImageHeaders():{'Content-Type':'application/json'},body:JSON.stringify({prompt:description,style:artStyle.value,shot:shot.value,age:profile().age,mature:mature.checked,characterLock:lock.checked,hero:current()?.world.hero||''})});
+    const r=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/studio-image'):'/api/studio-image',{method:'POST',headers:typeof tlsImageHeaders==='function'?tlsImageHeaders():{'Content-Type':'application/json'},body:JSON.stringify({prompt:description,style:artStyle.value,shot:shot.value,age:profile().age,characterLock:lock.checked,hero:current()?.world.hero||''})});
     const data=await r.json().catch(()=>({}));if(!r.ok||!data.image)throw Error(data.error||`Image generation HTTP ${r.status}`);
     last={src:data.image,title:description.slice(0,120),generated:true,style:artStyle.value,createdAt:Date.now()};result.textContent='AI image generated. Save it to your gallery.';
    }else{last={...visual,prompt:description,style:artStyle.value,createdAt:Date.now()};result.textContent='Offline illustrated composition ready (bundled artwork, not AI-generated).';}
