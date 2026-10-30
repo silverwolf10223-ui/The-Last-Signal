@@ -1,4 +1,4 @@
-name: NightFall 6.8 shareable Android content update
+name: NightFall 7.0 shareable Android content update
 
 on:
   push:
@@ -33,20 +33,20 @@ jobs:
           node -e 'const fs=require("fs"),s=fs.readFileSync("index.html","utf8");for(const x of s.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g))new Function(x[1]);'
           test "$(grep -c 'nightfall-character-creator.js' index.html)" -eq 1
           mkdir -p updates
-          zip -j -q updates/NightFall-v6.8-Character-Art-Update.zip index.html nightfall-character-creator.js tls-v35-visuals.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js nightfall-memory.js
-          unzip -t updates/NightFall-v6.8-Character-Art-Update.zip
-          test "$(unzip -Z1 updates/NightFall-v6.8-Character-Art-Update.zip | wc -l)" -eq 9
+          zip -j -q updates/NightFall-v7.0-Character-Art-Update.zip index.html nightfall-character-creator.js tls-v35-visuals.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js nightfall-memory.js
+          unzip -t updates/NightFall-v7.0-Character-Art-Update.zip
+          test "$(unzip -Z1 updates/NightFall-v7.0-Character-Art-Update.zip | wc -l)" -eq 9
 
       - name: Publish update on active Render 1 website
         shell: bash
         run: |
           set -euo pipefail
-          git add updates/NightFall-v6.8-Character-Art-Update.zip
+          git add updates/NightFall-v7.0-Character-Art-Update.zip
           if git diff --cached --quiet; then
             echo 'Update pack is already current.'
             exit 0
           fi
           git config user.name "nightfall-site-updater[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish NightFall 6.8 character and artwork content ZIP"
+          git commit -m "Publish NightFall 7.0 character and artwork content ZIP"
           git push origin HEAD:main

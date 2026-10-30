@@ -48,12 +48,12 @@ export function requireImageAccess(req,res) {
 
 const month=()=>new Date().toISOString().slice(0,7);
 const monthKey=()=>`nightfall:image:reserved:${month()}`;
-function budget(spent) {
+function budget(spent,reserveCents=RESERVE_CENTS) {
   const cents=Math.max(0,Number(spent)||0);
   return {month:month(),limitCents:LIMIT_CENTS,reservedCents:cents,
     remainingCents:Math.max(0,LIMIT_CENTS-cents),
-    reservationPerImageCents:RESERVE_CENTS,
-    availableRequests:Math.max(0,Math.floor((LIMIT_CENTS-cents)/RESERVE_CENTS)),
+    reservationPerImageCents:reserveCents,
+    availableRequests:Math.max(0,Math.floor((LIMIT_CENTS-cents)/reserveCents)),
     note:'Conservative request reservations. Check OpenAI billing for actual spend.'};
 }
 
@@ -76,30 +76,32 @@ export async function getImageBudget(){
   catch(_){throw Object.assign(Error('Cannot check artwork allowance. No image was requested.'),{status:503})}
 }
 
-async function reserveImage(req){
+async function reserveImage(req,reserveCents=RESERVE_CENTS){
   const monthId=monthKey();
   // Rate limit is global per month + caller IP, not per JavaScript instance.
   const clientId=String(req.ip||req.socket?.remoteAddress||'unknown').slice(0,150);
   let total;
   try{total=Number(await command(['EVAL',RESERVE_SCRIPT,2,monthId,
-    `nightfall:image:rate:${month()}:${clientId}`,RESERVE_CENTS,LIMIT_CENTS,EXPIRE_SECONDS]))}
+    `nightfall:image:rate:${month()}:${clientId}`,reserveCents,LIMIT_CENTS,EXPIRE_SECONDS]))}
   catch(_){throw Object.assign(Error('Cannot verify the $10 allowance. No paid request was made.'),{status:503})}
   if(total===-1)throw Object.assign(Error('Monthly artwork allowance reached. Existing saved images remain available.'),{status:429});
   if(total===-2)throw Object.assign(Error('Too many artwork requests. Try again in one minute.'),{status:429});
-  if(!Number.isSafeInteger(total)||total<RESERVE_CENTS)
+  if(!Number.isSafeInteger(total)||total<reserveCents)
     throw Object.assign(Error('Artwork allowance check failed. No image was requested.'),{status:503});
-  return budget(total);
+  return budget(total,reserveCents);
 }
 
-export async function generatePremiumImage(prompt,req,client){
+export async function generatePremiumImage(prompt,req,client,options={}){
   if(typeof prompt!=='string'||prompt.trim().length<10)
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400});
   if(!imageReady())throw Object.assign(Error('Capped image server is not configured.'),{status:503});
-  const allowance=await reserveImage(req);
+  const quality=options?.quality==='medium'?'medium':'low';
+  // Character reference images use a larger conservative reservation than scene art.
+  const allowance=await reserveImage(req,quality==='medium'?10:RESERVE_CENTS);
   try{
     const started=Date.now();
     const result=await client.images.generate({model:MODEL,prompt:prompt.slice(0,4400),
-      size:IMAGE_SIZE,quality:'low',output_format:IMAGE_FORMAT,
+      size:IMAGE_SIZE,quality,output_format:IMAGE_FORMAT,
       output_compression:IMAGE_COMPRESSION});
     const encoded=result.data?.[0]?.b64_json;
     if(!encoded)throw Error('Provider returned no picture');

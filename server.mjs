@@ -198,7 +198,7 @@ app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => 
 // This is an ONLINE image provider route; it does not pretend to be on-device diffusion.
 app.post('/api/studio-image', async (req,res)=>{
  if(!requireImageAccess(req,res))return;
- const {prompt,style,shot,age,characterLock,hero}=req.body||{};
+ const {prompt,style,shot,age,characterLock,hero,purpose}=req.body||{};
  const description=typeof prompt==='string'?prompt.trim():'';
  if(description.length<5||description.length>1500)return res.status(400).json({error:'Describe your picture in 5–1500 characters.'});
  const availableStyles=new Set(['anime','semi-realistic','realistic','fantasy','cinematic','comic','watercolor']);
@@ -206,7 +206,8 @@ app.post('/api/studio-image', async (req,res)=>{
  const kind=availableStyles.has(style)?style:'anime',angle=availableShots.has(shot)?shot:'scene';
  try{
   const instructions=`Illustrate an original character and scene for a visual novel game in ${kind} art style. Camera framing: ${angle}. Depict concrete details from this prompt faithfully, with expressive lighting and atmosphere, clean composition and no visible text or watermark. All characters in adult-themed requests must be unmistakably adult (18+). Use clothed, age-appropriate character depictions and avoid sexualized content. ${characterLock?'Keep the appearance and costume details of the named character consistent between scenes. Main character: '+String(hero||'').slice(0,100)+'.':''} Player prompt: ${description}`;
-  res.json({...await generatePremiumImage(instructions,req,client),style:kind});
+  res.json({...await generatePremiumImage(instructions,req,client,
+    {quality:purpose==='character-portrait'&&angle==='full-body'?'medium':'low'}),style:kind});
  }catch(e){console.error('Image Studio:',e.message);res.status(e?.status>=400&&e?.status<600?e.status:502).json({error:'Image service unavailable: '+String(e.message||'Unknown error').slice(0,170)});}
 });
 

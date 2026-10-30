@@ -8,11 +8,50 @@ const $=id=>document.getElementById(id);
 const trim=(value,max)=>String(value||'').trim().replace(/\s+/g,' ').slice(0,max);
 function profile(){try{return JSON.parse(localStorage.getItem(PROFILE)||'{}')||{}}catch(_){return {}}}
 function saved(){try{const p=JSON.parse(localStorage.getItem(KEY)||'null');return p&&p.name&&p.gender?p:null}catch(_){return null}}
-function appearance(p){
+function appearance(p,sceneAge){
  if(!p)return '';
- return [p.gender+' character named '+p.name,
-  p.skin+' complexion',p.build+' build',p.hairColor+' '+p.hairStyle+' hair',
-  p.eyeColor+' eyes',p.outfit+' outfit',p.detail?'distinctive feature: '+p.detail:''].filter(Boolean).join(', ');
+ const minor=Number.isFinite(Number(sceneAge))&&Number(sceneAge)<18&&Number(sceneAge)>=0;
+ const adultShape=!minor?[p.height||'average height',p.bust&&p.gender==='female'?p.bust+' natural bust':'',
+  p.hips?p.hips+' hip silhouette':'',p.thighs?p.thighs+' legs':'']:['age-appropriate natural proportions'];
+ return [p.gender+' original anime character named '+p.name,
+  p.skin+' complexion',p.build+' build',...adultShape,
+  p.hairColor+' '+p.hairStyle+' hair',p.eyeColor+' eyes',
+  (minor?'age-appropriate daily clothing':outfitDescription(p))+' outfit',
+  p.detail?'distinctive feature: '+p.detail:''].filter(Boolean).join(', ');
+}
+function outfitDescription(p){
+ const choices={
+  'swimwear':p.gender==='female'?'tasteful fitted one-piece swimsuit':'swim shorts and a short-sleeve swim shirt',
+  'fitted officewear':p.gender==='female'?'tailored fitted blouse, elegant pencil skirt and modest blazer':'tailored fitted shirt, trousers and blazer',
+  'office trousers':'fitted tailored office trousers and dress shirt',
+  'casual leggings':p.gender==='female'?'opaque high-waisted leggings and a casual fitted top':'athletic joggers and a fitted casual top',
+  'apocalypse survivor':'practical layered survivor jacket, durable cargo trousers and worn boots',
+  'romance eveningwear':p.gender==='female'?'elegant romantic evening dress':'elegant evening shirt, fitted jacket and trousers',
+  'fantasy adventurer':'detailed leather and cloth adventurer costume',
+  'sci-fi explorer':'futuristic fitted explorer suit with functional panels',
+  'modern streetwear':'stylish fitted everyday streetwear',
+  'winter casual':'knit sweater, fitted coat and winter boots'
+ };
+ return choices[p.outfit]||p.outfit||'modern streetwear';
+}
+function characterPrompt(p){
+ const female=p.gender==='female';
+ const body=female?
+  'Full bust option: '+(p.bust||'medium')+' (natural balanced volume, never balloon-like). Hips: '+(p.hips||'balanced')+
+  '. Legs/thighs: '+(p.thighs||'natural')+'.':
+  'Naturally proportioned masculine chest and torso. Hips: '+(p.hips||'balanced')+'. Legs: '+(p.thighs||'natural')+'.';
+ return 'Create ONE original, visibly adult age 21+ '+p.gender+' anime character reference illustration. Full body, head to shoes entirely visible, front three-quarter standing pose, clear unobstructed figure on a simple pale studio backdrop. '+
+ 'High-quality polished hand-drawn 2D anime character illustration, refined line art and natural shaded anatomy, detailed face with expressive '+p.eyeColor+' eyes, accurate hands and clothing folds. '+
+ 'Style: elegant serious TV-anime key visual, realistic HUMAN anime anatomy and smooth organic proportions, not 3D, no chibi, no doll-like CGI, no blocky geometric shapes or game avatar. '+
+ 'Hair: '+p.hairColor+' '+p.hairStyle+'. Complexion: '+p.skin+'. Overall build: '+p.build+'. Height: '+(p.height||'average')+'. '+body+
+ ' Every proportion must be anatomically coherent: neck, shoulders, chest, waist, pelvis, thighs, knees and ankles join smoothly; no local stretching or inflation; believable fabric tension and natural weight. '+
+ 'Outfit: '+outfitDescription(p)+'. Feature: '+(p.detail||'none')+'. '+
+ 'Keep face youthful-adult yet mature, tasteful non-sexual presentation and completely clothed except ordinary swimwear where chosen. '+
+ 'Professional detailed anime character design, original identity, single character, full figure centered, no words, no typography, no collage, no watermark.';
+}
+function portraitKey(p){
+ return 'nf-portrait-'+hash(JSON.stringify([p.gender,p.skin,p.build,p.height,p.bust,p.hips,p.thighs,
+  p.hairStyle,p.hairColor,p.eyeColor,p.outfit,p.detail||''])).toString(36);
 }
 function hash(text){let x=2166136261;for(const c of String(text))x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0}
 const choose=(items,n,shift=0)=>items[(n+shift)%items.length];
@@ -43,14 +82,14 @@ function bible({world,scene,state}={}){
  const playerRelevant=character&&(story.id==='nightfall-my-life'||story.id?.startsWith('custom-')||
   String(story.hero||'').toLowerCase().includes(character.name.toLowerCase()));
  if(playerRelevant){
-  let desc=appearance(character);
+  let desc=appearance(character,state?.nfLife?.age);
   if(Number.isFinite(Number(state?.nfLife?.age)))desc+='; age in this specific scene: '+state.nfLife.age;
   add(character.name,desc);
  }
  for(const raw of [story.hero,scene?.speaker]){
   const name=nameOnly(raw);
   if(!name)continue;
-  if(character&&name.toLowerCase()===character.name.toLowerCase()){add(name,appearance(character));continue}
+  if(character&&name.toLowerCase()===character.name.toLowerCase()){add(name,appearance(character,state?.nfLife?.age));continue}
   const record=stableCast(name,story);add(name,record.appearance);
  }
  return ('LOCKED CAST APPEARANCE (retain the same hair, eye colors, face and distinguishing traits in every future image): '+
@@ -75,10 +114,121 @@ const stylesheet=document.createElement('style');stylesheet.textContent=
  '.nf-creator-btn{width:100%;margin-top:16px;padding:14px;border-radius:12px;border:1px solid #dfb3ff;'+
  'background:linear-gradient(110deg,#7441ca,#325fbc);color:white;font-weight:800;font-size:15px}'+
  '.nf-creator-note{font-size:12px;color:#bfcbe7;margin:8px 0}'+
+ '.nf-art-stage{position:relative;display:grid;place-items:center;width:min(100%,300px);aspect-ratio:2/3;overflow:hidden;margin:14px auto 8px;border:1px solid #8d94c0;border-radius:16px;background:linear-gradient(155deg,#e6e4ec,#aabed0)}'+
+ '.nf-art-stage img{width:100%;height:100%;object-fit:contain;display:block}.nf-art-stage img[hidden]{display:none!important}'+
+ '.nf-art-empty{padding:18px;text-align:center;color:#283554;font-size:13px;font-weight:750;max-width:220px}'+
+ '.nf-creator-art-btn{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #80aada;background:linear-gradient(125deg,#1e577b,#315e91);color:#fff;font-weight:800;font:inherit}'+
+ '.nf-creator-art-btn:disabled{opacity:.5}.nf-creator-status{min-height:20px;font-size:12px;color:#c4deef}'+
  '@media(max-width:430px){.nf-creator-grid{grid-template-columns:1fr}.nf-creator-card{padding:17px}}';
-let overlay=null,form=null;
+let overlay=null,form=null,artBusy=false,visiblePortraitKey='',viewSerial=0;
+let lastArt={key:'',image:''};
 const pick=(id,list)=>'<label for="'+id+'">'+list[0]+'<select id="'+id+'">'+
  list.slice(1).map(item=>'<option value="'+item+'">'+item+'</option>').join('')+'</select></label>';
+
+function formRecord(){
+ return {name:trim($('nfName').value,40)||'Your hero',gender:$('nfGender').value.toLowerCase(),
+  skin:$('nfSkin').value,build:$('nfBuild').value,height:$('nfHeight').value,
+  bust:$('nfBust').value,hips:$('nfHips').value,thighs:$('nfThighs').value,
+  hairStyle:$('nfHairStyle').value,hairColor:$('nfHairColor').value,
+  eyeColor:$('nfEyeColor').value,outfit:$('nfOutfit').value,
+  detail:trim($('nfDetail').value,90)};
+}
+function openArtDb(){
+ if(!window.indexedDB)return Promise.reject(Error('No offline image database'));
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('nightfall_character_portraits',1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('portraits'))
+   request.result.createObjectStore('portraits',{keyPath:'key'})};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+ });
+}
+async function artGet(key){
+ if(lastArt.key===key)return lastArt.image;
+ const db=await openArtDb();
+ try{return await new Promise((resolve,reject)=>{
+  const req=db.transaction('portraits','readonly').objectStore('portraits').get(key);
+  req.onsuccess=()=>resolve(req.result?.image||'');req.onerror=()=>reject(req.error);
+ })}finally{db.close()}
+}
+async function artSave(key,image){
+ lastArt={key,image};
+ try{
+  const db=await openArtDb();
+  try{await new Promise((resolve,reject)=>{
+   const tx=db.transaction('portraits','readwrite');
+   tx.objectStore('portraits').put({key,image,createdAt:Date.now()});
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  })}finally{db.close()}
+ }catch(e){console.warn('Character portrait cache unavailable:',e.message)}
+}
+function showPortrait(key,image){
+ if(!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))return false;
+ const img=$('nfCreatorImage');if(!img)return false;
+ img.src=image;img.hidden=false;$('nfCreatorArtEmpty').hidden=true;
+ visiblePortraitKey=key;return true;
+}
+function hidePortrait(){
+ const img=$('nfCreatorImage');if(img){img.hidden=true;img.removeAttribute('src')}
+ const empty=$('nfCreatorArtEmpty');if(empty)empty.hidden=false;
+ visiblePortraitKey='';
+}
+function artStatus(value){const e=$('nfCreatorArtStatus');if(e)e.textContent=value}
+function updateBustVisibility(){
+ const row=$('nfBust')?.closest('label');
+ if(row)row.hidden=$('nfGender')?.value!=='Female';
+}
+async function restorePortrait(key,serial){
+ try{
+  const image=await artGet(key);
+  if(image&&serial===viewSerial&&portraitKey(formRecord())===key){
+   showPortrait(key,image);artStatus('Saved illustration restored. Only create new artwork if you change the look.');
+  }
+ }catch(_){}
+}
+async function generatePortrait(){
+ if(artBusy)return;
+ const p=formRecord(),key=portraitKey(p);
+ try{
+  const cached=await artGet(key);
+  if(cached&&showPortrait(key,cached)){
+   artStatus('Using your saved illustration — no additional image charge.');
+   return;
+  }
+ }catch(_){}
+ let code='';try{code=localStorage.getItem('nf_picture_access_code_v1')||
+  localStorage.getItem('tls63_image_access_code')||''}catch(_){}
+ if(code.length<16){
+  const entered=window.prompt('Enter your NightFall picture access code (not your OpenAI API key). It also works for scene artwork:');
+  if(entered===null)return;
+  if(entered.trim().length<16){artStatus('A picture access code of at least 16 characters is required.');return}
+  code=entered.trim();
+  try{localStorage.setItem('nf_picture_access_code_v1',code);localStorage.setItem('tls63_image_access_code',code)}catch(_){}
+ }
+ if(navigator.onLine===false){artStatus('Internet is unavailable. Your saved portrait will still work offline.');return}
+ artBusy=true;
+ const button=$('nfCreatorArtBtn');button.disabled=true;
+ artStatus('Creating a detailed 2D anime character. This uses one request from the shared $10 monthly art cap…');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),110000);
+ try{
+  const url=typeof tlsApiPath==='function'?tlsApiPath('/api/studio-image'):'/api/studio-image';
+  const response=await fetch(url,{
+   method:'POST',signal:controller.signal,
+   headers:{'Content-Type':'application/json','X-TLS-Image-Code':code},
+   body:JSON.stringify({prompt:characterPrompt(p).slice(0,1500),purpose:'character-portrait',style:'anime',shot:'full-body',
+    age:21,characterLock:true,hero:p.name})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.image)throw Error(data.error||'No portrait was returned');
+  await artSave(key,data.image);
+  if(portraitKey(formRecord())===key){
+   showPortrait(key,data.image);
+   artStatus('Full-body anime art ready and saved on your device. Save character to use this design in stories.');
+  }else artStatus('Artwork saved for the previous settings. Generate again only if you want the changed look.');
+ }catch(e){
+  artStatus(e.name==='AbortError'?'Portrait request timed out. Please try again.':
+   String(e.message||'Image generation failed').slice(0,180));
+ }finally{clearTimeout(timeout);artBusy=false;if(button)button.disabled=false}
+}
 function build(){
  if(overlay)return;
  document.head.appendChild(stylesheet);
@@ -93,31 +243,36 @@ function build(){
  '<div class="nf-creator-grid">'+
  pick('nfGender',['Gender','Female','Male'])+
  pick('nfSkin',['Complexion','fair','light','medium','tan','deep','dark'])+
- pick('nfBuild',['Build','average','slender','athletic','broad','petite'])+
+ pick('nfBuild',['Build','average','slender','athletic','broad','petite','curvy'])+
+ pick('nfHeight',['Height','average','petite','tall'])+
+ pick('nfBust',['Bust (women)','medium','small','full','large'])+
+ pick('nfHips',['Hips','balanced','slender','curvy','full'])+
+ pick('nfThighs',['Legs / thighs','natural','slender','athletic','full'])+
  pick('nfHairStyle',['Hair style','short layered','long straight','shoulder-length wavy','curly','braided','tied back'])+
  pick('nfHairColor',['Hair color','black','dark brown','auburn','blond','silver','red','blue'])+
  pick('nfEyeColor',['Eye color','brown','blue','green','hazel','gray','amber','violet'])+
- pick('nfOutfit',['Signature outfit','casual jacket','hoodie and jeans','school uniform','adventurer outfit','dark coat','fantasy robes','streetwear'])+
+ pick('nfOutfit',['Outfit','modern streetwear','casual leggings','fitted officewear','office trousers','swimwear','apocalypse survivor','romance eveningwear','fantasy adventurer','sci-fi explorer','winter casual','casual jacket','hoodie and jeans','school uniform','adventurer outfit','dark coat','fantasy robes','streetwear'])+
  pick('nfLookFor',['See more of','Balanced mix','Female characters','Male characters'])+
  '</div>'+
  '<label for="nfDetail">Distinctive feature (optional)<input id="nfDetail" type="text" maxlength="90" placeholder="Scar, glasses, freckles, necklace…"></label>'+
+ '<div class="nf-art-stage"><img id="nfCreatorImage" alt="Your generated full-body anime character" hidden><div class="nf-art-empty" id="nfCreatorArtEmpty">Your full-body 2D anime character will appear here after you generate artwork.</div></div>'+
+ '<button id="nfCreatorArtBtn" type="button" class="nf-creator-art-btn">✦ Generate full-body character artwork</button>'+
+ '<p class="nf-creator-status" role="status" id="nfCreatorArtStatus">Uses NightFall online artwork and the shared $10/month cap. Preview changes are free until you generate.</p>'+
  '<div class="nf-creator-preview" id="nfCreatorPreview" aria-live="polite"></div>'+
- '<p class="nf-creator-note">Your character can grow older during the story while keeping recognizable features. You can edit the appearance later in Settings.</p>'+
+ '<p class="nf-creator-note">Your story remembers this design. Future scene illustrations use its appearance description; AI images may still vary slightly. You can edit in Settings.</p>'+
  '<button type="submit" class="nf-creator-btn">✦ Save character & enter NightFall</button>'+
  '<p id="nfCreatorError" role="status" class="nf-creator-note"></p></form>';
  document.body.append(overlay);form=$('nfCreatorForm');
  form.addEventListener('input',preview);
  form.addEventListener('change',preview);
+ $('nfCreatorArtBtn').addEventListener('click',generatePortrait);
  form.addEventListener('submit',event=>{
   event.preventDefault();
   const name=trim($('nfName').value,40);
   if(name.length<2){$('nfCreatorError').textContent='Give your character a name of at least 2 characters.';return}
-  const gender=$('nfGender').value.toLowerCase(),record={
-   name,gender,skin:$('nfSkin').value,build:$('nfBuild').value,
-   hairStyle:$('nfHairStyle').value,hairColor:$('nfHairColor').value,
-   eyeColor:$('nfEyeColor').value,outfit:$('nfOutfit').value,
-   detail:trim($('nfDetail').value,90),createdAt:saved()?.createdAt||Date.now()
-  };
+  const record={...formRecord(),name,createdAt:saved()?.createdAt||Date.now()};
+  const gender=record.gender;
+  record.portraitKey=visiblePortraitKey===portraitKey(record)?visiblePortraitKey:'';
   try{
    localStorage.setItem(KEY,JSON.stringify(record));
    const current=profile();current.gender=gender;
@@ -131,28 +286,34 @@ function build(){
  });
 }
 function preview(){
- const p={name:$('nfName').value||'Your hero',gender:$('nfGender').value.toLowerCase(),
- skin:$('nfSkin').value,build:$('nfBuild').value,hairStyle:$('nfHairStyle').value,
- hairColor:$('nfHairColor').value,eyeColor:$('nfEyeColor').value,outfit:$('nfOutfit').value,
- detail:trim($('nfDetail').value,90)};
+ if(!form)return;
+ const p=formRecord(),key=portraitKey(p),serial=++viewSerial;
+ updateBustVisibility();
  $('nfCreatorPreview').textContent='✦ '+appearance(p);
+ if(visiblePortraitKey!==key){
+  hidePortrait();
+  artStatus('Design changed. Tap Generate to create a new full-body illustration (or restore a previously generated design).');
+  restorePortrait(key,serial);
+ }
 }
 function open(required=false){
  if(!profile().age)return false;
  build();const p=saved();const f=profile();
  $('nfName').value=p?.name||'';
  $('nfGender').value=p?.gender==='male'?'Male':f.gender==='male'?'Male':'Female';
- for(const [id,key] of [['nfSkin','skin'],['nfBuild','build'],['nfHairStyle','hairStyle'],
+ for(const [id,key] of [['nfSkin','skin'],['nfBuild','build'],['nfHeight','height'],
+  ['nfBust','bust'],['nfHips','hips'],['nfThighs','thighs'],['nfHairStyle','hairStyle'],
   ['nfHairColor','hairColor'],['nfEyeColor','eyeColor'],['nfOutfit','outfit']]){
   if(p?.[key])$(id).value=p[key];
  }
  $('nfDetail').value=p?.detail||'';
  $('nfLookFor').value=f.lookFor==='male'?'Male characters':f.lookFor==='female'?'Female characters':'Balanced mix';
  $('nfCreatorError').textContent='';
+ hidePortrait();
  overlay.hidden=false;document.body.classList.add('nf-character-open');preview();
  $('nfName').focus();return true;
 }
 function ensure(){if(!saved()&&profile().age&&!document.body.classList.contains('playing'))open(true)}
-window.NightFallCharacter={version:'6.8',get:saved,appearance:()=>appearance(saved()),bible,open,ensure};
+window.NightFallCharacter={version:'7.0',get:saved,appearance:()=>appearance(saved()),bible,open,ensure};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure,{once:true});else ensure();
 })();
