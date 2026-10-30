@@ -14,7 +14,7 @@ function loadCoverGroup(group){
  if(coverPending.has(group))return coverPending.get(group);
  const app=location.hostname==='appassets.androidplatform.net';
  const configured=typeof TLS_BACKEND==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(TLS_BACKEND)?TLS_BACKEND:'';
- const sources=app?[configured,'https://the-last-signal-1.onrender.com','https://the-last-signal-2.onrender.com'].filter(Boolean):[''];
+ const sources=app?[configured,'https://the-last-signal-1.onrender.com'].filter(Boolean):[''];
  const unique=[...new Set(sources)];let at=0;
  const v=encodeURIComponent(window.TLS39CoverVersion||'390-pilot');
  const job=new Promise((resolve,reject)=>{
@@ -63,7 +63,7 @@ function scriptFor(group){
  // the other previously used Render deployment if the first cannot serve them.
  const app=location.hostname==='appassets.androidplatform.net';
  const configured=typeof TLS_BACKEND==='string'&&/^https:\/\/[a-z0-9.-]+$/i.test(TLS_BACKEND)?TLS_BACKEND:'';
- const sources=app?[configured,'https://the-last-signal-1.onrender.com','https://the-last-signal-2.onrender.com'].filter(Boolean):[''];
+ const sources=app?[configured,'https://the-last-signal-1.onrender.com'].filter(Boolean):[''];
  const unique=[...new Set(sources)];
  const filename='/tls35-pack-'+String(group).padStart(2,'0')+'.js?v='+encodeURIComponent(REV);
  const job=new Promise((resolve,reject)=>{
