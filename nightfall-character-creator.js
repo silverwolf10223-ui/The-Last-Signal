@@ -61,8 +61,10 @@ function stableCast(name,world,run){
  let map={};try{map=JSON.parse(localStorage.getItem(CAST)||'{}')||{}}catch(_){}
  // A unique per-save identity map stops different runs from inheriting
  // unrelated faces; legacy appearances remain available to old saves.
- if(run&&(!run.nfVisualIdentity||typeof run.nfVisualIdentity!=='object'))
+ if(run&&(!run.nfVisualIdentity||typeof run.nfVisualIdentity!=='object')){
    run.nfVisualIdentity={version:2,seed:hash(story+'|'+Date.now()+'|'+Math.random()),actors:{}};
+   try{if(typeof saveProgress==='function')saveProgress()}catch(_){}
+ }
  if(run?.nfVisualIdentity&&!run.nfVisualIdentity.actors)run.nfVisualIdentity.actors={};
  const memory=run?.nfVisualIdentity;
  const local=memory?.actors?.[actorName];
@@ -84,6 +86,8 @@ function stableCast(name,world,run){
  map[id]=item;if(memory)memory.actors[actorName]=item;
  const entries=Object.keys(map);if(entries.length>160)for(const key of entries.slice(0,entries.length-160))delete map[key];
  try{localStorage.setItem(CAST,JSON.stringify(map))}catch(_){}
+ // Store a new face immediately so reloading before the next choice cannot reroll it.
+ try{if(run&&typeof saveProgress==='function')saveProgress()}catch(_){}
  return item;
 }
 function nameOnly(value){

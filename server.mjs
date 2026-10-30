@@ -219,6 +219,9 @@ app.post('/api/story-time-skip', async (req,res) => {
     const inventory=Array.isArray(c.inventory)?c.inventory.slice(0,25).map(i=>({
       name:trim(i?.name||i,70),location:trim(i?.location,40)
     })):[];
+    const visualCast=Array.isArray(c.visualCast)?c.visualCast.slice(0,15).map(p=>({
+      name:trim(p?.name,70),appearance:trim(p?.appearance,350)
+    })):[];
     const pastYears=Array.isArray(input.pastYears)?input.pastYears.slice(-6).map(y=>({
       age:Number(y?.age)||0,recap:trim(y?.recap,400),
       changes:Array.isArray(y?.changes)?y.changes.slice(0,4).map(x=>trim(x,150)):[],
@@ -234,7 +237,7 @@ app.post('/api/story-time-skip', async (req,res) => {
         'You are writing a ONE-YEAR TIME SKIP for an ongoing player-led anime story, not a new story.',
         'Generate fresh, unpredictable but plausible events from this particular save. No preassigned companion, name, love interest, or story genre. Only use established recurring characters where warranted by recent events, or introduce new supporting characters organically.',
         'Never reset the scene, reintroduce the premise, repeat the last conversation, or keep the character standing in the same spot a year later. Give the world a consequential update and open in a visually DIFFERENT location or situation, while respecting the same story universe.',
-        'Use specific callbacks from the supplied recent scenes, choices, relationships, memories, and supplies. Important characters should remain present in the character’s life or have a clear explained reason for any separation; do not force any one character into every chapter.',
+        'Use specific callbacks from the supplied recent scenes, choices, relationships, memories, and supplies. Important characters should remain present in the character’s life or have a clear explained reason for any separation; do not force any one character into every chapter. Preserve the physical identities in the provided visualCast; hairstyle, eye colour, facial features and distinct marks cannot randomly change.',
         'Progress ongoing crises naturally across an entire year: an apocalypse advances in survivor settlements, threats, shortages and factions; a romance changes through shared experiences and choices; school or work changes with age; mysteries and conflicts develop rather than freeze. Never invent a catastrophe that was not already foreshadowed.',
         'The hero becomes exactly one year older: '+before+' -> '+after+'. Do not advance by multiple years. Prior outcomes persist, do not retcon deaths or revive anyone without a previously established reason.',
         'Create a RECAP of 2-4 specific sentences covering developments across the intervening year, then a NEW SCENE of 3-5 vivid sentences occurring now. Include meaningful dialogue and a present-tense hook the player can act on. The scene must contain actual change, not a generic aging platitude.',
@@ -245,7 +248,7 @@ app.post('/api/story-time-skip', async (req,res) => {
       ].join(' '),
       input:'Return a valid JSON object only. Ongoing story context JSON: '+JSON.stringify({
         story,genre,hero,previousAge:before,nextAge:after,current,recentScenes,
-        recentDecisions,continuity:{relationships,memories,inventory},pastYears
+        recentDecisions,continuity:{relationships,memories,inventory,visualCast},pastYears
       }),
       text:{format:{type:'json_object'}}
     });

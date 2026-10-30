@@ -232,6 +232,8 @@
         choice:clip(p.choice,190)
       })),
       continuity:{playerName:hero,relationships,inventory:items,
+        visualCast:Object.values(state.nfVisualIdentity?.actors||{}).slice(0,15).map(actor=>({
+          name:clip(actor.name,70),appearance:clip(actor.appearance,350)})),
         memories:(state.nfContinuity?.memories||[]).slice(-12).concat(
           (info.memories||[]).slice(-5).map(event=>({event:clip(event,240)})))},
       pastYears:(info.timeline||[]).filter(x=>x?.recap).slice(-6)
