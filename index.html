@@ -209,9 +209,8 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 </section>
 <section id="gameDrawer" class="tls-drawer hide" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="tls-drawer-content"><div class="tls-heading tls-drawer-heading"><div><span class="tls-eyebrow">NIGHTFALL / ADVENTURE</span><h2 id="drawerTitle">✦ Game Menu</h2><p id="tlsDrawerSubtitle" class="muted">Your story, your choices.</p></div><button class="btn" type="button" id="closeGameDrawer">✕ Close</button></div><div class="tls-menu-title tls-drawer-label"><span>YOUR WORLD</span><span class="tls-menu-rule"></span><span>EXPLORE</span></div><nav class="tls-game-nav" id="gameNav"><button class="btn" data-panel="inventory"><span class="tls-nav-icon">🎒</span><span>Inventory<small>Items & equipment</small></span></button><button class="btn" data-panel="character"><span class="tls-nav-icon">◈</span><span>Character<small>Skills & progress</small></span></button><button class="btn" data-panel="journal"><span class="tls-nav-icon">☷</span><span>Journal<small>Story memories</small></span></button><button class="btn" data-panel="world"><span class="tls-nav-icon">⌖</span><span>World Map<small>Locations</small></span></button><button class="btn" data-panel="relationships"><span class="tls-nav-icon">♡</span><span>Relationships<small>People & bonds</small></span></button><button class="btn" data-panel="base"><span class="tls-nav-icon">⌂</span><span>Home / Base<small>Your sanctuary</small></span></button><button class="btn" data-panel="timeline"><span class="tls-nav-icon">⤴</span><span>Timeline<small>Alternate paths</small></span></button><button class="btn" data-panel="my-stories"><span class="tls-nav-icon">▣</span><span>My Stories<small>Save slots</small></span></button></nav><div id="drawerBody" class="tls-drawer-body"></div></div></section>
 <section id="settingsModal" class="settings-modal hide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-card"><div class="settings-head"><h2 id="settingsTitle">Game settings</h2><button class="btn" id="closeSettings">Done ✕</button></div>
-<div class="panel" style="padding:12px;margin:12px 0"><h3>Your character</h3>
-<p class="tls-settings-profile-hint" id="settingsProfileSummary">Your age and character are saved on this device.</p>
-<button class="btn full" id="nfEditCharacterFromSettings" type="button">✦ Edit character appearance</button>
+<div class="panel" style="padding:12px;margin:12px 0"><h3>Story preferences</h3>
+<p class="tls-settings-profile-hint" id="settingsProfileSummary">Your age and preferences are saved on this device. Character appearances are remembered automatically during each story.</p>
 <label for="settingsLookFor">Characters you'd like to see more of</label><select id="settingsLookFor"><option value="female">Female characters</option><option value="male">Male characters</option><option value="balanced">Balanced mix</option></select><button class="btn full" id="saveContentSettings" type="button">Save preference</button><p class="muted settings-note" id="contentSettingsStatus">Story recommendations can use your preference.</p></div><div class="panel tls-ai-settings"><h3>AI &amp; images</h3>
 <div class="tls-ai-mode-control" style="border:1px solid #755fc455;border-radius:15px;background:linear-gradient(135deg,#17132fa8,#0c263599);padding:13px;margin:12px 0">
  <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#c4adff">✦ STORY INTELLIGENCE</div>
@@ -1269,7 +1268,7 @@ renderLibrary();
   $('entryOptions')?.classList.remove('hide');$('storySelection')?.classList.add('hide');
   $('customStoryPanel')?.classList.add('hide');$('myStoriesPanel')?.classList.add('hide');
   if(typeof renderLibrary==='function'){libraryPage=0;renderLibrary()}
-  window.NightFallCharacter?.open(true);
+  // Character customization was removed; the age screen now opens the main menu.
  }
  function openProfile(){
   $('playerProfile')?.classList.remove('hide');
@@ -1282,9 +1281,9 @@ renderLibrary();
   $('playerProfile')?.classList.add('hide');document.body.classList.remove('tls-setup-open');
  }
  function sync(){
-  const p=getProfile(),age=validAge(p.age),char=window.NightFallCharacter?.get();
+  const p=getProfile(),age=validAge(p.age);
   if($('settingsProfileSummary'))$('settingsProfileSummary').textContent=
-    'Age '+(age??'not set')+' · '+(char?.name||'Character not created')+' · saved on this device.';
+    'Age '+(age??'not set')+' · character appearances remembered in each story · saved on this device.';
   if($('settingsLookFor'))$('settingsLookFor').value=['male','female'].includes(p.lookFor)?p.lookFor:'balanced';
  }
  function savePreferences(){
@@ -1306,9 +1305,7 @@ renderLibrary();
   $('closeProfileBtn')?.addEventListener('click',closeProfile);
   $('settingsLookFor')?.addEventListener('change',savePreferences);
   $('saveContentSettings')?.addEventListener('click',savePreferences);
-  $('nfEditCharacterFromSettings')?.addEventListener('click',()=>{
-   $('settingsModal')?.classList.add('hide');window.NightFallCharacter?.open(false);
-  });
+
   window.addEventListener('nightfall:character-ready',sync);sync();
   for(const id of ['createOption','selectOption'])$(id)?.addEventListener('click',()=>document.body.classList.remove('tls-home-screen'));
   $('backOptionsFromSelect')?.addEventListener('click',()=>document.body.classList.add('tls-home-screen'));

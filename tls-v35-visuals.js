@@ -151,7 +151,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible({world:w,scene,state:s})||'',
-    visualDirection:`${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    visualDirection:`${String(scene.visualPrompt||'').slice(0,950)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
    })
   });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
   const blob=await toWebP(data.image);await cachePut(key,w.id,blob);

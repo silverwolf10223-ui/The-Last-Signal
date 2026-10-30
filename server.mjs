@@ -187,11 +187,90 @@ app.post("/api/story", async (req, res) => {
   }
 });
 
+// One birthday is one year. Time skips use a separate continuation prompt so
+// existing characters, consequences and world events evolve instead of resetting.
+app.post('/api/story-time-skip', async (req,res) => {
+  if (!requireAI(res)) return;
+  try {
+    const input=req.body||{};
+    const before=Number(input.previousAge), after=Number(input.nextAge);
+    if (!Number.isInteger(before)||before<0||before>119||after!==before+1) {
+      return res.status(400).json({error:'A time skip must advance exactly one year.'});
+    }
+    const trim=(value,n=400)=>clean(value,n);
+    const current=input.current&&typeof input.current==='object'?{
+      title:trim(input.current.title,120),location:trim(input.current.location,160),
+      label:trim(input.current.label,100),speaker:trim(input.current.speaker,70),
+      line:trim(input.current.line,240),narrative:trim(input.current.narrative,1200)
+    }:{};
+    const recentScenes=Array.isArray(input.recentScenes)?input.recentScenes.slice(-7).map(x=>({
+      title:trim(x?.title,100),location:trim(x?.location,120),narrative:trim(x?.narrative,500)
+    })):[];
+    const recentDecisions=Array.isArray(input.recentDecisions)?input.recentDecisions.slice(-10).map(x=>trim(x?.choice||x,180)):[];
+    const c=input.continuity||{};
+    const relationships=Array.isArray(c.relationships)?c.relationships.slice(0,15).map(p=>({
+      name:trim(p?.name,70),status:trim(p?.status,45),trust:Number(p?.trust)||0,
+      friendship:Number(p?.friendship)||0,romance:Number(p?.romance)||0
+    })):[];
+    const memories=Array.isArray(c.memories)?c.memories.slice(-12).map(m=>({
+      event:trim(typeof m==='string'?m:m?.narrative||m?.event||m?.action,360),
+      title:trim(m?.title,90)
+    })):[];
+    const inventory=Array.isArray(c.inventory)?c.inventory.slice(0,25).map(i=>({
+      name:trim(i?.name||i,70),location:trim(i?.location,40)
+    })):[];
+    const pastYears=Array.isArray(input.pastYears)?input.pastYears.slice(-6).map(y=>({
+      age:Number(y?.age)||0,recap:trim(y?.recap,400),
+      changes:Array.isArray(y?.changes)?y.changes.slice(0,4).map(x=>trim(x,150)):[],
+      location:trim(y?.location,100)
+    })):[];
+    const hero=trim(input.hero||c.playerName||'the protagonist',80);
+    const story=trim(input.story,150), genre=trim(input.genre,100);
+    const age=Number(input.audienceAge);
+    const teen=!(Number.isInteger(age)&&age>=18&&age<=100);
+    const response=await client.responses.create({
+      model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
+      instructions: [
+        'You are writing a ONE-YEAR TIME SKIP for an ongoing player-led anime story, not a new story.',
+        'Generate fresh, unpredictable but plausible events from this particular save. No preassigned companion, name, love interest, or story genre. Only use established recurring characters where warranted by recent events, or introduce new supporting characters organically.',
+        'Never reset the scene, reintroduce the premise, repeat the last conversation, or keep the character standing in the same spot a year later. Give the world a consequential update and open in a visually DIFFERENT location or situation, while respecting the same story universe.',
+        'Use specific callbacks from the supplied recent scenes, choices, relationships, memories, and supplies. Important characters should remain present in the character’s life or have a clear explained reason for any separation; do not force any one character into every chapter.',
+        'Progress ongoing crises naturally across an entire year: an apocalypse advances in survivor settlements, threats, shortages and factions; a romance changes through shared experiences and choices; school or work changes with age; mysteries and conflicts develop rather than freeze. Never invent a catastrophe that was not already foreshadowed.',
+        'The hero becomes exactly one year older: '+before+' -> '+after+'. Do not advance by multiple years. Prior outcomes persist, do not retcon deaths or revive anyone without a previously established reason.',
+        'Create a RECAP of 2-4 specific sentences covering developments across the intervening year, then a NEW SCENE of 3-5 vivid sentences occurring now. Include meaningful dialogue and a present-tense hook the player can act on. The scene must contain actual change, not a generic aging platitude.',
+        'Include a title, location, setting (one sentence about current world conditions), speaker, line, changes (2-4 concise lasting world/relationship developments), and visualPrompt describing the new time/location, the relevant continuing characters with established appearances, and visible environmental evidence of change. Avoid text, menus, or typography in art.',
+        'The protagonist controls their own actions. Do not choose a major irreversible action for them during the skipped year; describe believable developments and consequences of existing choices.',
+        teen?'No sexual content or graphic violence; maintain age-appropriate narration.':'Non-explicit romance and serious danger may occur; avoid explicit sexual content and extreme gore.',
+        'Return only a valid JSON object with keys recap,narrative,title,location,setting,speaker,line,changes,visualPrompt. No markdown.'
+      ].join(' '),
+      input:'Return a valid JSON object only. Ongoing story context JSON: '+JSON.stringify({
+        story,genre,hero,previousAge:before,nextAge:after,current,recentScenes,
+        recentDecisions,continuity:{relationships,memories,inventory},pastYears
+      }),
+      text:{format:{type:'json_object'}}
+    });
+    const result=JSON.parse(response.output_text||'{}');
+    const recap=trim(result.recap,900), narrative=trim(result.narrative,1500);
+    if (recap.length<45||narrative.length<60)throw Error('Time skip response missing meaningful recap or scene');
+    res.setHeader('Cache-Control','no-store');
+    res.json({
+      recap,narrative,title:trim(result.title,110)||'One Year Later',
+      location:trim(result.location,120),setting:trim(result.setting,350),
+      speaker:trim(result.speaker,75)||'Narrator',line:trim(result.line,240),
+      changes:Array.isArray(result.changes)?result.changes.slice(0,4).map(x=>trim(x,190)).filter(Boolean):[],
+      visualPrompt:trim(result.visualPrompt,850)
+    });
+  }catch(error){
+    console.error('Time skip generation error:',error.message);
+    res.status(502).json({error:'The year could not be generated. Please retry.'});
+  }
+});
+
 app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => {
   if (!requireImageAccess(req,res)) return;
   try {
     const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, choice, visualDirection, castBible, audience } = req.body||{};
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Player's latest choice/action: ${String(choice||'').slice(0,220)}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,1500)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
+    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Player's latest choice/action: ${String(choice||'').slice(0,220)}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,2400)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
     res.json(await generatePremiumImage(prompt,req,client));
   } catch (e) {
     console.error("Scene image generation error:", e.message);

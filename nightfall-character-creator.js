@@ -1,4 +1,4 @@
-/* NightFall v6.8 — persistent character creator and appearance continuity.
+/* NightFall v7.2 — hidden character identity memory; customization UI retired.
  * Runs after one-time age entry, before the home menu. Never resets story saves.
  */
 (()=>{'use strict';
@@ -55,17 +55,34 @@ function portraitKey(p){
 }
 function hash(text){let x=2166136261;for(const c of String(text))x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0}
 const choose=(items,n,shift=0)=>items[(n+shift)%items.length];
-function stableCast(name,world){
- const story=trim(world?.id||'story',90),id=story+'|'+name.toLowerCase();
+function stableCast(name,world,run){
+ const story=trim(world?.id||'story',90);
+ const actorName=String(name||'').toLowerCase();
  let map={};try{map=JSON.parse(localStorage.getItem(CAST)||'{}')||{}}catch(_){}
- if(map[id])return map[id];
+ // A unique per-save identity map stops different runs from inheriting
+ // unrelated faces; legacy appearances remain available to old saves.
+ if(run&&(!run.nfVisualIdentity||typeof run.nfVisualIdentity!=='object'))
+   run.nfVisualIdentity={version:2,seed:hash(story+'|'+Date.now()+'|'+Math.random()),actors:{}};
+ if(run?.nfVisualIdentity&&!run.nfVisualIdentity.actors)run.nfVisualIdentity.actors={};
+ const memory=run?.nfVisualIdentity;
+ const local=memory?.actors?.[actorName];
+ if(local?.appearance)return local;
+ const legacyId=story+'|'+actorName;
+ const id=memory?story+'|'+memory.seed+'|'+actorName:legacyId;
+ if(map[id]){if(memory)memory.actors[actorName]=map[id];return map[id]}
+ if(map[legacyId]){if(memory)memory.actors[actorName]=map[legacyId];return map[legacyId]}
  const n=hash(id);
- const item={name,appearance:[choose(['deep brown','chestnut','black','silver','auburn','dark blond'],n),
-  choose(['short layered','long straight','curly','wavy shoulder-length','tied-back','messy'],n,5)+' hair',
-  choose(['brown','blue','green','gray','amber','hazel'],n,9)+' eyes',
-  choose(['lean','average','athletic','slender','broad-shouldered'],n,13)+' build'].join(', ')};
- map[id]=item;
- const entries=Object.keys(map);if(entries.length>140)for(const key of entries.slice(0,entries.length-140))delete map[key];
+ const item={name,appearance:[
+   choose(['warm tan','olive','deep brown','fair','golden brown','light brown'],n)+' skin',
+   choose(['deep brown','chestnut','black','silver','auburn','dark blond'],n,3)+' '+
+     choose(['short layered','long straight','curly','wavy shoulder-length','tied-back','messy'],n,5)+' hair',
+   choose(['brown','blue','green','gray','amber','hazel'],n,9)+' eyes',
+   choose(['oval','angular','heart-shaped','round','long'],n,11)+' face shape',
+   choose(['lean','average','athletic','slender','broad-shouldered'],n,13)+' build',
+   choose(['distinctive freckles','small eyebrow scar','soft dimples','strong cheekbones','no facial markings'],n,17)
+ ].join(', ')};
+ map[id]=item;if(memory)memory.actors[actorName]=item;
+ const entries=Object.keys(map);if(entries.length>160)for(const key of entries.slice(0,entries.length-160))delete map[key];
  try{localStorage.setItem(CAST,JSON.stringify(map))}catch(_){}
  return item;
 }
@@ -75,26 +92,51 @@ function nameOnly(value){
 }
 function bible({world,scene,state}={}){
  const character=saved(),all=[],seen=new Set(),story=world||{};
- function add(name,description){
-  name=nameOnly(name);if(!name||seen.has(name.toLowerCase()))return;
-  seen.add(name.toLowerCase());all.push(name+': '+description);
+ const text=[scene?.text,scene?.nfNow,scene?.line,scene?.title].join(' ');
+ const age=Number(state?.nfLife?.age);
+ function add(name,description,label){
+  name=nameOnly(name);const key=(label||name).toLowerCase();
+  if(!name||seen.has(key))return;
+  seen.add(key);all.push((label||name)+': '+description);
  }
- const playerRelevant=character&&(story.id==='nightfall-my-life'||story.id?.startsWith('custom-')||
-  String(story.hero||'').toLowerCase().includes(character.name.toLowerCase()));
+ const playerRelevant=story.id==='nightfall-my-life'||story.id?.startsWith('custom-')||
+  (character&&String(story.hero||'').toLowerCase().includes(character.name.toLowerCase()));
  if(playerRelevant){
-  let desc=appearance(character,state?.nfLife?.age);
-  if(Number.isFinite(Number(state?.nfLife?.age)))desc+='; age in this specific scene: '+state.nfLife.age;
-  add(character.name,desc);
+  const playerName=nameOnly(state?.playerName||state?.character?.name||character?.name)||'Protagonist';
+  const gender=character?.gender||profile().gender;
+  const auto=stableCast(playerName,story,state);
+  const sex=gender==='male'?'male':gender==='female'?'female':
+    (hash(String(state?.nfVisualIdentity?.seed||0)+'player')%2?'female':'male');
+  const design=character&&playerName.toLowerCase()===character.name.toLowerCase()?
+    appearance(character,age):auto.appearance;
+  add(playerName,sex+' anime protagonist, '+design+
+    (Number.isFinite(age)?'; current story age '+age:'')+
+    '; recognizable facial features, complexion, hairstyle and eye color at every age','PLAYER '+playerName);
  }
  for(const raw of [story.hero,scene?.speaker]){
-  const name=nameOnly(raw);
-  if(!name)continue;
-  if(character&&name.toLowerCase()===character.name.toLowerCase()){add(name,appearance(character,state?.nfLife?.age));continue}
-  const record=stableCast(name,story);add(name,record.appearance);
+  const name=nameOnly(raw);if(!name||/^(?:Protagonist|Narrator)$/i.test(name))continue;
+  if(character&&name.toLowerCase()===character.name.toLowerCase()){
+   add(name,appearance(character,age));continue;
+  }
+  add(name,stableCast(name,story,state).appearance);
  }
- return ('LOCKED CAST APPEARANCE (retain the same hair, eye colors, face and distinguishing traits in every future image): '+
-  all.slice(0,5).join(' | ')+'. Show a person only when this scene actually places them on camera. '+
-  'Other names in narration are not permission to replace the established identities.').slice(0,1300);
+ // Keep recurring relationships visually consistent if they appear in this
+ // scene; never force an example character into every adventure.
+ for(const person of state?.relationships||[]){
+  const name=nameOnly(person?.name);if(!name||!text.toLowerCase().includes(name.toLowerCase()))continue;
+  add(name,stableCast(name,story,state).appearance);
+  if(all.length>=7)break;
+ }
+ // Capture first-time characters before they enter the relationship tracker.
+ for(const match of text.matchAll(/\b([A-Z][a-z'-]{2,24})\s+(?:quietly\s+|suddenly\s+)?(?:says|asks|smiles|shouts|whispers|approaches|arrives|reaches|turns|steps|holds|glances|waves|laughs|walks)\b/g)){
+  const name=nameOnly(match[1]);if(!name)continue;
+  add(name,stableCast(name,story,state).appearance);
+  if(all.length>=7)break;
+ }
+ return ('PERSISTENT CHARACTER IDENTITY (same person across every painting, not a new look each scene): '+
+  all.slice(0,7).join(' | ')+'. Keep face, skin, eye color, hairstyle, unique marks and natural anatomy consistent; '+
+  'allow outfit, pose and age-appropriate body changes as time passes. '+
+  'Show named people only if the scene actually places them there; there is NO fixed companion.').slice(0,2350);
 }
 const stylesheet=document.createElement('style');stylesheet.textContent=
  '#nfCreatorScreen{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;'+
@@ -297,6 +339,8 @@ function preview(){
  }
 }
 function open(required=false){
+ // Character editing has been removed; preserve only the invisible cast memory.
+ return false;
  if(!profile().age)return false;
  build();const p=saved();const f=profile();
  $('nfName').value=p?.name||'';
@@ -313,7 +357,7 @@ function open(required=false){
  overlay.hidden=false;document.body.classList.add('nf-character-open');preview();
  $('nfName').focus();return true;
 }
-function ensure(){if(!saved()&&profile().age&&!document.body.classList.contains('playing'))open(true)}
-window.NightFallCharacter={version:'7.0',get:saved,appearance:()=>appearance(saved()),bible,open,ensure};
+function ensure(){return false;}
+window.NightFallCharacter={version:'7.2',get:saved,appearance:()=>appearance(saved()),bible,open,ensure};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure,{once:true});else ensure();
 })();

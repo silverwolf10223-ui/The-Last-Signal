@@ -70,7 +70,7 @@ async function paintOnline(m,token){
  attempted.add(m.key);pending.add(m.key);networkState='generating';
  const badge=$('#tls61ArtworkSource');if(token===updateToken&&badge)badge.textContent='✦ Painting this moment online…';
  try{
-  const payload={story:m.w.title||m.w.id,genre:m.w.genre||m.w.tone||'',hero:m.w.hero||'',mood:m.s.mood||m.w.tone||'',label:m.s.label||'',title:m.s.title||'',speaker:m.s.speaker||'',line:m.s.line||'',narrative:[m.st.lastTransition||'',m.s.text||''].join(' ').slice(0,2200),scene:m.id,beat:m.st.history?.length||0,choice:m.choice,visualDirection:'Paint the precise characters, location and consequences in the narration. Keep people human-proportioned and consistent across this story. Change camera framing and action to match the current choice.'};
+  const payload={story:m.w.title||m.w.id,genre:m.w.genre||m.w.tone||'',hero:m.w.hero||'',mood:m.s.mood||m.w.tone||'',label:m.s.label||'',title:m.s.title||'',speaker:m.s.speaker||'',line:m.s.line||'',narrative:[m.st.lastTransition||'',m.s.text||''].join(' ').slice(0,2200),scene:m.id,beat:m.st.history?.length||0,choice:m.choice,castBible:window.NightFallCharacter?.bible({world:m.w,scene:m.s,state:m.st})||'',visualDirection:'Paint the precise characters, location and consequences in the narration. Preserve the exact recurring character identities and facial features from the cast memory, but use a different environment and framing when the story advances. '+String(m.s.visualPrompt||'').slice(0,950)};
   const response=await fetch(apiPath('/api/scene-image'),{method:'POST',headers:imageHeaders(),body:JSON.stringify(payload)});
   let data={};try{data=await response.json()}catch(_){}
   if(!response.ok||!data.image)throw Error(data.error||`Image request failed (${response.status})`);

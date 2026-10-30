@@ -1,4 +1,4 @@
-/* NightFall · Life Mode 1.3 · Main Story begins at seventeen. */
+/* NightFall · Life Mode 1.4 · AI-powered one-year continuity. */
 (function () {
   'use strict';
   if (window.NightFallLifeMode) return;
@@ -150,25 +150,136 @@
     return 'Seasons have changed around the people and places you knew, and the consequences are still part of your life.';
   }
 
+  // Resilient fallback for temporarily unavailable online/local generation.
+  // It reads the actual world and recurring cast; no named companion is fixed.
   function nextLifeChapter(age, previous) {
-    const anchor = sceneAnchor(previous);
-    const during = settingDuringYear(previous);
-    const lifeBeat = age < 2 ? 'At one, you begin to explore more confidently, guided by familiar voices.' :
-      age < 4 ? 'You have learned new words and gestures, and even small choices now change how others respond.' :
-      age < 13 ? 'With another birthday behind you, a familiar situation offers a new chance to act.' :
-      age < 18 ? 'A familiar issue now looks different as you grow more independent.' :
-      'The next decision is yours, shaped by everything that happened before.';
-    const speaker = String(previous?.speaker || 'Narrator').trim();
-    const who = /^(?:you|your|player|unknown|character)?$/i.test(speaker) ? 'Narrator' : speaker;
-    const narrative = 'A year passes, and you are now '+age+'. Last year, this moment stayed with you: '+
-      anchor+' '+during+' '+lifeBeat;
-    const oldSetting=String(previous?.nfSetting ||
-      [previous?.location,previous?.title,previous?.text,previous?.line].join(' '));
-    const nextSetting=age===1 && /hospital|newborn|birth/i.test(oldSetting) ?
-      'family life at home in Greyhaven' : oldSetting.slice(0,650);
-    return {title:'Age '+age+' · One Year Later',speaker:who,
-      line:who==='Narrator'?'The next year begins.':'“A lot has changed in a year. We can talk about it.”',
-      narrative,anchor:lifeBeat,recapAnchor:anchor,setting:nextSetting};
+    const oldText=String(previous?.nfNow||previous?.text||'');
+    const context=[selected?.genre,selected?.title,oldText,previous?.nfSetting,
+      ...(lifeData().memories||[]).slice(-5)].join(' ').toLowerCase();
+    const apocalypse=/apocalypse|infected|zombie|outbreak|raider|evacuat|collapse|survivor|wasteland/.test(context);
+    const mystery=/mystery|detective|clue|secret|conspir|investigat/.test(context);
+    const fantasy=/magic|kingdom|mage|spell|dragon|demon|guild/.test(context);
+    const school=/school|classmate|teacher|academy|college|campus|locker/.test(context);
+    const phase=Math.max(0,Number(state.count)||0)%3;
+    const changes=apocalypse?
+      ['During the passing seasons, survivors reorganized and old safe routes became dangerous.','Food and medicine changed hands as rival groups competed for the remaining secure places.','Another wave of migrations redrew the boundaries between safe ground and infected territory.']:
+      mystery?['New evidence surfaced during the year, and the unanswered question became harder to ignore.','A person connected to the mystery disappeared from public view while other leads emerged.','The investigation led to a new place and a witness who remembers a crucial detail.']:
+      fantasy?['The balance between the local factions shifted over the year.','Old alliances weakened as a new threat appeared beyond the familiar borders.','News from a distant settlement changed the stakes of the conflict.']:
+      school?['A new term brought different classrooms, responsibilities, and consequences for old friendships.','Over the year, plans after school became more real and relationships had room to change.','The old school routine gave way to a new season and a difficult choice about the future.']:
+      ['Months of small decisions changed the routines and relationships around you.','Over the seasons, an old choice changed what people expected of you.','A new opportunity emerged after a year of familiar places gradually changing.'];
+    const locations=apocalypse?['a guarded trading outpost','an abandoned railway station turned shelter','a rooftop lookout above a changed district']:
+      mystery?['the archive across town','a quiet station platform','a shuttered storefront holding a new lead']:
+      fantasy?['a lantern-lit border village','a market beneath the citadel','a hilltop watch post']:
+      school?['a new school-year courtyard','a busy café near campus','the neighborhood bus stop after a long summer']:
+      ['a newly opened community square','a quiet path overlooking town','a busy street beyond the old neighborhood'];
+    const location=locations[phase];
+    const cast=Array.isArray(state.relationships)?state.relationships.filter(p=>p?.name&&
+      (typeof window.NightFallContinuity?.validPerson!=='function'||
+       window.NightFallContinuity.validPerson(p.name))).slice(0,8):[];
+    const former=String(previous?.speaker||'').split(/\s+[·—]/)[0].trim();
+    const ongoing=cast.find(p=>p.name.toLowerCase()===former.toLowerCase())||
+      cast.sort((x,y)=>(Number(y.friendship)||0)+(Number(y.romance)||0)-
+        (Number(x.friendship)||0)-(Number(x.romance)||0))[0];
+    const familiar=ongoing?.name||(/^(Narrator|You|Unknown|Someone|Character)$/i.test(former)?'':former);
+    const thread=familiar?
+      familiar+' remains part of your story, though your relationship has had a whole year to evolve. ':
+      'The people you met have had time to respond to your past choices. ';
+    const recap=changes[phase]+' '+thread+'The memory of '+sceneAnchor(previous).replace(/[.!?]$/,'')+' still influences what comes next.';
+    const narrative='One year later, at '+location+', the world looks different from the moment you left behind. '+
+      (familiar?familiar+' is nearby as ':'You arrive just as ')+
+      'a new development pulls your attention toward the next decision. '+
+      'What happened during the year has consequences you can see, and the next move belongs to you.';
+    return {title:'Age '+age+' · A New Chapter',speaker:familiar||'Narrator',
+      line:familiar?'“A lot happened while the seasons changed.”':'The next chapter begins here.',
+      recap,narrative,location,setting:changes[phase],changes:[changes[phase]],
+      anchor:narrative.slice(0,160),recapAnchor:sceneAnchor(previous),
+      visualPrompt:'One year later at '+location+'. A changed environment with evidence of the past year. '+
+        (familiar?'Continuing character: '+familiar+'. ':'')+narrative.slice(0,260)};
+  }
+
+  // Collect the current playthrough, not a prewritten cast or a generic setting.
+  function timeSkipContext(previous, info, nextYear) {
+    const clip=(value,length=500)=>String(value??'').replace(/\s+/g,' ').trim().slice(0,length);
+    const recentIds=(state.path||[]).slice(-9).map(p=>p.to);
+    const seen=new Set(), recentScenes=[];
+    for(const id of recentIds){
+      const scene=state.aiScenes?.[id]||selected?.scenes?.[id];
+      if(!scene||seen.has(id))continue;
+      seen.add(id);
+      recentScenes.push({title:clip(scene.title,110),location:clip(scene.location||scene.nfSetting,140),
+        narrative:clip(scene.nfNow||scene.text,550)});
+    }
+    const relationships=(state.relationships||[]).filter(p=>p?.name&&
+      (typeof window.NightFallContinuity?.validPerson!=='function'||
+       window.NightFallContinuity.validPerson(p.name))).map(p=>({
+      name:clip(p.name,65),status:clip(p.status,45),
+      trust:p.trust,friendship:p.friendship,romance:p.romance
+    }));
+    const items=(state.items||[]).filter(i=>i?.qty>0).map(i=>({
+      name:clip(i.name,70),location:clip(i.location,40)
+    }));
+    const character=window.NightFallCharacter?.get?.()||{};
+    const hero=clip(state.playerName||state.character?.name||character.name||selected.hero||'You',80);
+    return {
+      story:clip(selected.title,150),genre:clip(selected.genre,100),hero,
+      previousAge:info.age,nextAge:nextYear,
+      audienceAge:Number(localStorage.getItem('tls_age')||0)||undefined,
+      current:{title:clip(previous.title,120),label:clip(previous.label,100),
+        location:clip(previous.location||previous.nfSetting,160),
+        speaker:clip(previous.speaker,65),line:clip(previous.line,200),
+        narrative:clip(previous.nfNow||previous.text,1150)},
+      recentScenes,recentDecisions:(state.path||[]).slice(-9).map(p=>({
+        choice:clip(p.choice,190)
+      })),
+      continuity:{playerName:hero,relationships,inventory:items,
+        memories:(state.nfContinuity?.memories||[]).slice(-12).concat(
+          (info.memories||[]).slice(-5).map(event=>({event:clip(event,240)})))},
+      pastYears:(info.timeline||[]).filter(x=>x?.recap).slice(-6)
+    };
+  }
+
+  async function generateYearSkip(previous, info, nextYear) {
+    const context=timeSkipContext(previous,info,nextYear);
+    const online=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
+    if(online){
+      const url=typeof tlsApiPath==='function'?tlsApiPath('/api/story-time-skip'):'/api/story-time-skip';
+      const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),28000);
+      try{
+        const response=await fetch(url,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(context),signal:controller.signal
+        });
+        if(!response.ok)throw Error('Time-skip server returned '+response.status);
+        const result=await response.json();
+        if(typeof result.recap==='string'&&result.recap.length>40&&
+            typeof result.narrative==='string'&&result.narrative.length>55)
+          return {...result,source:'online'};
+        throw Error('Time-skip response was incomplete');
+      }catch(e){console.warn('NIGHTFALL LIFE: online year generation unavailable',e.message);}
+      finally{clearTimeout(timer);}
+    }
+    // Optional local model preserves true generation if network is unavailable.
+    if(window.TLSOfflineAI?.available?.()&&window.TLSOfflineAI?.modelStatus?.()?.ready){
+      try{
+        const system='Continue this specific story by exactly ONE YEAR. Do not restart. '+
+          'Summarize what happened during the year, evolve existing relationships and the world, '+
+          'then open a completely NEW scene at a different location. No fixed companions; use '+
+          'only characters actually established. No sexual content involving minors. '+
+          'Output RECAP:, LOCATION:, NARRATIVE:, SPEAKER:, LINE:.';
+        const prompt=typeof tlsLocalChatPrompt==='function'?
+          tlsLocalChatPrompt(system,JSON.stringify(context).slice(-3100)):
+          system+'\n'+JSON.stringify(context).slice(-3100);
+        const raw=String(await window.TLSOfflineAI.generate(prompt,320));
+        const field=(key)=>raw.match(new RegExp('(?:^|\\n)'+key+':\\s*([\\s\\S]*?)(?=\\n(?:RECAP|LOCATION|NARRATIVE|SPEAKER|LINE):|$)','i'))?.[1]?.trim()||'';
+        const recap=field('RECAP'),narrative=field('NARRATIVE');
+        if(recap.length>35&&narrative.length>55)
+          return {title:'Age '+nextYear+' · One Year Later',recap,narrative,
+            location:field('LOCATION'),setting:recap,
+            speaker:field('SPEAKER')||'Narrator',line:field('LINE'),
+            changes:[recap],visualPrompt:narrative.slice(0,480),source:'offline'};
+      }catch(e){console.warn('NIGHTFALL LIFE: local year generation unavailable',e.message);}
+    }
+    return {...nextLifeChapter(nextYear,previous),source:'fallback'};
   }
 
   function mainSceneFallback(action, info, earlier) {
@@ -223,8 +334,11 @@
       const newAge = isLife && advanceTime ? nextAge(info.age) : info.age;
       let answer = null;
       let usedAi = false;
-      if (isLife && advanceTime) answer = nextLifeChapter(newAge,previous);
-      else try {answer = await generatedResponse(action, previous, info, isLife);usedAi = !!answer;}
+      if (isLife && advanceTime) {
+        setActionStatus('Simulating the next year and the changes in your world…');
+        answer = await generateYearSkip(previous,info,newAge);
+        usedAi = answer.source === 'online' || answer.source === 'offline';
+      } else try {answer = await generatedResponse(action, previous, info, isLife);usedAi = !!answer;}
       catch (error) {console.warn('NIGHTFALL LIFE: local narration unavailable', error.message);}
       if (!answer && !isLife && Array.isArray(previous.choices) && previous.choices.length) {
         // Side stories remain playable if the separate local conversation model is missing.
@@ -247,12 +361,26 @@
         title:isLife ? (advanceTime ? answer.title : 'My Life · ' + ageLabel(info.age)) : selected.title,
         speaker:answer.speaker || previous.speaker || 'Narrator',
         line:answer.line || previous.line || '“And then everything began to change.”',
-        text:answer.narrative,
-        ...(isLife && advanceTime ? {nfAnchor:answer.anchor,nfSetting:answer.setting,
-          nfPreviousAge:ageBefore,nfYearAdvance:1,location:previous.location || ''} : {}),
+        text:isLife && advanceTime ?
+          'DURING THE YEAR\n'+String(answer.recap||'A year passes.').trim()+
+          '\n\nONE YEAR LATER\n'+String(answer.narrative||'').trim() :
+          answer.narrative,
+        ...(isLife && advanceTime ? {
+          nfAnchor:String(answer.narrative||'').slice(0,170),
+          nfNow:String(answer.narrative||'').slice(0,1600),
+          nfRecap:String(answer.recap||'').slice(0,1000),
+          nfChanges:Array.isArray(answer.changes)?answer.changes.slice(0,4):[],
+          nfSetting:String(answer.setting||'').slice(0,350),
+          nfPreviousAge:ageBefore,nfYearAdvance:1,
+          location:String(answer.location||'A new location').slice(0,120)
+        } : {}),
         choices:isLife ? [] : (Array.isArray(previous.choices) ? previous.choices : []),
-        visualPrompt:(isLife && advanceTime ?
-          'Keep the characters and setting of the previous scene: '+answer.recapAnchor+' ' : '')+
+        visualPrompt:isLife && advanceTime ?
+          'One full year later: AGE '+newAge+'. DIFFERENT scene and background from the prior picture. '+
+          'Maintain established character designs, faces and relationships (no fixed cast). '+
+          'Current location: '+String(answer.location||'new scene')+'. '+
+          'World state: '+String(answer.setting||'').slice(0,280)+'. '+
+          String(answer.visualPrompt||answer.narrative||'').slice(0,700) :
           answer.narrative.slice(0,500)
       };
       const keys = Object.keys(state.aiScenes);
@@ -270,7 +398,14 @@
         if(!advanceTime) info.memories.push(action);
         // Recent cache only. IndexedDB keeps the complete event details.
         info.memories = info.memories.slice(-30);
-        if (advanceTime) info.timeline.push({age:info.age,at:Date.now()});
+        if (advanceTime) {
+          info.timeline.push({age:info.age,at:Date.now(),
+            recap:String(answer.recap||'').slice(0,950),
+            changes:Array.isArray(answer.changes)?answer.changes.slice(0,4):[],
+            location:String(answer.location||'').slice(0,130),
+            scene:sceneId});
+          info.lastYearRecap=String(answer.recap||'').slice(0,950);
+        }
         info.timeline = info.timeline.slice(-20);
       }
       render();
@@ -282,7 +417,9 @@
           return;
         }
       }
-      setActionStatus(advanceTime ? 'Age '+newAge+' · One year passed · Saved locally' : usedAi ? 'Your action changed the story · Saved locally' : 'Story continued with built-in narration · Saved locally');
+      setActionStatus(advanceTime ?
+        'Age '+newAge+' · '+(usedAi?'Your year and new scene generated':'Offline year recap')+' · Saved locally' :
+        usedAi ? 'Your action changed the story · Saved locally' : 'Story continued with built-in narration · Saved locally');
       console.info('NIGHTFALL LIFE: action advanced', selected.id, sceneId, 'AI:',usedAi);
     } catch (error) {
       console.error('NIGHTFALL LIFE: action failed',error);
@@ -449,7 +586,7 @@
     const originalLibrary=renderLibrary;
     renderLibrary=function(...args){if($('storySelection')&&!$('storySelection').classList.contains('hide'))return renderSideStories();return originalLibrary.apply(this,args);};
     const homeBtn=$('libraryBtn');if(homeBtn)homeBtn.onclick=()=>{stopSpeaking();returnHome('entryOptions');updateStoryUi();};
-    window.NightFallLifeMode={version:'1.3',startMain:()=>startWorld(lifeWorld),openSideStories,downloadImageAiAvailable:false};
+    window.NightFallLifeMode={version:'1.4',startMain:()=>startWorld(lifeWorld),openSideStories,downloadImageAiAvailable:false};
     console.info('NIGHTFALL LIFE: Main life story and Side Stories installed.');
   }
 
