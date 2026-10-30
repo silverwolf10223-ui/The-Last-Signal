@@ -30,8 +30,10 @@ app.use(express.json({ limit: "17mb" }));
 // whichever working directory Render happens to use.
 // Mount validated artwork updates ahead of bundled game assets.
 const largePublishedAssets = await hydrateLargeWebAssets(__dirname);
-if (largePublishedAssets) app.use(express.static(largePublishedAssets));
+// Current NightFall files committed to main take precedence over archived web packs.
+// Keep the older published pack only as a fallback for assets not in the release.
 app.use(express.static(__dirname));
+if (largePublishedAssets) app.use(express.static(largePublishedAssets));
 app.get("/", (_req, res) => res.sendFile(indexPath));
 
 // Keep the site online even if API billing/key setup is incomplete.
