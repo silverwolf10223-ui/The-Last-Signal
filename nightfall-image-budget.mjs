@@ -8,6 +8,10 @@ import { timingSafeEqual } from 'node:crypto';
 const LIMIT_CENTS = 1000;
 const RESERVE_CENTS = 2;
 const MODEL = 'gpt-image-2';
+// Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
+const IMAGE_SIZE = '768x1152';
+const IMAGE_FORMAT = 'jpeg';
+const IMAGE_COMPRESSION = 78;
 const EXPIRE_SECONDS = 120 * 24 * 60 * 60;
 const RESERVE_SCRIPT = `
 local spent = tonumber(redis.call('GET', KEYS[1]) or '0')
@@ -93,11 +97,15 @@ export async function generatePremiumImage(prompt,req,client){
   if(!imageReady())throw Object.assign(Error('Capped image server is not configured.'),{status:503});
   const allowance=await reserveImage(req);
   try{
+    const started=Date.now();
     const result=await client.images.generate({model:MODEL,prompt:prompt.slice(0,4400),
-      size:'1024x1536',quality:'low'});
+      size:IMAGE_SIZE,quality:'low',output_format:IMAGE_FORMAT,
+      output_compression:IMAGE_COMPRESSION});
     const encoded=result.data?.[0]?.b64_json;
     if(!encoded)throw Error('Provider returned no picture');
-    return {image:'data:image/png;base64,'+encoded,engine:MODEL,budget:allowance};
+    const returnedFormat=['jpeg','webp','png'].includes(result.output_format)?result.output_format:IMAGE_FORMAT;
+    return {image:'data:image/'+returnedFormat+';base64,'+encoded,engine:MODEL,budget:allowance,
+      imageSize:IMAGE_SIZE,generateMs:Date.now()-started};
   }catch(error){
     console.error('NightFall image provider error',error?.status||'',String(error?.code||''));
     throw Object.assign(Error('Online art is temporarily unavailable. A request allowance was reserved; please try later.'),{status:502});
