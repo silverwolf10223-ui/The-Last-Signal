@@ -5,8 +5,8 @@
  */
 (()=>{'use strict';
 const MODEL_URLS={
- female:'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/fem_vroid.vrm',
- male:'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/masc_vroid.vrm'
+ female:'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sendagaya_Shino.vrm',
+ male:'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Sakurada_Fumiriya.vrm'
 };
 const COLORS={
  hair:{black:'#17141b','dark brown':'#49302d',auburn:'#914632',blond:'#d9b36e',silver:'#d7dbe3',red:'#9b3036',blue:'#345ca5'},
