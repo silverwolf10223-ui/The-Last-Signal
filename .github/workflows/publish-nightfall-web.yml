@@ -1,0 +1,74 @@
+name: Publish NightFall v6.6.6 web game to Render 1
+
+on:
+  push:
+    branches: [nightfall-development]
+    paths:
+      - '.github/workflows/publish-nightfall-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out NightFall development
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download the verified NightFall web candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nightfall-web"
+          gh run download 40994025175 --repo "${{ github.repository }}" \
+            --name NightFall-v6.6.6-Web-Candidate --dir "$RUNNER_TEMP/nightfall-web"
+          test -f "$RUNNER_TEMP/nightfall-web/index.html"
+          test -f "$RUNNER_TEMP/nightfall-web/nightfall-life-mode.js"
+          grep -q 'NightFall' "$RUNNER_TEMP/nightfall-web/index.html"
+          grep -q 'nightfall-life-mode.js' "$RUNNER_TEMP/nightfall-web/index.html"
+          node --check "$RUNNER_TEMP/nightfall-web/nightfall-life-mode.js"
+          node --check "$RUNNER_TEMP/nightfall-web/tls35-art-loader.js"
+
+      - name: Prepare current main branch without touching the working server
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git worktree add -b nightfall-site-publish "$RUNNER_TEMP/nightfall-main" origin/main
+          site="$RUNNER_TEMP/nightfall-main"
+          sha256sum "$site/server.mjs" "$site/nightfall-image-budget.mjs" > "$RUNNER_TEMP/server-before.txt"
+          rsync -a "$RUNNER_TEMP/nightfall-web/" "$site/" \
+            --exclude='/server.mjs' \
+            --exclude='/nightfall-image-budget.mjs' \
+            --exclude='/web-publisher.mjs' \
+            --exclude='/large-web-publisher.mjs' \
+            --exclude='/package.json' \
+            --exclude='/package-lock.json' \
+            --exclude='/releases/' \
+            --exclude='/published-packs/' \
+            --exclude='/content/live-pack.json' \
+            --exclude='/covers/live/' \
+            --exclude='/.github/' \
+            --exclude='/render.yaml'
+          sha256sum --check "$RUNNER_TEMP/server-before.txt"
+          cd "$site"
+          git diff --check
+          test -f nightfall-life-mode.js
+          grep -q 'NightFall' index.html
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'Website already matches the verified NightFall candidate.'
+            exit 0
+          fi
+          git config user.name "nightfall-site-updater[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish NightFall v6.6.6 web game on the active Render site"
+          git push origin HEAD:main
