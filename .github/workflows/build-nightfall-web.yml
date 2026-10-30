@@ -1,0 +1,99 @@
+name: Build NightFall web candidate
+
+on:
+  push:
+    branches: [nightfall-development]
+    paths:
+      - '.github/workflows/build-nightfall-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out NightFall source
+        uses: actions/checkout@v4
+
+      - name: Restore game source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          parts=(The-Last-Signal-v4.7-Offline-Part-*.zip)
+          test "${#parts[@]}" -eq 8
+          mkdir -p "$RUNNER_TEMP/nightfall"
+          for archive in "${parts[@]}"; do
+            unzip -t "$archive" >/dev/null
+            unzip -qo "$archive" -d "$RUNNER_TEMP/nightfall"
+          done
+          test -f "$RUNNER_TEMP/nightfall/project/index.html"
+
+      - name: Restore NightFall overlay and latest game patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          chunks=(nightfall-overlay/chunk-*.b64)
+          test "${#chunks[@]}" -eq 31
+          cat "${chunks[@]}" | base64 --decode > "$RUNNER_TEMP/nightfall-overlay.tar.gz"
+          printf '%s  %s\n' '01c3e373edcbc91834a56bcd7dc0ac1a84c02aba90bd85c5b087422d3e419cda' "$RUNNER_TEMP/nightfall-overlay.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/nightfall-overlay.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          base64 --decode < nightfall-overlay/extra-art.tar.gz.b64 > "$RUNNER_TEMP/nightfall-extra-art.tar.gz"
+          printf '%s  %s\n' 'ab97fbe54e0a5e5364ff2c58b0ae4797563611a6021a9b1c24b7a479fb52199c' "$RUNNER_TEMP/nightfall-extra-art.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/nightfall-extra-art.tar.gz" -C "$RUNNER_TEMP/nightfall/project"
+          cp nightfall-overlay/patches/index.html "$RUNNER_TEMP/nightfall/project/index.html"
+          cp nightfall-overlay/patches/tls35-art-loader.js "$RUNNER_TEMP/nightfall/project/tls35-art-loader.js"
+          unzip -t nightfall-release-v666/NightFall-v6.6.6-Back-Button-Fix.zip >/dev/null
+          unzip -qo nightfall-release-v666/NightFall-v6.6.6-Back-Button-Fix.zip -d "$RUNNER_TEMP/nightfall/project"
+          sed -i 's|<script src="/tls-v34.js|<script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/tls-v34.js|' "$RUNNER_TEMP/nightfall/project/index.html"
+          test -f "$RUNNER_TEMP/nightfall/project/nightfall-life-mode.js"
+
+      - name: Assemble browser-only files and check script integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          game="$RUNNER_TEMP/nightfall/project"
+          web="$RUNNER_TEMP/nightfall-web"
+          mkdir -p "$web"
+          rsync -a --prune-empty-dirs \
+            --exclude='android/' --exclude='test/' --exclude='node_modules/' \
+            --exclude='*.gguf' --exclude='*.onnx' --exclude='*.tflite' \
+            --exclude='*.tar' --exclude='*.tar.gz' --exclude='*.b64' \
+            --include='*/' \
+            --include='*.html' --include='*.css' --include='*.js' --include='*.mjs' \
+            --include='*.json' --include='*.webmanifest' --include='*.svg' \
+            --include='*.png' --include='*.jpg' --include='*.jpeg' --include='*.webp' \
+            --include='*.gif' --include='*.woff' --include='*.woff2' \
+            --exclude='*' "$game/" "$web/"
+          node --check "$web/nightfall-life-mode.js"
+          node --check "$web/tls-v34.js"
+          node --check "$web/tls35-art-loader.js"
+          NIGHTFALL_WEB_ROOT="$web" node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root = process.env.NIGHTFALL_WEB_ROOT;
+          const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+          const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+          const missing = refs.filter(x => !/^(https?:|data:|#)/.test(x))
+            .map(x => x.split('?')[0].split('#')[0])
+            .filter(x => x && !fs.existsSync(path.join(root, x.replace(/^\//,''))));
+          console.log('HTML title:', html.match(/<title>([^<]+)<\/title>/)?.[1]);
+          console.log('Number of direct assets:', refs.length);
+          console.log('Missing direct assets:', JSON.stringify(missing));
+          if (missing.length) process.exit(1);
+          if (!html.includes('nightfall-life-mode.js')) process.exit(1);
+          NODE
+          du -sh "$web"
+          find "$web" -type f | wc -l
+
+      - name: Upload NightFall web build for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-v6.6.6-Web-Candidate
+          path: ${{ runner.temp }}/nightfall-web/
+          if-no-files-found: error
+          retention-days: 7
