@@ -22,15 +22,15 @@ let pending=null,lastGender='',active=false,rotation=0,tilt=0,radius=2.55;
 let down=null,pointers=new Map(),pinch=null,tick=0,viewSize={w:0,h:0},materialBase=new WeakMap(),meshBase=new WeakMap();
 let desired={},serial=0,mountPromise=null,resizer=null;
 const scripts=[
- '/vendor/three-r136.min.js',
- '/vendor/GLTFLoader-r136.js'
+ '/nightfall-three-r136.min.js',
+ '/nightfall-gltf-loader-r136.js'
 ];
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 function inform(message){if(status)status.textContent=message}
 function loadScript(url){
  return new Promise((resolve,reject)=>{
   if(url.includes('three-r136')&&window.THREE){resolve();return}
-  if(url.includes('GLTFLoader')&&window.THREE?.GLTFLoader){resolve();return}
+  if(url.includes('gltf-loader')&&window.THREE?.GLTFLoader){resolve();return}
   const el=document.createElement('script');el.src=url;el.async=false;
   el.onload=resolve;el.onerror=()=>reject(Error('Missing bundled viewer resource: '+url));
   document.head.appendChild(el);
