@@ -1,0 +1,100 @@
+/* v6.4: A quiet, conversation-first mobile interface. All legacy storage is kept. */
+body:not(.playing) #library > .section-title,
+body:not(.playing) #library > .section-title + .muted {display:none}
+body:not(.playing) .tls-home-hero {min-height:182px}
+body:not(.playing) .tls-main-menu {display:flex;flex-direction:column;gap:10px}
+body:not(.playing) #myStoriesOption {order:0}
+body:not(.playing) #selectOption {order:1}
+body:not(.playing) #createOption {order:2}
+body:not(.playing) .tls-menu-utility {order:3}
+body:not(.playing) .tls-menu-copy small {line-height:1.4}
+
+body.playing .story-stats {display:none!important}
+body.playing .story-topbar #genreTag,
+body.playing .story-topbar #chapterTag {display:none}
+body.playing .story-topbar {flex-wrap:nowrap;gap:7px}
+body.playing .story-topbar #gameMenuBtn {margin-left:auto}
+body.playing .story-topbar .btn {white-space:nowrap}
+body.playing .story-topbar .tls64-mode {
+  font-weight:800;border-radius:999px;padding:9px 13px;
+  background:#0b1225e8;border:1px solid #c2d2ff42;
+  box-shadow:0 2px 12px #0006;
+}
+body.playing .story-topbar .tls64-mode[aria-pressed="true"] {
+  border-color:#9bd6ff;background:linear-gradient(115deg,#2a4d73,#322a61);
+  color:#f5fcff;box-shadow:0 0 0 1px #9bd6ff39;
+}
+body.playing .story-overlay {max-height:53%;padding:15px 15px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+body.playing .story-overlay .tools {display:none}
+body.playing .story-overlay .choice-hint {display:none}
+body.playing .story-overlay .choices {gap:9px}
+body.playing .story-overlay .choice {font-size:13px;min-height:49px;padding:12px 14px}
+body.playing .scene-label {top:calc(env(safe-area-inset-top) + 72px)}
+body.playing .tls64-old-talk-toggle {display:none!important}
+body.playing.tls64-chat-view .story-overlay {display:none}
+body.playing.tls64-chat-view .scene-art:before {
+  background:linear-gradient(180deg,#04081791 0%,#050a18a8 38%,#040817ee 100%);
+}
+body.playing .talk-overlay {
+  display:none;position:absolute;z-index:13;
+  top:calc(env(safe-area-inset-top) + 73px);bottom:0;left:0;right:0;
+  width:100%;max-width:none;max-height:none;min-height:0;
+  padding:14px 15px calc(16px + env(safe-area-inset-bottom));
+  margin:0;overflow:hidden;
+  border:0;border-top:1px solid #d0e1ff37;border-radius:20px 20px 0 0;
+  background:linear-gradient(180deg,#0c1426db,#0a1021ed 24%,#070c1af5);
+  backdrop-filter:blur(14px);box-shadow:0 -16px 45px #0006;
+  flex-direction:column;gap:10px;
+}
+body.playing.tls64-chat-view .talk-overlay {display:flex!important}
+body.playing .talk-overlay>h2,
+body.playing .talk-overlay>p.muted,
+body.playing .talk-overlay>.log,
+body.playing .talk-overlay .log details {display:none}
+.tls64-chat-head {display:flex;align-items:center;gap:11px}
+.tls64-avatar {display:grid;place-items:center;flex:none;width:45px;height:45px;border-radius:15px;
+  color:#fff;font-weight:900;font-size:17px;border:1px solid #d5c5ff7f;
+  background:linear-gradient(145deg,#7951b9,#294568);box-shadow:0 4px 20px #0a082d78}
+.tls64-chat-person {flex:1;min-width:0}
+.tls64-chat-person label {display:block;font-size:10px;letter-spacing:.1em;color:#b9c9e8;text-transform:uppercase;margin-bottom:4px}
+.tls64-chat-person select {
+  width:100%;min-width:0;max-width:360px;padding:8px 10px;
+  background:#111d31;border:1px solid #7288ac9c;border-radius:11px;
+  color:#fff;font:600 14px system-ui,sans-serif;
+}
+.tls64-chat-hint {font-size:11px;color:#afc2d8;line-height:1.35;margin:0}
+.tls64-chat-stream {flex:1;min-height:95px;overflow-y:auto;overscroll-behavior:contain;
+  padding:8px 3px 12px;display:flex;flex-direction:column;gap:11px}
+.tls64-empty {align-self:center;max-width:270px;margin:auto 12px;text-align:center;
+  font-size:13px;line-height:1.55;color:#b9cee6}
+.tls64-bubble {max-width:87%;padding:11px 13px;border-radius:15px;
+  background:#192942e8;border:1px solid #ffffff2b;box-shadow:0 5px 18px #0003}
+.tls64-bubble.player {align-self:flex-end;background:#294b76ed;border-color:#9ddaff4c;border-bottom-right-radius:5px}
+.tls64-bubble.character {align-self:flex-start;border-bottom-left-radius:5px}
+.tls64-bubble small {display:block;margin-bottom:3px;font-size:10px;color:#abd5ff;font-weight:700;letter-spacing:.03em}
+.tls64-bubble p {font-size:13px!important;line-height:1.45!important;white-space:pre-wrap;overflow-wrap:anywhere;color:#f1f5ff!important;margin:0!important}
+.tls64-suggestions {display:flex;gap:7px;overflow-x:auto;min-height:0;padding-bottom:2px}
+.tls64-suggestions:empty {display:none}
+.tls64-suggestions button {flex:none;max-width:80%;font-size:11px;padding:8px 10px;border-radius:999px;
+  background:#27324b;border:1px solid #8a95bd69;color:#eaf2ff;text-align:left;cursor:pointer;white-space:normal}
+body.playing .talk-overlay .voice-row {display:flex;gap:8px;margin-top:auto}
+body.playing .talk-overlay .voice-row input {flex:1;font-size:14px;min-height:46px;
+  border-radius:13px;background:#111c30;border:1px solid #8699bc73;padding:11px}
+body.playing .talk-overlay .voice-row .btn {border-radius:13px;min-width:67px;background:#3475ae}
+body.playing .talk-overlay #status {margin:0;min-height:15px;font-size:11px;color:#aac6dc}
+.tls64-drawer-actions {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tls64-drawer-actions button {flex:1 1 30%;font-size:12px}
+.tls64-advanced-settings {margin-top:13px;border:1px solid #52627d;border-radius:14px;padding:8px 11px;background:#0b1425}
+.tls64-advanced-settings summary {cursor:pointer;padding:7px 2px;font-weight:800;color:#dceaff}
+.tls64-advanced-settings>div {padding-top:8px}
+@media(max-width:430px) {
+  body.playing .story-topbar .btn {font-size:11px!important;padding:7px 8px!important}
+  body.playing .story-topbar .tls64-mode {padding:8px 10px!important}
+  body.playing .talk-overlay {top:max(99px,calc(env(safe-area-inset-top) + 75px));padding:12px 12px calc(13px + env(safe-area-inset-bottom))}
+  .tls64-chat-stream {gap:9px}
+}
+@media(prefers-reduced-motion:reduce){.tls64-bubble,.tls64-chat-stream{scroll-behavior:auto}}
+/* v6.4.2: choices are actions to take, not previews of consequences. */
+#choices .choice-hint,#choices .tls61-choice-preview {display:none!important}
+#choices .choice strong {display:none!important}
+#choices .choice {font-weight:600;letter-spacing:.005em}

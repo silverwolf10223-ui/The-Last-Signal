@@ -31,7 +31,10 @@
  async function load(){try{const data=await Promise.all([json('/content/story-catalog.json'),json('/api/content-pack'),json('/api/content-status')]);catalog=data[0];live=data[1];pending=JSON.parse(JSON.stringify(live.stories||{}));text('unconfigured',data[2].editorReady?'Publisher configured on Render.':'Publisher not configured: set TLS_ADMIN_PASSWORD and TLS_GITHUB_TOKEN in Render Environment.');paintList();if(catalog[0]){by('stories').value=catalog[0].id;await choose(catalog[0].id)}else say('No stories were found.');}catch(e){say('Cannot load library: '+e.message)}}
  async function produceCover(){if(!selected)return;try{draftDetail();say('Requesting story-matched cover from the online image model (uses API credits)…');by('generateCover').disabled=true;
   const age=selected.audience==='adult'?25:15;const prompt=by('coverPrompt').value.trim()+' Story title: '+by('title').value.trim()+'. Accurate plot synopsis: '+by('desc').value.trim()+'. Ensure the setting and objects truly match this story. Illustration, portrait, no typography.';
-  const data=await json('/api/studio-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt.slice(0,1500),style:by('imageStyle').value,shot:'scene',age,mature:false,characterLock:true,hero:selected.title})});generated=data.image||null;
+  let imageCode=localStorage.getItem('tls63_image_access_code')||'';
+  if(!imageCode){imageCode=window.prompt('Enter your private image access code from Render:', '')||'';if(imageCode)localStorage.setItem('tls63_image_access_code',imageCode)}
+  if(!imageCode)throw Error('The image access code is required.');
+  const data=await json('/api/studio-image',{method:'POST',headers:{'Content-Type':'application/json','X-TLS-Image-Code':imageCode},body:JSON.stringify({prompt:prompt.slice(0,1500),style:by('imageStyle').value,shot:'scene',age,mature:false,characterLock:true,hero:selected.title})});generated=data.image||null;
   if(!generated)throw Error('Image API returned no picture');by('coverPreview').src=generated;say('Cover generated. Review it, then click Upload this cover to GitHub.');
  }catch(e){say('Image generation error: '+e.message)}finally{by('generateCover').disabled=false}}
  async function uploadCover(){if(!selected)return;try{

@@ -1,5 +1,5 @@
-/* The Last Signal 3.4.3 — per-story art packs and optional on-demand scene illustrations.
- * Built-in art packs win over network AI. Never downloads all stories together.
+/* NightFall exact-scene online art: one image for one saved scene occurrence.
+ * It never substitutes a cover or another chapter's image for a new scene.
  * Pack ZIPs contain STORE entries of WebP/JPEG/PNG (already compressed) and are read
  * directly as Blobs — no persistent extraction, no duplicate copies on disk.
  */
@@ -7,20 +7,24 @@
 if(window.TLSVisuals)return;
 const INDEX=window.TLSV34ArtIndex||{};
 const PREF='tls_live_scene_art_opt_in_v1';
+const CODE='nf_picture_access_code_v1';
+const STUDIO_CODE='tls63_image_access_code';
 const DBNAME='tls_visual_art_343',STORE='images';
 let pack=null,packId='',packPending=null,visualToken=0,attached=false;
-let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false;
+let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false,expectedBackground='none';
 let button=null,observer=null,bodyObserver=null;
+let gatewayCheckedAt=0,gatewayReady=false,gatewayMessage='';
 const safeId=s=>/^[a-zA-Z0-9_-]{1,90}$/.test(String(s||''));
 const activeWorld=()=>{try{return typeof selected==='undefined'?null:selected}catch(_){return null}};
 const activeState=()=>{try{return typeof state==='undefined'?null:state}catch(_){return null}};
 const stage=()=>document.querySelector('#stage');
-const artElement=()=>document.querySelector('#stage .scene-art');
+const sourceArt=()=>document.querySelector('#stage .scene-art');
+const artElement=()=>document.querySelector('#nfExactSceneArt')||sourceArt();
 const getScene=()=>{const w=activeWorld(),s=activeState();return w&&s?(s.aiScenes?.[s.scene]||w.scenes?.[s.scene]||w.scenes?.start):null};
 function log(...s){console.info('VISUAL:',...s)}
 function status(msg){const badge=document.getElementById('artStatus');if(!badge)return;if(!msg){badge.style.display='none';return;}badge.style.display='block';badge.textContent=msg;}
 function clearObject(){if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl='';}}
-function display(path,isBlob=false){const a=artElement();if(!a||!path)return;clearObject();if(isBlob)currentObjectUrl=path;a.style.backgroundImage=`linear-gradient(180deg,#08132926,#0b112222 45%,#0a0a1b73 100%),url("${path}")`;a.style.backgroundPosition='center 28%';a.style.backgroundSize='cover';a.style.filter='none';}
+function display(path,isBlob=false){const a=artElement();if(!a||!path)return;clearObject();if(isBlob)currentObjectUrl=path;a.style.backgroundImage=`linear-gradient(180deg,#08132926,#0b112222 45%,#0a0a1b73 100%),url("${path}")`;expectedBackground=a.style.backgroundImage;a.style.backgroundPosition='center 28%';a.style.backgroundSize='cover';a.style.filter='none';}
 function packImages(bytes){
  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const u16=i=>data.getUint16(i,true),u32=i=>data.getUint32(i,true),len=bytes.length;
@@ -50,7 +54,9 @@ async function getPack(id){
  const promise=(async()=>{try{
   let bytes=await window.TLS35PackStore?.getZip?.(id);
   if(!bytes){
-    const response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default'});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+     let response;try{response=await fetch('/story-packs/'+encodeURIComponent(id)+'.zip',{cache:'default',signal:controller.signal})}
+     finally{clearTimeout(timer)}
     if(!response.ok)return null;
     const len=Number(response.headers.get('content-length'))||0;if(len>14_000_000)throw Error('Pack exceeds limit');
     bytes=new Uint8Array(await response.arrayBuffer());
@@ -82,69 +88,99 @@ async function toWebP(data){const result=await fetch(data);if(!result.ok)throw E
  const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
  c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(v=>r(v||blob),'image/webp',.82));
  }catch(_){return blob}finally{bitmap?.close?.()}}
-function sceneKey(w,scene,s){const content=[s?.title,s?.label,s?.line,s?.text].join('|');let hash=2166136261;
+function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
-function canGenerate(){try{return localStorage.getItem(PREF)==='true'&&typeof tlsOnlineAI==='function'&&tlsOnlineAI()}catch(_){return false}}
+function accessCode(){try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||''}catch(_){return ''}}
+function canGenerate(){try{return accessCode().length>=16&&navigator.onLine!==false}catch(_){return false}}
+async function cappedGatewayReady(){
+ if(Date.now()-gatewayCheckedAt<30000)return gatewayReady;
+ gatewayCheckedAt=Date.now();gatewayReady=false;
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  let response;try{response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-status'):'/api/image-status',{cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}
+  if(!response.ok)throw Error('Image server is unavailable');
+  const info=await response.json();
+  // Older Render deployments expose an uncapped /api/scene-image route.
+  // Refuse requests to it until the $10/month server-side guard is installed.
+  gatewayReady=info.imageApiConfigured===true&&info.imageBudgetLimitUSD===10;
+  gatewayMessage=gatewayReady?'':info.imageBudgetLimitUSD===10?'ENABLE IMAGE BUDGET SETTINGS ON RENDER':'UPDATE THE RENDER IMAGE SERVER TO ENABLE CAPPED ART';
+ }catch(_){gatewayMessage='IMAGE SERVER UNAVAILABLE · TRY AGAIN LATER'}
+ return gatewayReady;
+}
 function clearScene(){visualToken++;clearObject();pack=null;packId='';packPending=null;currentArtKey='';lastRequestedKey='';status('');}
 async function paint(){if(!document.body.classList.contains('playing'))return;
  const w=activeWorld(),s=activeState(),a=artElement(),scene=getScene();if(!w||!s||!a||!scene)return;
- const id=s.scene||w.start||'start',key=sceneKey(w,id,scene);if(!safeId(w.id)||!safeId(id))return;
+ const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);if(!safeId(w.id)||!safeId(id))return;
  if(currentArtKey===key)return;currentArtKey=key;const token=++visualToken;
- status('LOADING SCENE ART…');
- // Keep the built-in scene-specific fallback until a distinct scene illustration is ready.
- // Reusing the same book cover for all scenes is worse than the existing background.
- const fallback=INDEX[w.id]?.path;
- if(!a.style.backgroundImage && fallback)display(fallback);
- const files=await getPack(w.id);if(token!==visualToken)return;
- let existing=imageFor(files,id);
- // In the bundled 3-act visual library, each chapter segment uses a different
- // plot-matched scene. Exact authored illustrations always take precedence.
- if(!existing&&files){
-  const ids=Object.keys(w.scenes||{});let idx=ids.indexOf(id);
-  if(idx<0)idx=ids.indexOf(String(id).split('__')[0]);
-  const act=Math.min(2,Math.floor(Math.max(0,idx)/Math.max(1,ids.length)*3));
-  existing=imageFor(files,'scene-'+act);
- }
- if(existing){
-   a.dataset.tlsSceneImage=existing.name;
-   if(a.dataset.tlsLastSceneImage!==existing.name){
-    a.classList.remove('tls35-scene-arriving');void a.offsetWidth;
-    a.classList.add('tls35-scene-arriving');
-   }
-   a.dataset.tlsLastSceneImage=existing.name;
-   display(objectFor(existing),true);status('');log('Scene art',w.id,id,'->',existing.name);return
-  }
+ clearObject();a.style.backgroundImage='none';expectedBackground='none';a.dataset.tlsSceneImage='pending:'+id;
+ status('LOADING THIS SCENE’S PICTURE…');
+ // Restore previously generated art without waiting for a remote pack on mobile.
  const cached=await cacheGet(key);if(token!==visualToken)return;
  if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
- if(!canGenerate()){a.dataset.tlsSceneImage='fallback:'+id;status('');console.warn('VISUAL: No story-specific illustration for scene',w.id,id,'— keeping base scene background, not duplicating the cover');return}
+ // Bundled art may be used only if this exact story and scene have their OWN painting.
+ if(!id.startsWith('generated-')&&w.id!=='nightfall-my-life'){
+  const files=await getPack(w.id);if(token!==visualToken)return;
+  const entry=imageFor(files,id);
+  if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
+ }
+ if(!canGenerate()){a.dataset.tlsSceneImage='unavailable:'+id;status(accessCode().length<16?'CONNECT ONLINE ART TO SEE NEW PICTURES':'ONLINE ART UNAVAILABLE');return}
+ if(!await cappedGatewayReady()){if(token!==visualToken)return;a.dataset.tlsSceneImage='server-unavailable:'+id;status(gatewayMessage);return}
  if(lastRequestedKey===key)return;lastRequestedKey=key;
  status('ILLUSTRATING THIS SCENE…');
  try{
+  // Rapidly skipped scenes should not consume the picture allowance.
+  await new Promise(resolve=>setTimeout(resolve,350));if(token!==visualToken)return;
   const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image'):'/api/scene-image',{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   method:'POST',headers:{'Content-Type':'application/json','X-TLS-Image-Code':accessCode()},body:JSON.stringify({
     key,story:w.title,genre:w.genre,hero:w.hero,mood:w.tone,scene:id,label:scene.label,title:scene.title,
-    speaker:scene.speaker,line:scene.line,narrative:scene.text,beat:(s.history||[]).length,
-    visualDirection:`This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Maintain recurring character appearance across this particular story. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    speaker:scene.speaker,line:scene.line,narrative:String(scene.text||'').slice(0,1750),beat:s.count||0,
+    audience:typeof tlsAudience==='function'?tlsAudience():{},
+    visualDirection:`${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Maintain recurring character appearance across this particular story. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
    })
   });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
   const blob=await toWebP(data.image);await cachePut(key,w.id,blob);
-  if(token!==visualToken)return;display(URL.createObjectURL(blob),true);status('');log('New unique scene image',w.id,id);
- }catch(err){if(token===visualToken){status('');console.warn('VISUAL: Live illustration unavailable, showing bundled art:',err.message)}}
+  if(token!==visualToken)return;a.dataset.tlsSceneImage='online:'+id;display(URL.createObjectURL(blob),true);status('');log('New unique scene image',w.id,id);
+ }catch(err){if(token===visualToken){lastRequestedKey='';status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
-function updateButton(){if(!button)return;button.textContent=canGenerate()?'✦ Live art: On':'✦ Live art: Off';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
-function setToggle(){let yes=false;try{yes=localStorage.getItem(PREF)==='true'}catch(_){return}
- if(!yes){if(typeof tlsOnlineAI==='function'&&!tlsOnlineAI()){alert('Turn on Online AI in Settings first. Bundled story images will still work offline.');return}
-  if(!confirm('Enable automatic scene-image generation? Each new scene that has no built-in illustration may use your online image API credits. Existing scenes are cached on this device.'))return;
+function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
+async function setToggle(){
+ if(accessCode().length<16){
+  const entered=prompt('Enter the NightFall picture access code from your online art server. This is NOT your OpenAI API key.');
+  if(entered===null)return;
+  if(entered.trim().length<16){alert('The picture access code must be at least 16 characters. Configure TLS_IMAGE_ACCESS_CODE on the server first.');return}
+  localStorage.setItem(CODE,entered.trim());localStorage.setItem(STUDIO_CODE,entered.trim());lastRequestedKey='';currentArtKey='';updateButton();paint();return;
  }
- localStorage.setItem(PREF,yes?'false':'true');updateButton();if(!yes){currentArtKey='';paint()}else{visualToken++;status('')}
+ try{
+  if(!await cappedGatewayReady())throw Error(gatewayMessage||'The capped image server needs an update.');
+  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget',{headers:{'X-TLS-Image-Code':accessCode()}});
+  const info=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(info.error||'Picture server is not ready');
+  alert('NightFall online art · '+info.month+'\nRemaining scene pictures: '+(info.availableRequests??'unavailable')+'\nThis image allowance is separate from story and voice API usage.');
+  lastRequestedKey='';currentArtKey='';paint();
+ }catch(error){
+  const message=String(error.message).slice(0,180);
+  alert('Online art setup: '+message+'\nCheck the image service settings on Render.');
+  if(!/UPDATE THE RENDER|ENABLE IMAGE BUDGET|IMAGE SERVER UNAVAILABLE/i.test(message)&&confirm('Replace the saved picture access code?')){
+   localStorage.removeItem(CODE);localStorage.removeItem(STUDIO_CODE);updateButton();
+  }
+ }
 }
 function attach(){if(attached)return;const a=artElement();if(!a)return;attached=true;
- observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(a,{attributes:true,attributeFilter:['data-scene-key']});
+ // A separate opaque painting layer guarantees that an older installed module
+ // cannot show a recycled scene behind the current artwork or loading state.
+ if(!document.getElementById('nfExactSceneArt')){
+  const layer=document.createElement('div');layer.id='nfExactSceneArt';
+  layer.setAttribute('aria-hidden','true');
+  layer.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;background-color:#21172d;background-size:cover;background-position:center 28%';
+  sourceArt()?.after(layer);
+ }
+ observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(sourceArt(),{attributes:true,attributeFilter:['data-scene-key']});
+ window.addEventListener('online',()=>{lastRequestedKey='';currentArtKey='';paint()});
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
- const toolbar=document.querySelector('#stage .story-topbar')||document.querySelector('#game .tools');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='font-size:11px;padding:7px 9px;min-height:34px';button.title='Enable or disable online scene illustrations. Built-in compressed artwork always works.';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ const toolbar=document.querySelector('#stage');
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Connect or check the capped online art service';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
@@ -152,3 +188,4 @@ window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
  actualAsset:artElement()?.dataset?.tlsSceneImage||null,packStory:packId||null})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
 })();
+

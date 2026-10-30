@@ -60,3 +60,183 @@ body.playing .talk-overlay:not(.hide){display:block!important;position:fixed!imp
 }
 @media(max-width:380px){body.tls-home-screen:not(.playing) .tls-home-hero{min-height:calc(100svh - 84px)!important}#storyGrid{gap:8px!important}body.playing .story-topbar{gap:5px!important}}
 @media(prefers-reduced-motion:reduce){#tlsV34Splash{transition:none!important}.scene-art{transition:none!important}}
+
+
+/* NightFall original cinematic mobile player. Designed for WebView and 4 GB RAM. */
+body.playing #stage.nightfall-cinema,
+body.playing #stage{background:#080c16!important;isolation:isolate}
+body.playing #stage .scene-art{background-size:cover!important;background-position:center 38%!important;will-change:auto}
+body.playing #stage .scene-art:before{
+  background:linear-gradient(180deg,rgba(2,6,15,.40) 0%,transparent 23%,transparent 47%,rgba(3,5,14,.55) 72%,#060712 100%)!important;
+}
+body.playing #stage .scan{display:none!important}
+body.playing #stage .scene-label,
+body.playing #stage .story-topbar,
+body.playing #stage .story-stats{display:none!important}
+body.playing #stage .nf-cinema-header{
+  position:absolute;z-index:34;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;
+  min-height:48px;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);
+  border-radius:30px;padding:5px 12px 5px 5px;
+  color:#fff;background:linear-gradient(105deg,rgba(11,16,30,.46),rgba(18,22,38,.30));
+  border:1px solid rgba(255,255,255,.18);font:500 13px/1.2 system-ui,sans-serif;
+  box-shadow:0 8px 28px #0004;
+}
+body.playing #stage .nf-cinema-header .nf-cinema-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.playing #stage .nf-cinema-header .nf-cinema-scene-label{font-size:10px;letter-spacing:.15em;color:#e8d0db}
+body.playing #stage .nf-cinema-count{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
+body.playing #stage .nf-cinema-header button{
+  appearance:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;
+  border:1px solid #ffffff36;color:#fff;background:#ffffff19;font:32px/1 system-ui;flex:0 0 auto;
+}
+body.playing #stage .story-overlay{
+  position:absolute!important;z-index:19!important;left:0!important;right:0!important;
+  bottom:calc(169px + env(safe-area-inset-bottom))!important;
+  width:100%!important;max-width:none!important;max-height:43dvh!important;
+  padding:10px 21px 8px!important;overflow:auto!important;
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,transparent,rgba(3,5,16,.19) 20%,rgba(5,7,18,.62) 95%)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
+  scrollbar-width:thin;scrollbar-color:#ffffff3d transparent;
+}
+body.playing #stage .story-overlay #chapterTitle{display:none!important}
+/* The installed Life Story update may still inject its old action form.
+   One cinematic composer remains; the old engine can still run behind it. */
+body.playing #stage .nf-legacy-action-hidden{display:none!important}
+body.playing #stage .story-overlay #narrative,
+body.playing #stage .story-overlay .caption p{
+  font:normal clamp(15px,4.2vw,19px)/1.43 Georgia,'Times New Roman',serif!important;
+  color:#fff!important;letter-spacing:.01em;text-shadow:0 2px 7px #000e!important;
+  white-space:pre-wrap;
+}
+body.playing #stage .story-overlay .caption{padding:0 0 7px!important}
+body.playing #stage .story-overlay .caption b{
+  color:#eebdcf!important;font:700 10px/1.2 system-ui,sans-serif!important;
+  letter-spacing:.23em!important;margin-bottom:7px!important;
+}
+body.playing #stage .story-overlay .caption p{font-size:clamp(16px,4.6vw,20px)!important}
+/* Current beat only. The complete plot/dialogue stays in private saved state. */
+body.playing #stage .story-overlay #narrative{
+  display:block!important;-webkit-line-clamp:unset!important;
+  overflow:visible!important;max-height:none!important;
+  white-space:normal!important;
+}
+body.playing #stage .story-overlay .caption p{
+  display:block!important;-webkit-line-clamp:unset!important;
+  overflow:visible!important;
+}
+body.playing.nf-has-dialogue #stage .story-overlay .caption{display:none!important}
+body.playing #stage .nf-cinema-dialogue[hidden]{display:none!important}
+body.playing #stage .nf-cinema-dialogue{display:flex;flex-direction:column;gap:8px;margin:9px 0 13px}
+body.playing #stage .nf-action-echo{margin:3px 0 10px;color:#f6dfec;font:italic 14px/1.35 Georgia,serif;text-shadow:0 2px 7px #000e}
+body.playing #stage .nf-action-echo[hidden]{display:none!important}
+body.playing #stage .nf-dialogue-line{border-left:2px solid #e6aacb;padding:2px 0 3px 11px}
+body.playing #stage .nf-dialogue-speaker{color:#f0bad3;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+body.playing #stage .nf-dialogue-text{color:#fff;margin:4px 0 0;font:normal clamp(15px,4.4vw,19px)/1.43 Georgia,serif;white-space:pre-wrap;text-shadow:0 2px 7px #000e}
+body.playing #stage .story-overlay .choices{display:flex!important;flex-direction:column!important;gap:0!important;margin:12px 0 0!important}
+body.playing #stage .story-overlay .choices .choice{
+  width:100%;min-height:46px!important;display:block!important;margin:0!important;
+  padding:12px 8px 12px 28px!important;text-align:left!important;
+  border:0!important;border-bottom:1px solid #ffffff30!important;
+  border-radius:0!important;background:transparent!important;
+  color:#fff!important;font:normal clamp(14px,4.2vw,18px)/1.3 Georgia,serif!important;
+  box-shadow:none!important;position:relative;text-shadow:0 2px 5px #000b;
+}
+body.playing #stage .story-overlay .choices .choice:before{content:'↣';position:absolute;left:2px;top:12px;color:#edb6ce;font:22px/1 Georgia,serif}
+body.playing #stage .story-overlay .choices .choice:active,
+body.playing #stage .story-overlay .choices .choice:focus-visible{background:#f8b5d51b!important;outline:1px solid #f8b5d555!important}
+body.playing #stage .story-overlay .nf-continue-story{
+  display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:11px 16px;
+  color:#fff;background:#a1609852;border:1px solid #edb6ce88;border-radius:16px;
+  font:600 14px/1.4 system-ui,sans-serif;text-align:center;
+}
+body.playing #stage .story-overlay .nf-continue-story:focus-visible{outline:2px solid #ffcff0;outline-offset:2px}
+body.playing #stage .story-overlay .choice strong,
+body.playing #stage .story-overlay .choice-hint,
+body.playing #stage .story-overlay>.tools{display:none!important}
+body.playing #stage .nf-cinema-composer{
+  display:flex;align-items:center;gap:6px;position:absolute;z-index:31;
+  left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));height:54px;
+  border:1px solid #ffffff25;border-radius:30px;padding:6px;
+  background:linear-gradient(95deg,rgba(19,26,42,.42),rgba(32,23,45,.32));
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  box-shadow:0 5px 18px #0003;
+}
+body.playing #stage .nf-cinema-composer .nf-cinema-input{
+  min-width:0;flex:1;height:42px;background:transparent;border:0;outline:0;
+  color:#fff;font:15px system-ui,sans-serif;padding:0 3px;
+}
+body.playing #stage .nf-cinema-composer .nf-cinema-input::placeholder{color:#bbb7ca}
+body.playing #stage .nf-cinema-composer .nf-cinema-tool{
+  flex:0 0 auto;min-width:35px;height:40px;padding:0 8px;border:0;border-radius:25px;
+  color:#fff;background:#ffffff1c;font:600 12px system-ui,sans-serif;
+}
+body.playing #stage .nf-cinema-composer [data-role='mode']{min-width:48px}
+body.playing #stage .nf-cinema-composer [data-role='fate']{font-size:11px;min-width:47px}
+body.playing #stage .nf-cinema-composer [data-role='grow']{font-size:11px;min-width:48px;background:#a780c033}
+body.playing #stage .nf-cinema-composer [hidden]{display:none!important}
+body.playing #stage .nf-cinema-composer [data-role='send']{
+  width:42px;background:linear-gradient(120deg,#b65b8b,#8756aa);font-size:23px;
+}
+body.playing #stage .nf-cinema-composer button:disabled{opacity:.45}
+body.playing #stage .nf-cinema-status{
+  position:absolute;z-index:30;left:23px;right:23px;
+  bottom:calc(140px + env(safe-area-inset-bottom));min-height:16px;margin:0;
+  text-align:center;color:#d7dcef;text-shadow:0 1px 4px #000;
+  font:11px/1.2 system-ui,sans-serif;pointer-events:none;
+}
+body.playing #stage .nf-cinema-status.nf-error{color:#ffd2d2}
+body.playing #stage .nf-cinema-toolbar{
+  position:absolute;z-index:31;left:7px;right:7px;bottom:calc(8px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+  color:#e9e9f4;
+}
+body.playing #stage .nf-cinema-toolbar button{
+  border:0;border-radius:9px;background:transparent;color:inherit;
+  min-height:59px;padding:8px 1px;font:500 12px/1.4 system-ui,sans-serif;
+}
+body.playing #stage .nf-cinema-toolbar button:active{background:#a86aa244}
+body.playing #stage #nfCinemaReveal{display:none}
+body.playing.nf-image-only #stage .story-overlay,
+body.playing.nf-image-only #stage .nf-cinema-composer,
+body.playing.nf-image-only #stage .nf-cinema-toolbar,
+body.playing.nf-image-only #stage #tlsLiveSceneArtButton,
+body.playing.nf-image-only #stage .nf-cinema-status{display:none!important}
+body.playing.nf-image-only #stage #nfCinemaReveal{
+  display:block;position:absolute;z-index:40;bottom:calc(20px + env(safe-area-inset-bottom));
+  right:16px;background:#0d1227aa;color:#fff;border:1px solid #ffffff4a;
+  padding:12px 18px;border-radius:40px;font:13px system-ui,sans-serif;
+}
+body.playing.nf-reader-mode #stage .story-overlay,
+body.playing.nf-reader-mode #stage .nf-cinema-composer,
+body.playing.nf-reader-mode #stage .nf-cinema-toolbar,
+body.playing.nf-reader-mode #stage #tlsLiveSceneArtButton,
+body.playing.nf-reader-mode #stage .nf-cinema-status{display:none!important}
+body.playing #stage .nf-cinema-reader[hidden]{display:none!important}
+body.playing #stage .nf-cinema-reader{
+  position:absolute;z-index:39;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));
+  max-height:47dvh;overflow:auto;padding:22px 25px 25px;
+  color:#fff;background:linear-gradient(180deg,transparent,rgba(3,5,16,.72) 20%,#070813e8 100%);
+  border:0;text-align:center;
+}
+body.playing #stage .nf-reader-head{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px}
+body.playing #stage .nf-reader-speaker{flex:1;min-width:0;color:#ecc1d4;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.19em;text-align:left}
+body.playing #stage .nf-reader-text{font:normal clamp(20px,5.5vw,26px)/1.53 Georgia,serif;white-space:pre-wrap;text-shadow:0 2px 8px #000c}
+body.playing #stage .nf-reader-head button{background:#171a3099;border:1px solid #ffffff2b;border-radius:30px;color:#fff;padding:9px 12px;font:12px system-ui,sans-serif}
+body.playing.nf-generating #stage .story-overlay .choice{pointer-events:none;opacity:.6}
+@media(max-height:650px){
+  body.playing #stage .story-overlay{max-height:35dvh!important}
+  body.playing #stage .nf-cinema-header{min-height:37px}
+  body.playing #stage .nf-cinema-toolbar button{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){body.playing #stage .scene-art{animation:none!important;transition:none!important}}
+
+/* NightFall current-beat view. The game keeps its state and canon memory, but
+   the player's screen never exposes a scrolling history of previous turns. */
+body.playing #privateStoryMemory,
+body.playing #history,
+body.playing #game .log:has(#history){display:none!important}
+body.playing #stage .nf-cinema-dialogue{max-height:none;overflow:visible}
+body.playing #stage .story-overlay{scrollbar-width:none!important}
+body.playing #stage .story-overlay::-webkit-scrollbar{display:none}
+body.playing #stage .story-overlay{overscroll-behavior:contain;overflow-anchor:none;padding-bottom:18px!important}
+

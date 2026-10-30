@@ -13,7 +13,7 @@ const el=(type,props={},text)=>{const node=document.createElement(type);for(cons
 const button=(label,click,style='')=>{const b=el('button',{type:'button',class:style},label);b.addEventListener('click',click);return b};
 const field=(label,value,onChange,kind='text')=>{const wrap=el('label',{},label);const input=el('input',{type:kind});input.value=value??'';input.addEventListener('change',()=>onChange(input.value));wrap.append(input);return wrap};
 const status=message=>{const n=document.getElementById('tlsDevStatus');if(n)n.textContent=message};
-function clear(){card.replaceChildren();const head=el('div',{class:'tls-dev-head'});const title=el('div');title.append(el('h2',{},'✦ ADMIN / DEVELOPER'),el('p',{},'The Last Signal · local tools'));head.append(title,button('✕ Close',close));card.append(head)}
+function clear(){card.replaceChildren();const head=el('div',{class:'tls-dev-head'});const title=el('div');title.append(el('h2',{},'✦ ADMIN / DEVELOPER'),el('p',{},'NightFall · local tools'));head.append(title,button('✕ Close',close));card.append(head)}
 function notice(text){card.append(el('div',{class:'tls-dev-note'},text))}
 function footer(){const s=el('p',{class:'tls-dev-status',id:'tlsDevStatus'},'');card.append(s)}
 function close(){root.classList.add('tls-dev-hidden');active='';}

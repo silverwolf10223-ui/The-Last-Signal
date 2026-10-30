@@ -21,7 +21,7 @@ const current=()=>{try{if(typeof selected==='undefined'||typeof state==='undefin
 const profile=()=>{try{return JSON.parse(localStorage.getItem('tls_player_profile_v1')||'{}')}catch{return {}}};
 const adult=()=>Number(profile().age)>=18;
 function log(type,value){console.info('TLS v2.6 '+type+':',value)}
-function header(title,subtitle,mode){active=mode;root.hidden=false;root.dataset.mode=mode;screenHead.replaceChildren(h('div','tls26-head-text',''),btn('✕',close));const info=screenHead.firstChild;info.append(h('span','tls26-kicker','✦ THE LAST SIGNAL / v2.6'),h('h2','',title),h('p','',subtitle));screenHead.lastChild.onclick=close;content.replaceChildren();root.querySelector('.tls26-banner').style.backgroundImage=`linear-gradient(0deg,#080f23d9,#060c1a12),url("${heroFor(mode)}")`;
+function header(title,subtitle,mode){active=mode;root.hidden=false;root.dataset.mode=mode;screenHead.replaceChildren(h('div','tls26-head-text',''),btn('✕',close));const info=screenHead.firstChild;info.append(h('span','tls26-kicker','✦ NIGHTFALL / PLAY'),h('h2','',title),h('p','',subtitle));screenHead.lastChild.onclick=close;content.replaceChildren();root.querySelector('.tls26-banner').style.backgroundImage=`linear-gradient(0deg,#080f23d9,#060c1a12),url("${heroFor(mode)}")`;
  root.scrollTop=0;}
 function close(){root.hidden=true;active='';}
 function info(message){content.append(h('p','tls26-note',message))}
@@ -43,7 +43,7 @@ function enrichChoices(scene,choices){if(!Array.isArray(choices))return choices;
  const text=String([scene?.text,scene?.line,scene?.label].join(' '));const short=text.replace(/\s+/g,' ').trim();
  const nouns=(short.match(/(?:the|a|an)\s+([a-z-]+(?:\s+[a-z-]+){0,2})/ig)||[]).map(t=>t.toLowerCase().replace(/^(the|a|an)\s+/,'')).filter(t=>t.length>4).slice(0,3);
  const subject=nouns[0]||'the situation';
- const prompts=[`Investigate ${subject} before moving on`,`Ask what ${subject} means for the group`,`Take a careful route around ${subject}`,`Act before ${subject} becomes a greater threat`];
+ const prompts=[`Take a closer look at ${subject}`,`Ask about ${subject}`,`Move carefully past ${subject}`,`Make a move concerning ${subject}`];
  return choices.map((entry,i)=>{if(!Array.isArray(entry))return entry;const v=[...entry],label=String(v[1]||'');
   if(/^(continue|go on|next|okay|ok|yes|no|decide|choose|proceed|move on|wait|leave)$/i.test(label.trim())||label.length<5){v[1]=prompts[i%4]}
   return v;});
@@ -119,7 +119,7 @@ function openStudio(){header('Image Studio','Choose your art style, subject, fra
   result.textContent='Preparing image…';const visual=artFallback(description,artStyle.value,shot.value);
   try{
    if(mode.value==='online'){
-    const r=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/studio-image'):'/api/studio-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:description,style:artStyle.value,shot:shot.value,age:profile().age,mature:mature.checked,characterLock:lock.checked,hero:current()?.world.hero||''})});
+    const r=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/studio-image'):'/api/studio-image',{method:'POST',headers:typeof tlsImageHeaders==='function'?tlsImageHeaders():{'Content-Type':'application/json'},body:JSON.stringify({prompt:description,style:artStyle.value,shot:shot.value,age:profile().age,mature:mature.checked,characterLock:lock.checked,hero:current()?.world.hero||''})});
     const data=await r.json().catch(()=>({}));if(!r.ok||!data.image)throw Error(data.error||`Image generation HTTP ${r.status}`);
     last={src:data.image,title:description.slice(0,120),generated:true,style:artStyle.value,createdAt:Date.now()};result.textContent='AI image generated. Save it to your gallery.';
    }else{last={...visual,prompt:description,style:artStyle.value,createdAt:Date.now()};result.textContent='Offline illustrated composition ready (bundled artwork, not AI-generated).';}
@@ -163,7 +163,7 @@ function openDirector(){header('Scene Director','Refine the mood, regenerate vis
  content.append(btn('View alternate decisions and endings',openPaths));
  info('Changing visual direction affects image prompts. AI story rewrites need a working online or offline text generator.');
 }
-function openModes(){header('Play Modes','Choose how you want to spend time inside The Last Signal.','modes');const modes=[['◈ Story Mode',()=>{close();document.getElementById('selectOption')?.click()}],['☷ Character Chat',openTalk],['✦ Image Studio',openStudio],['♡ Romance / Drama',()=>{close();document.getElementById('selectOption')?.click()}],['◇ World Sandbox',openSandbox],['✧ Scene Director',openDirector],['⌖ World Map',openWorld],['▧ Gallery',openGallery]];
+function openModes(){header('Play Modes','Choose how you want to spend time inside NightFall.','modes');const modes=[['◈ Story Mode',()=>{close();document.getElementById('selectOption')?.click()}],['☷ Character Chat',openTalk],['✦ Image Studio',openStudio],['♡ Romance / Drama',()=>{close();document.getElementById('selectOption')?.click()}],['◇ World Sandbox',openSandbox],['✧ Scene Director',openDirector],['⌖ World Map',openWorld],['▧ Gallery',openGallery]];
  for(const [label,fn] of modes)content.append(btn(label,fn,'tls26-mode-button'));}
 function openSandbox(){header('Sandbox & Creative Tools','Explore characters and scenes without restarting a story.','sandbox');const c=current();info(c?'Current story: '+c.world.title+'. Use these tools to explore freely.':'Start a story to unlock its scene context.');
  for(const [label,fn] of [['Create a character',openCharacters],['Talk to someone',openTalk],['Generate a scene image',openStudio],['Browse the world',openWorld],['Read lorebook',openLore],['Explore branches',openPaths],['Direct the scene',openDirector]])content.append(btn(label,fn,'tls26-mode-button'));
@@ -173,7 +173,7 @@ function openDeveloper(){header('Story Engine Diagnostics','Inspect the live sce
  content.append(btn('Copy diagnostic snapshot',()=>navigator.clipboard?.writeText(pre.textContent).then(()=>alert('Copied')).catch(()=>alert('Copy is not available.')),'tls26-primary'));
 }
 function addStoryButtons(){const nav=by('gameNav');if(nav&&!nav.querySelector('.tls26-nav-item'))for(const [label,fn] of [['☷ Character Chat',openTalk],['✦ Image Studio',openStudio],['◈ Lorebook',openLore],['↗ Branch Map',openPaths],['✧ Scene Director',openDirector],['▧ Gallery',openGallery]]){const b=btn(label,()=>{document.getElementById('gameDrawer')?.classList.add('hide');fn()},'btn tls26-nav-item');nav.append(b)};}
-function boot(){if(by('tls26-overlay'))return;root=h('section','tls26-overlay');root.id='tls26-overlay';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','The Last Signal extra tools');
+function boot(){if(by('tls26-overlay'))return;root=h('section','tls26-overlay');root.id='tls26-overlay';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','NightFall extra tools');
  const shell=h('div','tls26-shell');shell.append(h('div','tls26-banner'));screenHead=h('div','tls26-head');content=h('div','tls26-content');shell.append(screenHead,content);root.append(shell);document.body.append(root);root.addEventListener('click',e=>{if(e.target===root)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden)close()});
  buildHome();addStoryButtons();const anchor=by('entryOptions');if(anchor){const mode=btn('✧ All Play Modes',openModes,'tls26-mode-home');anchor.append(mode)};
  log('ready','UI and scene tools loaded');}

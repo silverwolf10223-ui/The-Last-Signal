@@ -84,14 +84,14 @@ window.TLSWebAutoUpdate={check};
  const match={
   'moonlit-academy':'moonlit-academy',
   'spirit-train':'spirit-train',
-  'tls-adult-017':'a-kiss-before-winter',
-  'bonus-world-12':'dreamfall-academy',
-  'bonus-world-32':'dreamfall-academy',
-  'bonus-world-52':'dreamfall-academy',
-  'bonus-world-72':'dreamfall-academy',
+  'tls-adult-017':'tls-adult-017',
+  'bonus-world-12':'bonus-world-12',
+  'bonus-world-32':'bonus-world-32',
+  'bonus-world-52':'bonus-world-52',
+  'bonus-world-72':'bonus-world-72',
  };
  const url=id=>match[id]?'/covers/live/'+match[id]+'.webp':null;
- const official=id=>match[id]?'https://the-last-signal-1.onrender.com'+url(id):null;
+ const official=id=>match[id]?TLS_BACKEND+url(id):null;
  function paintCovers(){
   const cards=document.querySelectorAll('#storyGrid [data-story-id]');
   cards.forEach(card=>{

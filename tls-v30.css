@@ -40,3 +40,11 @@ body[data-tls-theme="ocean"] .tls-menu-card,body[data-tls-theme="ocean"] .btn.pr
 body[data-tls-theme="rose"] .tls-menu-card,body[data-tls-theme="rose"] .btn.primary{border-color:#e778ab!important}
 body[data-tls-theme="forest"] .tls-menu-card,body[data-tls-theme="forest"] .btn.primary{border-color:#67cfa2!important}
 body.playing #stage[data-mood="survival"]:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 30%,#04071166 100%);mix-blend-mode:multiply}
+
+/* v3.4.1: Search results visible and keyboard-friendly on Android. */
+.tls-v30-search-wrap{position:relative;min-width:0;display:flex;align-items:center}
+.tls-v30-search-wrap .tls-v30-field{padding-right:40px}
+.tls-v30-clear{position:absolute;right:4px;top:4px;bottom:4px;min-width:34px;border:0;border-radius:9px;color:#f4ecff;background:#2b2856;cursor:pointer}
+.tls-v30-clear[hidden],.tls-v30-empty[hidden]{display:none!important}
+.tls-v30-empty{padding:18px;margin:10px 0;border:1px dashed #8a80c2;background:#111936;border-radius:14px;color:#c9ddff;font-size:14px}
+.tls-v30-match{display:inline-block;margin:8px 0 0;padding:3px 9px;border-radius:99px;border:1px solid #8b75d0;background:#332154;color:#e6ddff;font-size:11px}

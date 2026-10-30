@@ -3,7 +3,7 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const isApp=location.hostname==='appassets.androidplatform.net';
- const server='https://the-last-signal-1.onrender.com';
+ const server=typeof TLS_BACKEND==='string'?TLS_BACKEND:location.origin;
  const endpoint=isApp?server+'/api/content-pack':'/api/content-pack';
  const STATUS=$('tlsV28PublishStatus');
  const status=t=>{if(STATUS)STATUS.textContent=t;};

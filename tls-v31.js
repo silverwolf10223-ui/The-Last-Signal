@@ -44,7 +44,7 @@ function init(){
   if(window.TLSWebUpdateNative){status.textContent='Downloading verified website files…';window.TLSWebUpdateNative.refresh();}
   else{status.textContent='Web browser: reload to receive the latest published website.';location.reload();}
  };bar.append(btn);
- const admin=node('a','', 'Upload panel ↗');admin.href='https://the-last-signal-1.onrender.com/admin-content.html';bar.append(admin);
+ const admin=node('a','', 'Upload panel ↗');admin.href=TLS_BACKEND+'/admin-content.html';bar.append(admin);
  const settings=$('tlsV28PublishStatus')?.parentElement||$('tlsV28AdminHub')?.parentElement;
  if(settings)settings.append(bar);
  window.TLSCharacterInbox={open,maybeDeliver};

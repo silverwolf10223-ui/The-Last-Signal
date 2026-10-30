@@ -1,0 +1,91 @@
+/* The Last Signal 5.5 — save-contained RPG rules. Offline, dependency-free.
+   Rule/state changes originate here, not from unvalidated AI narration. */
+(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.TLSRPGEngine=api;})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:null,function(){'use strict';
+const LIMITS={journal:160,memories:80,events:180,quests:40,combatLog:45,npcs:65,places:80};
+const trim=(x,n=200)=>String(x??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
+const pick=(arr)=>arr[randomInt(arr.length)];
+function randomInt(max){if(!Number.isSafeInteger(max)||max<1)throw Error('Invalid random bound');try{if(typeof crypto!=='undefined'&&crypto.getRandomValues){const a=new Uint32Array(1);const maxUnbiased=Math.floor(4294967296/max)*max;do{crypto.getRandomValues(a)}while(a[0]>=maxUnbiased);return a[0]%max;}}catch(_){}return Math.floor(Math.random()*max)}
+function make(story='Unknown world'){
+ return {schema:1,story:trim(story,110),mode:'campaign',style:'novel',rules:{checks:'roll',difficulty:12,combat:'turn',damage:'normal'},
+ hero:{name:'',species:'Human',className:'Wanderer',identity:'',personality:'',outfit:'Travel clothes',backstory:'',powers:[],abilities:[],level:1,xp:0,skillPoints:0,stats:{strength:10,agility:10,intellect:10,magic:10,charisma:10},hp:100,maxHp:100,energy:50,maxEnergy:50,coins:40,titles:[],skills:{}},
+ canon:[],journal:[],threads:[],quests:[],npcs:{},relationships:{},map:[{id:'origin',name:'Starting location',discovered:true,travel:0}],location:'origin',world:{day:1,hour:9,weather:'Clear',factions:{},changes:[],rumors:[],home:null},combat:null,checks:[],gear:[],crafting:[],chat:[],milestones:[],updatedAt:Date.now()};
+}
+function ensure(obj,story){const fallback=make(story);if(!obj||typeof obj!=='object'||Array.isArray(obj))return fallback;
+ for(const k of ['hero','world','rules'])if(!obj[k]||typeof obj[k]!=='object'||Array.isArray(obj[k]))obj[k]=fallback[k];
+ for(const k of ['canon','journal','threads','quests','map','checks','gear','crafting','chat','milestones'])if(!Array.isArray(obj[k]))obj[k]=[];
+ for(const k of ['npcs','relationships'])if(!obj[k]||typeof obj[k]!=='object'||Array.isArray(obj[k]))obj[k]={};
+ for(const k of ['stats','skills'])if(!obj.hero[k]||typeof obj.hero[k]!=='object'||Array.isArray(obj.hero[k]))obj.hero[k]={...fallback.hero[k]};
+ for(const k of ['powers','abilities','titles'])if(!Array.isArray(obj.hero[k]))obj.hero[k]=[];
+ for(const k of ['factions'])if(!obj.world[k]||typeof obj.world[k]!=='object')obj.world[k]={};
+ for(const k of ['changes','rumors'])if(!Array.isArray(obj.world[k]))obj.world[k]=[];
+ for(const k of ['hp','maxHp','energy','maxEnergy','coins','xp','level','skillPoints'])obj.hero[k]=clamp(obj.hero[k]??fallback.hero[k],0,999999);
+ obj.mode=['campaign','endless','character','group','free','gm','observer','challenge'].includes(obj.mode)?obj.mode:'campaign';
+ obj.style=['novel','visual','webtoon','messages','jrpg'].includes(obj.style)?obj.style:'novel';
+ return obj;}
+function log(s,type,message,extra){s=ensure(s);const row={type:trim(type,28),text:trim(message,500),at:Date.now(),...extra};s.journal.unshift(row);s.journal.length=Math.min(s.journal.length,LIMITS.journal);s.updatedAt=row.at;return row;}
+function fact(s,description,locked=true){s=ensure(s);const value=trim(description,450);if(value.length<3)throw Error('Write a fact with at least three characters');
+ if(s.canon.some(x=>x.text.toLowerCase()===value.toLowerCase()))return false;s.canon.unshift({text:value,locked:!!locked,at:Date.now()});s.canon.length=Math.min(s.canon.length,LIMITS.memories);log(s,'canon',value);return true;}
+function deleteFact(s,index){const row=s.canon[index];if(!row)return false;s.canon.splice(index,1);log(s,'canon','Removed a previous fact: '+row.text);return true;}
+function thread(s,text){const value=trim(text,260);if(value.length<3)throw Error('Enter a plot thread');if(s.threads.some(t=>t.title.toLowerCase()===value.toLowerCase()))return;
+ s.threads.unshift({id:'thread-'+Date.now()+'-'+randomInt(99999),title:value,status:'open',createdAt:Date.now()});s.threads=s.threads.slice(0,45);log(s,'thread','New open thread: '+value);}
+function resolveThread(s,id){const q=s.threads.find(t=>t.id===id);if(q){q.status='resolved';log(s,'thread','Resolved: '+q.title)}return !!q;}
+function npc(s,name,options={}){s=ensure(s);const label=trim(name,65);if(!label)return null;const id=label.toLowerCase();if(!s.npcs[id]&&Object.keys(s.npcs).length>=LIMITS.npcs)return null;
+ const row=s.npcs[id]||(s.npcs[id]={name:label,trust:50,friendship:0,personality:'',goal:'',secret:'',schedule:'',memories:[],lastSeen:null,independentActions:0});
+ for(const [k,v] of Object.entries(options))if(['personality','goal','secret','schedule'].includes(k))row[k]=trim(v,200);
+ return row;}
+function rememberNPC(s,name,message,delta=0){const p=npc(s,name);if(!p)return null;p.trust=clamp(p.trust+Number(delta||0),0,100);p.friendship=clamp(p.friendship+Math.max(-4,Math.min(4,delta)),0,100);p.memories.unshift({text:trim(message,300),at:Date.now()});p.memories=p.memories.slice(0,16);p.lastSeen={day:s.world.day,hour:s.world.hour};log(s,'relationship',p.name+': '+trim(message,140));return p;}
+function exp(s,amount,reason='Experience earned'){const h=s.hero;const old=h.level;h.xp+=clamp(amount,0,10000);let levels=0;while(h.xp>=h.level*100&&levels<40){h.xp-=h.level*100;h.level++;h.skillPoints+=2;h.maxHp+=6;h.hp=Math.min(h.maxHp,h.hp+6);levels++;}log(s,'xp',reason+' +'+amount+' XP'+(h.level>old?` · Level ${h.level}!`:''));return h.level-old;}
+function train(s,stat){const h=s.hero;if(!['strength','agility','intellect','magic','charisma'].includes(stat))throw Error('Unknown attribute');
+ if(h.skillPoints>0){h.skillPoints--;h.stats[stat]=clamp((Number(h.stats[stat])||10)+1,1,40);log(s,'training',stat+' increased to '+h.stats[stat]);return 'Increased '+stat+' to '+h.stats[stat]}
+ if(h.coins<10)throw Error('Training requires 10 coins or 1 skill point');h.coins-=10;exp(s,8,'Trained '+stat);return 'Training completed: +8 XP for 10 coins';}
+function advance(s,hours){const w=s.world;hours=clamp(Math.round(hours),1,168);w.hour=(Number(w.hour)||0)+hours;while(w.hour>=24){w.hour-=24;w.day++;}
+ const cycle=['Clear','Cloudy','Rain','Windy','Fog','Clear','Storm'];if(w.hour%6<3||hours>=6)w.weather=pick(cycle);
+ const names=Object.keys(s.npcs);for(const key of names.slice(0,20)){const person=s.npcs[key];if(person.goal&&randomInt(4)===0){person.independentActions++;const action='Continued pursuing '+person.goal+' (day '+w.day+')';person.memories.unshift({text:action,at:Date.now()});person.memories=person.memories.slice(0,16);}}
+ log(s,'world',`Time advanced ${hours}h · Day ${w.day}, ${String(w.hour).padStart(2,'0')}:00 · ${w.weather}`);return w;}
+function place(s,name,travel=1){const label=trim(name,90);if(!label)throw Error('Enter a place');let row=s.map.find(p=>p.name.toLowerCase()===label.toLowerCase());if(!row){if(s.map.length>=LIMITS.places)throw Error('Map is full');row={id:'place-'+Date.now()+'-'+randomInt(9999),name:label,discovered:true,travel:clamp(travel,1,72)};s.map.push(row);log(s,'map','Discovered '+row.name)}return row;}
+function travel(s,id){const row=s.map.find(p=>p.id===id);if(!row)throw Error('Place is not on the map');if(s.combat)throw Error('Resolve or escape combat before traveling');s.location=id;advance(s,Math.max(1,row.travel||1));log(s,'travel','Arrived at '+row.name);return row;}
+function faction(s,name,delta){const n=trim(name,70);if(!n)throw Error('Enter a faction');s.world.factions[n]=clamp((s.world.factions[n]||0)+Number(delta||0),-100,100);log(s,'faction',n+' reputation: '+s.world.factions[n]);return s.world.factions[n];}
+function change(s,description){const text=trim(description,320);if(text.length<3)throw Error('Enter a world change');s.world.changes.unshift({text,at:Date.now()});s.world.changes=s.world.changes.slice(0,70);log(s,'world',text);}
+function quest(s,title,objective='Complete the objective',reward=25){const name=trim(title,120);if(!name)throw Error('Quest needs a name');const q={id:'quest-'+Date.now()+'-'+randomInt(9999),name,objective:trim(objective,220),reward:clamp(reward,0,500),status:'open',at:Date.now()};s.quests.unshift(q);s.quests=s.quests.slice(0,LIMITS.quests);log(s,'quest','Quest accepted: '+q.name);return q;}
+function completeQuest(s,id){const q=s.quests.find(q=>q.id===id);if(!q||q.status!=='open')return false;q.status='completed';exp(s,q.reward,'Completed quest '+q.name);s.hero.coins+=Math.ceil(q.reward/2);log(s,'quest','Completed '+q.name);return true;}
+function roll(s,skill='agility',difficulty=null){if(!s.hero.stats[skill])throw Error('Unknown skill');const dc=clamp(difficulty??s.rules.difficulty,2,30);
+ const die=randomInt(20)+1,bonus=Math.floor((Number(s.hero.stats[skill])-10)/2),total=die+bonus,pass=s.rules.checks==='success'?true:total>=dc;
+ const row={skill,die,bonus,total,dc,pass,at:Date.now()};s.checks.unshift(row);s.checks=s.checks.slice(0,45);log(s,'dice',`${skill} d20 ${die} ${bonus>=0?'+':''}${bonus} = ${total} / ${dc} · ${pass?'SUCCESS':'FAILURE'}`);return row;}
+function startBattle(s,name='Unknown enemy',difficulty=1,boss=false){if(s.combat)throw Error('A battle is already active');const tier=clamp(Math.round(difficulty),1,20),maxHp=(boss?75:38)+tier*16;
+ s.combat={enemy:trim(name,80)||'Unknown enemy',level:tier,boss:!!boss,maxHp,hp:maxHp,phase:1,turn:1,guard:false,ended:false,log:[],at:Date.now()};log(s,'battle','Battle started against '+s.combat.enemy);return s.combat;}
+function battle(s,action){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false;
+ if(action==='escape'){const r=roll(s,'agility',10+b.level);if(r.pass){s.combat=null;log(s,'battle','Escaped from '+b.enemy);return {finished:true,text:'You escaped the encounter.'}}note='Escape failed. ';}
+ else if(action==='talk'){const r=roll(s,'charisma',11+b.level);if(r.pass){s.combat=null;log(s,'battle','Resolved fight peacefully with '+b.enemy);exp(s,15+b.level*4,'Negotiation');return {finished:true,text:'You resolved the encounter without violence.'}}note='Negotiation failed. ';}
+ else if(action==='heal'){if(h.coins<8)throw Error('Healing supplies cost 8 coins');h.coins-=8;h.hp=clamp(h.hp+25,0,h.maxHp);note='Recovered 25 HP. ';}
+ else if(action==='defend'){b.guard=true;note='You brace for the next attack. ';}
+ else if(action==='skill'){if(h.energy<10)throw Error('Not enough energy (requires 10)');h.energy-=10;const r=roll(s,'magic',11+b.level);const dmg=r.pass?Math.max(4,12+randomInt(12)+Math.floor(h.stats.magic/2)):3;b.hp=Math.max(0,b.hp-dmg);note=`Special skill inflicted ${dmg} damage. `;}
+ else if(action==='attack'){const r=roll(s,'strength',9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
+ else throw Error('Unknown battle action');
+ if(b.hp<=0){s.combat=null;won=true;const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
+ else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
+ log(s,'battle',note);if(s.combat){b.log.unshift(note);b.log=b.log.slice(0,LIMITS.combatLog)}return {finished:won,text:note};}
+function rest(s){if(s.combat)throw Error('You cannot rest during a battle');advance(s,8);s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+40);s.hero.energy=s.hero.maxEnergy;log(s,'rest','Restored HP and energy');}
+const recipes=[{name:'Healing Potion',materials:'Herbs',cost:8,type:'Consumables'},{name:'Iron Dagger',materials:'Iron Ore',cost:15,type:'Weapons'},{name:'Mana Charm',materials:'Moon Dust',cost:18,type:'Equipment'},{name:'Traveler Cloak',materials:'Cloth',cost:10,type:'Armor'}];
+function craft(s,name,inventory){const recipe=recipes.find(r=>r.name===name);if(!recipe)throw Error('Unknown recipe');const item=inventory.find(x=>x.name.toLowerCase()===recipe.materials.toLowerCase()&&x.qty>0);if(!item)throw Error('Requires '+recipe.materials);if(s.hero.coins<recipe.cost)throw Error('Requires '+recipe.cost+' coins');
+ item.qty--;s.hero.coins-=recipe.cost;inventory.push({id:'crafted-'+Date.now()+'-'+randomInt(9999),name:recipe.name,category:recipe.type,description:'Crafted in your adventure',qty:1,equipped:false,rarity:'Crafted'});log(s,'craft','Created '+recipe.name);return recipe.name;}
+function buy(s,inventory,name,cost,category='Supplies'){cost=clamp(cost,1,5000);if(s.hero.coins<cost)throw Error('Not enough coins');s.hero.coins-=cost;const existing=inventory.find(i=>i.name===name);if(existing)existing.qty++;else inventory.push({id:'purchased-'+Date.now()+'-'+randomInt(9999),name,category,description:'Bought in a world shop',qty:1,equipped:false,rarity:'Common'});log(s,'economy','Purchased '+name+' for '+cost+' coins');}
+function context(s,legacy={}){s=ensure(s);
+const instructions={campaign:'Progress through narrative milestones while respecting established choices.',endless:'Keep the world open-ended until the player chooses to stop.',character:'Focus on a direct, character-driven conversation with the named character.',group:'Allow multiple established NPCs to speak in distinct voices within the same scene.',free:'Accept player-chosen destinations and open-ended objectives; do not railroad.',gm:'Describe challenges and react to verified rule-engine results, never inventing stat changes.',observer:'Have NPCs talk and act among themselves; do not speak for the player.',challenge:'Respect tracked quests, battle outcomes and explicit goals.'};
+const ooc=s.journal.filter(x=>x.type==='ooc').slice(0,3).map(x=>x.text).join('; ');
+return [
+ 'PLAYER AGENCY: Never invent the player’s dialogue or override their chosen actions.',
+ 'OUT-OF-CHARACTER DIRECTOR: '+(ooc||'none'),
+ 'LOCKED FACTS — NEVER CONTRADICT: '+(s.canon.filter(f=>f.locked).slice(0,9).map(x=>x.text).join('; ')||'none'),
+ `MODE: ${s.mode} — ${instructions[s.mode]||instructions.campaign}`,
+ `Hero: ${s.hero.name||legacy.name||'Protagonist'}; ${s.hero.species} ${s.hero.className}; outfit ${s.hero.outfit}; backstory ${s.hero.backstory}; powers ${s.hero.powers.join(', ')||'none'}.`,
+ `Status: level ${s.hero.level}, HP ${s.hero.hp}/${s.hero.maxHp}, coins ${s.hero.coins}; ${s.world.weather}, day ${s.world.day} ${s.world.hour}:00.`,
+ 'UNRESOLVED THREADS: '+(s.threads.filter(t=>t.status==='open').slice(0,5).map(x=>x.title).join('; ')||'none'),
+ 'CURRENT QUESTS: '+(s.quests.filter(q=>q.status==='open').slice(0,4).map(x=>x.name+': '+x.objective).join('; ')||'none'),
+ 'NPC MEMORIES: '+(Object.values(s.npcs).slice(-4).map(n=>n.name+' trust '+n.trust+': '+(n.memories[0]?.text||'met')).join('; ')||'none'),
+ 'WORLD CHANGES: '+(s.world.changes.slice(0,3).map(x=>x.text).join('; ')||'none'),
+ 'RECENT PLAYER EVENTS: '+(s.journal.filter(x=>['action','quest','travel','battle','relationship'].includes(x.type)).slice(0,3).map(x=>x.text).join('; ')||'none')
+].join('\n').slice(0,2300);}
+
+return {make,ensure,log,fact,deleteFact,thread,resolveThread,npc,rememberNPC,exp,train,advance,place,travel,faction,change,quest,completeQuest,roll,startBattle,battle,rest,recipes,craft,buy,context};
+});

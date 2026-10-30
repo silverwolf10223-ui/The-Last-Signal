@@ -123,10 +123,8 @@ function badge(element,message){
  const retry=event=>{event.stopPropagation();event.preventDefault();active.delete(element.dataset.tls35Story);applyPoster(element.dataset.tls35Story,element)};
  target.onclick=retry;target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){retry(e)}};
 }
-async function getCover(id){
- const approved=window.TLS48Covers?.[id];
- if(typeof approved==='string' && approved.startsWith('data:image/webp;base64,UklG') && approved.length>1600) return approved;
-
+const TLS239DefaultCoverIds=new Set(["signal","neon","ember","heart","noir","orbit","moonlit-academy","spirit-train","abyssal-echo","idol-exe","wildwood-pact","bonus-world-0","bonus-world-1","bonus-world-2","bonus-world-3","bonus-world-4","tls-hero-001","tls-adult-001","tls-adult-002","tls-adult-003","grave-choir","redwater-lab","violet-harbor","midnight-orchard"]);
+async function getCover(id){if(TLS239DefaultCoverIds.has(id))return "/artwork/offline-covers/"+id+".webp";
  if(window.TLS_OFFLINE_BUNDLE && window.TLS47OfflineCovers && Object.prototype.hasOwnProperty.call(window.TLS47OfflineCovers,id)) return window.TLS47OfflineCovers[id];
 
  if(Object.hasOwn(window.TLS46CoverGroups||{},id)){
@@ -200,4 +198,15 @@ window.TLS35PackStore={getZip,getCover,applyPoster,refreshCards,count:Object.key
  revision:REV,getErrors:()=>Object.fromEntries(artErrors),knownCoverCount:()=>coverFingerprints.size};
 installWarningStyle();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+// Load the Main Story / Side Stories navigation from the small, locally
+// importable patch. This file is also included in the signed Android APK.
+(function(){
+ if(window.__nightfallLifeScriptQueued)return;
+ window.__nightfallLifeScriptQueued=true;
+ const script=document.createElement('script');
+ script.src='/nightfall-life-mode.js?v=nf-start17-1';
+ script.onerror=()=>console.error('NIGHTFALL LIFE: Could not load Main Story / Side Stories');
+ document.head.appendChild(script);
 })();
