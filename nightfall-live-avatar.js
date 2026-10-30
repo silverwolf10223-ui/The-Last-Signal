@@ -19,7 +19,7 @@ const COLORS={
 };
 let host=null,canvas=null,status=null,renderer=null,scene=null,camera=null,root=null;
 let pending=null,lastGender='',active=false,rotation=0,tilt=0,radius=2.55;
-let down=null,tick=0,viewSize={w:0,h:0},materialBase=new WeakMap(),meshBase=new WeakMap();
+let down=null,pointers=new Map(),pinch=null,tick=0,viewSize={w:0,h:0},materialBase=new WeakMap(),meshBase=new WeakMap();
 let desired={},serial=0,mountPromise=null,resizer=null;
 const scripts=[
  '/vendor/three-r136.min.js',
@@ -215,21 +215,39 @@ async function changeModel(gender){
   applyAppearance(desired);
  }catch(err){if(current===serial)inform('3D model unavailable: '+String(err.message||err).slice(0,150))}
 }
+function pinchDistance(){
+ const p=[...pointers.values()];
+ return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+}
 function onPointerDown(e){
- down={x:e.clientX,y:e.clientY,rot:rotation,tilt};
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  canvas.setPointerCapture(e.pointerId);
+ if(pointers.size>=2){pinch={distance:pinchDistance(),radius};down=null}
+ else down={x:e.clientX,y:e.clientY,rot:rotation,tilt};
 }
 function onPointerMove(e){
- if(!down)return;
- rotation=down.rot-(e.clientX-down.x)*.012;
- tilt=clamp(down.tilt+(e.clientY-down.y)*.006,-.45,.42);
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2&&pinch){
+  radius=clamp(pinch.radius*pinch.distance/Math.max(20,pinchDistance()),1.35,4.3);
+ }else if(down){
+  rotation=down.rot-(e.clientX-down.x)*.012;
+  tilt=clamp(down.tilt+(e.clientY-down.y)*.006,-.45,.42);
+ }
  setCamera();
+}
+function onPointerUp(e){
+ pointers.delete(e.pointerId);pinch=null;down=null;
+ if(pointers.size===1){
+  const p=[...pointers.values()][0];
+  down={x:p.x,y:p.y,rot:rotation,tilt};
+ }
 }
 function touchControls(){
  canvas.addEventListener('pointerdown',onPointerDown);
  canvas.addEventListener('pointermove',onPointerMove);
- canvas.addEventListener('pointerup',()=>down=null);
- canvas.addEventListener('pointercancel',()=>down=null);
+ canvas.addEventListener('pointerup',onPointerUp);
+ canvas.addEventListener('pointercancel',onPointerUp);
  canvas.addEventListener('wheel',e=>{e.preventDefault();radius=clamp(radius+Math.sign(e.deltaY)*.25,1.35,4.3);setCamera()},{passive:false});
 }
 async function mount(target,p){
@@ -259,6 +277,6 @@ function update(p){
 }
 function zoom(delta){radius=clamp(radius+delta,1.35,4.3);setCamera()}
 function reset(){rotation=0;tilt=0;radius=2.55;setCamera()}
-function pause(){active=false;serial++;if(resizer){resizer.disconnect();resizer=null}if(renderer){renderer.dispose();renderer=null}clearModel();mountPromise=null;canvas=null;status=null;host=null}
+function pause(){active=false;serial++;pointers.clear();pinch=null;down=null;if(resizer){resizer.disconnect();resizer=null}if(renderer){renderer.dispose();renderer=null}clearModel();mountPromise=null;canvas=null;status=null;host=null}
 window.NightFallLiveAvatar={mount,update,zoom,reset,pause,isReady:()=>Boolean(renderer&&root)};
 })();
