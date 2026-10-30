@@ -10,7 +10,7 @@ root.innerHTML=`<section class="tls-update-card" role="dialog" aria-modal="true"
  <p class="tls-update-copy">Update stories, artwork, and screens directly from files on your Android phone. No hosting, subscription, or cloud account required.</p>
  <p id="tlsUpdateVersion" aria-live="polite">Checking installed game content…</p>
  <label class="tls-update-checkbox"><input id="tlsUpdateAuto" type="checkbox"> Automatically check remote website updates (web builds only)</label>
- <div class="tls-update-actions"><button type="button" id="tlsUpdateCheck">📁 Import an offline ZIP update</button></div>
+ <div class="tls-update-actions"><button type="button" id="tlsUpdateCheck">📁 Import an offline ZIP update</button><button type="button" id="tlsUpdateWeb">🌐 Update from NightFall server</button></div>
  <p id="tlsUpdateStatus" role="status" aria-live="polite">Ready. Your saved stories and settings are preserved.</p>
  <div id="tlsUpdateAdminFields" hidden><h3>Publish a game update</h3><p>The Android Offline Studio imports ZIP patches from this phone. Server publishing is not needed.</p><p>Illustration groups are compressed and fetched when needed. Previously downloaded stories can reopen offline.</p></div>
  <p class="tls-update-tip">Native Android code and permissions still require a newly built and correctly signed APK. Local ZIP updates do not replace native code.</p>
@@ -26,11 +26,11 @@ const style=document.createElement('style');style.textContent=`
 #tlsUpdateCenter .tls-update-copy,#tlsUpdateCenter .tls-update-tip{color:#bccdeb;font-size:12px}
 #tlsUpdateCenter .tls-update-checkbox{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:12px;color:#d6e2ff}
 #tlsUpdateCenter .tls-update-checkbox input{width:20px;height:20px;flex:0 0 auto}
-#tlsUpdateCenter .tls-update-actions{display:flex;margin:16px 0}#tlsUpdateCenter .tls-update-actions button{flex:1}
+#tlsUpdateCenter .tls-update-actions{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}#tlsUpdateCenter .tls-update-actions button{flex:1}
 #tlsUpdateCenter #tlsUpdateStatus{padding:12px;border:1px solid #4e67ab;background:#0b1730;border-radius:10px;color:#c7e1ff;overflow-wrap:anywhere}
 #tlsUpdateCenter #tlsUpdateAdminFields{border:1px solid #61588b;border-radius:10px;padding:12px;background:#17152d;color:#cfdbf5;font-size:12px}`;
 function boot(){document.head.append(style);document.body.append(root);
- const $=id=>document.getElementById(id),status=$('tlsUpdateStatus'),checkBtn=$('tlsUpdateCheck'),auto=$('tlsUpdateAuto');
+ const $=id=>document.getElementById(id),status=$('tlsUpdateStatus'),checkBtn=$('tlsUpdateCheck'),webBtn=$('tlsUpdateWeb'),auto=$('tlsUpdateAuto');
  try{const saved=localStorage.getItem(AUTO);auto.checked=saved===null||saved==='1'}catch(_){auto.checked=true}
  auto.onchange=()=>{try{localStorage.setItem(AUTO,auto.checked?'1':'0')}catch(_){}};
  $('tlsUpdateClose').onclick=()=>root.hidden=true;
@@ -40,14 +40,21 @@ function boot(){document.head.append(style);document.body.append(root);
   $('tlsUpdateVersion').textContent=isLocal()?('Offline workspace: '+String(window.TLSLocalUpdateNative?.status?.()||'not configured')):(isAndroid()?('Installed game content: '+String(window.TLSWebUpdateNative?.version?.()||'Bundled version')):'Website game content: latest loaded page');
  }
  function show(admin=false){root.hidden=false;$('tlsUpdateAdminFields').hidden=!admin;version()}
+ function checkRemote(){
+  if(!isAndroid()||!window.TLSWebUpdateNative?.refresh){
+   status.textContent='Online content updates require the NightFall Android update bridge. ZIP imports remain available.';return;
+  }
+  webBtn.disabled=true;
+  status.textContent='Checking the official NightFall server for a verified game-content update. Saves are preserved.';
+  try{window.TLSWebUpdateNative.refresh();}
+  catch(err){status.textContent='Online update could not start: '+String(err?.message||err);webBtn.disabled=false;}
+ }
  async function check(){
   if(isLocal()){status.textContent='Select a game-update ZIP from Files. No internet required.';window.TLSLocalUpdateNative.importZip();return;}
   checkBtn.disabled=true;status.textContent='Checking the published game content…';
   try{
    if(isAndroid()){
-    if(!window.TLSWebUpdateNative?.refresh)throw Error('This installed app does not expose a working web-update bridge. APK reinstall has not been attempted.');
-    status.textContent='Fetching the newest complete release. Unchanged art is reused, new files downloaded, and obsolete managed files removed. Your saves are untouched.';
-    window.TLSWebUpdateNative.refresh();return;
+    checkRemote();return;
    }
    const res=await fetch('/api/latest-content-manifest',{cache:'no-store'});
    if(!res.ok)throw Error('The website manifest is not available ('+res.status+').');
@@ -63,19 +70,19 @@ function boot(){document.head.append(style);document.body.append(root);
   finally{checkBtn.disabled=false}
  }
  checkBtn.addEventListener('click',check);
+ webBtn.addEventListener('click',checkRemote);
  $('tlsOpenUpdateSettings')?.addEventListener('click',()=>show());
- window.TLSLatestContent={receive(phase,message){status.textContent=message||phase;checkBtn.disabled=phase==='checking'||phase==='downloading';if(['applied','current','error'].includes(phase))checkBtn.disabled=false;}};
+ window.TLSLatestContent={receive(phase,message){status.textContent=message||phase;const busy=phase==='checking'||phase==='downloading';checkBtn.disabled=busy;webBtn.disabled=busy;}};
  window.TLSUpdateCenter={open:()=>show(false),openAdmin:()=>show(true),closeIfOpen(){if(root.hidden)return false;root.hidden=true;return true},receive(payload){
   // Compatibility with older host bridges; the web update path never invokes APK installs.
   try{const p=JSON.parse(payload);status.textContent=p.message||'Update status changed'}catch(_){}}
  };
  if(isLocal()){
   checkBtn.textContent='📁 Import ZIP update from phone';
-  auto.closest('label').hidden=true;
   $('tlsUpdateAdminFields').hidden=true;
-  status.textContent='Offline mode. Import a ZIP or use Developer Studio below. No server connection is required.';
+  status.textContent='Import a ZIP offline, or check the official NightFall server for a content update. Your saves remain on this phone.';
  }
- version();if(auto.checked&&!isLocal())setTimeout(check,1300);
+ version();webBtn.hidden=!isAndroid();if(auto.checked)setTimeout(()=>isAndroid()?checkRemote():check(),1300);
  }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
