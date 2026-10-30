@@ -317,7 +317,7 @@
     const holder=document.createElement('div');holder.id='nfNewLifeAction';
     const button=document.createElement('button');button.className='btn';button.type='button';
     button.textContent='＋ Start a separate life at age 17';
-    button.onclick=()=>{selected=lifeWorld;launchSelectedStory(null)};
+    button.onclick=()=>startWorld(lifeWorld,true);
     const note=document.createElement('small');note.textContent='Keeps your older Main Story saves untouched.';
     holder.append(button,note);
     host.insertBefore(holder,host.querySelector('.tls-menu-utility'));
@@ -369,11 +369,22 @@
     }
   }
 
-  function startWorld(world) {
+  async function startWorld(world,forceNew=false) {
     if(!world || !tlsStoryAllowed(world)) return;
     selected = world;
-    const saved = getSlotIndex().find(row => row.worldId === world.id && !!getSlot(row.id));
-    launchSelectedStory(saved?.id || null);
+    const saved = forceNew ? null : getSlotIndex().find(row => row.worldId === world.id && !!getSlot(row.id));
+    if(saved){await launchSelectedStory(saved.id);return;}
+    const config=typeof requestNewStoryOpening==="function"
+      ? await requestNewStoryOpening(world.title) : {mode:"classic",direction:""};
+    if(!config)return;
+    try {
+      const scene=typeof prepareWorldOpening==="function"
+        ? await prepareWorldOpening(world,config) : null;
+      await launchSelectedStory(null,{...config,scene});
+    } catch(error) {
+      console.error("NIGHTFALL LIFE: opening setup failed",error);
+      alert("Could not prepare that opening: "+error.message+"\nChoose Original beginning or try again.");
+    }
   }
 
   function setupSettings() {
@@ -390,10 +401,11 @@
     if($('nfLifeStyles')) return;
     const css = document.createElement('style');css.id = 'nfLifeStyles';
     css.textContent = `
-      #myStoriesOption,#myStoriesPanel,#customStoryPanel,.nf-duplicate-update,#tlsV28BrowserPublisher,#tlsV28RefreshContent{display:none!important}
-      #tlsV30Dash,#entryOptions #tls26-home-buttons,#entryOptions #tls26-mode-home,#entryOptions #tlsOpenConversationGenerator,#entryOptions .tls34-continue,#entryOptions #tls34UpdateButton,#entryOptions > button:not(#createOption):not(#selectOption){display:none!important}
+      #customStoryPanel,.nf-duplicate-update,#tlsV28BrowserPublisher,#tlsV28RefreshContent{display:none!important}
+      #tlsV30Dash,#entryOptions #tls26-home-buttons,#entryOptions #tls26-mode-home,#entryOptions #tlsOpenConversationGenerator,#entryOptions .tls34-continue,#entryOptions #tls34UpdateButton,#entryOptions > button:not(#createOption):not(#selectOption):not(#myStoriesOption){display:none!important}
       #entryOptions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
       #entryOptions .tls-menu-utility{grid-column:1/-1!important}
+      #entryOptions #myStoriesOption{display:flex!important;grid-column:1/-1!important}
       #entryOptions #nfNewLifeAction{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
       #entryOptions #nfNewLifeAction[hidden]{display:none!important}
       #entryOptions #nfNewLifeAction .btn{border:1px solid #a995d968;background:#252143ad;color:#eee5ff;min-height:40px}

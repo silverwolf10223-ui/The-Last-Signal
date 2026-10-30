@@ -54,7 +54,7 @@
   const createSub = byId('createOption')?.querySelector('small');
   if (createSub) createSub.textContent = 'Describe your idea to create a new adventure.';
   const savesLabel = byId('myStoriesOption')?.querySelector('b');
-  if (savesLabel?.firstChild?.nodeType === Node.TEXT_NODE) savesLabel.firstChild.textContent = 'Continue / My Stories ';
+  if (savesLabel?.firstChild?.nodeType === Node.TEXT_NODE) savesLabel.firstChild.textContent = 'Load Saves ';
 
   // Remove only preview-only drawer entries, not RPG data or features.
   ['world', 'base', 'timeline'].forEach(name => nav.querySelector('[data-panel="' + name + '"]')?.remove());
