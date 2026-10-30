@@ -133,7 +133,7 @@ function build(){
  '<label for="nfDetail">Distinctive feature (optional)<input id="nfDetail" type="text" maxlength="90" placeholder="Scar, glasses, freckles, necklace…"></label>'+
  '<div class="nf-art-stage" id="nfAvatarStage" aria-label="Live character model"></div>'+
  '<div class="nf-avatar-tools"><button type="button" id="nfAvatarZoomIn">＋ Zoom</button><button type="button" id="nfAvatarReset">↺ Reset</button><button type="button" id="nfAvatarZoomOut">－ Zoom</button></div>'+
- '<p class="nf-creator-status" role="status">Drag to rotate your character. Editing is live and does not use AI image credits. The 3D base model downloads once and is then cached offline.</p>'+
+ '<p class="nf-creator-status" role="status">Drag to rotate your character. Experimental 3D preview: colors and proportional adjustments are live. Hair meshes and complete outfits are still being fitted. The model downloads once for offline reuse. No AI credits.</p>'+
  '<div class="nf-creator-preview" id="nfCreatorPreview" aria-live="polite"></div>'+
  '<p class="nf-creator-note">Your story remembers this design. Future scene illustrations use its appearance description; AI images may still vary slightly. You can edit in Settings.</p>'+
  '<button type="submit" class="nf-creator-btn">✦ Save character & enter NightFall</button>'+
