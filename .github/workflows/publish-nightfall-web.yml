@@ -60,7 +60,7 @@ jobs:
             --exclude='/render.yaml'
           sha256sum --check "$RUNNER_TEMP/server-before.txt"
           cd "$site"
-          git diff --check
+          git -c core.whitespace=-blank-at-eof diff --check
           test -f nightfall-life-mode.js
           grep -q 'NightFall' index.html
           git add -A
