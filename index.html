@@ -347,9 +347,14 @@ function saveProgress(){
  try{window.NightFallMemory?.capture?.(selected,state,activeSlotId)}catch(e){console.warn('NIGHTFALL MEMORY:',e.message)}
 }
 function readSave(id){try{return JSON.parse(localStorage.getItem(SAVE_PREFIX+id)||"null")}catch(e){return null}}
+function playerNameForWorld(w){
+ const custom=window.NightFallCharacter?.get?.();
+ return (w.id==='nightfall-my-life'||String(w.id||'').startsWith('custom-'))&&custom?.name
+   ? String(custom.name).slice(0,40) : (w.hero||"The protagonist");
+}
 function makeDefaultState(w){
  const genre=genreInventory(w);const items=genre.starters.map((name,i)=>({id:"starter-"+i,name,category:genre.categories[i%genre.categories.length],description:genre.descriptions[i]||"A useful possession from the beginning of your adventure.",qty:1,equipped:false,rarity:"Common"}));
- return {scene:w.start||"start",power:42,focus:75,clues:0,inventory:items.map(x=>x.name),items,history:[],aiScenes:{},aiHistory:[],count:0,character:{name:w.hero||"The protagonist",level:1,experience:0},relationships:[],flags:{}};
+ return {scene:w.start||"start",power:42,focus:75,clues:0,inventory:items.map(x=>x.name),items,history:[],aiScenes:{},aiHistory:[],count:0,character:{name:playerNameForWorld(w),level:1,experience:0},relationships:[],flags:{}};
 }
 // A newly created Main Story starts at 17. Never inject this default when
 // hydrating an older saved run: its current age must stay exactly as saved.
@@ -366,7 +371,9 @@ function hydrateState(w,data){
  const validScene=(w.scenes[saved.scene]||savedScenes[saved.scene])?saved.scene:(w.start||"start");
  const stateItems=Array.isArray(saved.items)?saved.items.filter(x=>x&&typeof x.name==="string"&&x.name.length<120).map((x,i)=>({...x,id:x.id||"item-"+i,qty:Math.max(0,Math.min(999,Number(x.qty)||1))})):null;
  const items=stateItems || (Array.isArray(saved.inventory)?saved.inventory.filter(x=>typeof x==="string").map((name,i)=>({id:"legacy-"+i,name,category:"Keepsakes",description:"Carried over from your earlier save.",qty:1,rarity:"Common",equipped:false})):init.items);
- return {...init,...saved,scene:validScene,items,inventory:items.filter(x=>x.qty>0).map(x=>x.name),history:Array.isArray(saved.history)?saved.history.slice(0,60):[],aiScenes:savedScenes,character:{...init.character,...(saved.character||{})},relationships:Array.isArray(saved.relationships)?saved.relationships:[],flags:saved.flags&&typeof saved.flags==="object"?saved.flags:{}};
+ return {...init,...saved,scene:validScene,items,inventory:items.filter(x=>x.qty>0).map(x=>x.name),history:Array.isArray(saved.history)?saved.history.slice(0,60):[],aiScenes:savedScenes,character:{...init.character,...(saved.character||{}),
+  name:/^(?:you|your hero|the protagonist|traveler)$/i.test(String(saved.character?.name||''))
+    ? init.character.name : (saved.character?.name||init.character.name)},relationships:Array.isArray(saved.relationships)?saved.relationships:[],flags:saved.flags&&typeof saved.flags==="object"?saved.flags:{}};
 }
 function createSlot(w,existingState=null,name=null,{importedLegacy=false}={}){
  const id="run-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
@@ -1048,7 +1055,7 @@ function renderCharacter(area){
  const card=el("div",undefined,"tls-card");card.append(el("h3","Level "+(hero.level||1)+" · "+xp+" experience"));
  const progress=el("div",undefined,"tls-bar"),span=el("span");span.style.width=(xp%50)*2+"%";progress.append(span);card.append(progress);area.append(card);
  area.append(el("div","Focus: "+state.focus+"% · Energy: "+state.power+"% · Clues: "+state.clues,"tls-card"));
- area.append(el("p","Character customization and story-specific skill trees will expand in the next upgrade. Your progress is saved per playthrough.","tls-section-note"))
+ area.append(el("p","Your name and appearance come from Character Creation. Your skills, relationships and story progress are saved per playthrough.","tls-section-note"))
 }
 function renderJournal(area){
  area.append(el("h3","Story Journal"),el("p","Your saved decisions and discoveries.","tls-section-note"));
@@ -1326,5 +1333,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
 <script src="/nightfall-memory.js?v=nf-memory-1"></script>
-<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-creator-680"></script><script src="/tls-v34.js?v=nf-back-fix-1"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-art-662"></script><script src="/tls-v64-conversation.js?v=641"></script><script src="/tls-v642-choices.js?v=642"></script></body></html>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-creator-680"></script><script src="/tls-v34.js?v=nf-back-fix-1"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-art-662"></script><script src="/tls-v64-conversation.js?v=641"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-690"></script></body></html>
 

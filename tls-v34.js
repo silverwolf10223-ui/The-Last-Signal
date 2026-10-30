@@ -365,8 +365,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
+    const personalized=w.id==='nightfall-my-life'||String(w.id||'').startsWith('custom-');
+    const heroName=personalized&&p.character?.name?p.character.name:w.hero;
+    const continuity=p.nfContinuity||{};
     return {
-      story:w.title,genre:w.genre,hero:w.hero,scene:p.scene,current:s,
+      story:w.title,genre:w.genre,hero:heroName,scene:p.scene,current:s,
+      continuity:{playerName:heroName,
+        memories:(continuity.memories||[]).slice(0,8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
+        relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
+        carried:(p.items||[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,location:x.location||'bag'}))},
       history:(p.history||[]).slice(0,12),recentDecisions:(p.path||[]).slice(-8),
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
@@ -390,11 +397,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT beat of an original anime story, never its introduction. React to the exact player action. Preserve setting, age, relationships and small past moments. Characters know only what they witnessed or were told. Output SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words; DIALOGUE2: when possible. Narration 2-4 short sentences, natural dialogue, no forced choice after each sentence. Do not control the player. No explicit content.';
+      const system='Write the NEXT beat of an original anime story, never its introduction or a repeated past scene. The next moment must change the situation. Address the hero by their saved name. React to the exact player action. Preserve setting, age, relationships and small past moments. Characters know only what they witnessed or were told. Output SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words; DIALOGUE2: when possible. Narration 2-4 short sentences, natural dialogue, no forced choice after each sentence. Do not control the player. No explicit content.';
       const compact={story:c.story,genre:c.genre,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         action:c.action,mode:c.actionMode,direction:c.direction,
-        decisions:c.recentDecisions.slice(-2),remembered:remembered.slice(-570),
+        decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
       const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1600)):(system+'\n'+JSON.stringify(compact).slice(0,1600));
       const started=performance.now();
@@ -427,10 +434,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       label:String(c.current?.location||'Current scene (see prior narration)').slice(0,95),
       line:actionLabel,
       text:sceneContext},
-      // The user elected to keep archived memories on the phone. Online AI
-      // receives the immediate scene and new input, not prior private logs.
-      history:[actionLabel],recentMemory:[],
-      recentDecisions:[{from:c.scene,choice:chosenMode+': '+action}]};
+      // Only recent continuity summaries and player decisions are sent to online AI;
+      // the full private IndexedDB memory archive remains on the device.
+      history:[...c.history.slice(0,4),actionLabel],recentMemory:c.recentMemory.slice(-6),
+      recentDecisions:c.recentDecisions.slice(-6).concat([{from:c.scene,choice:chosenMode+': '+action}])};
     const path=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
     const controller=new AbortController();
     pendingControllers.add(controller);
