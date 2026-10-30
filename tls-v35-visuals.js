@@ -132,7 +132,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  const cached=await cacheGet(key);if(token!==visualToken)return;
  if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
  // Bundled art may be used only if this exact story and scene have their OWN painting.
- if(!id.startsWith('generated-')&&w.id!=='nightfall-my-life'){
+ if(!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'){
   const files=await getPack(w.id);if(token!==visualToken)return;
   const entry=imageFor(files,id);
   if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
@@ -147,7 +147,8 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image'):'/api/scene-image',{
    method:'POST',headers:{'Content-Type':'application/json','X-TLS-Image-Code':accessCode()},body:JSON.stringify({
     key,story:w.title,genre:w.genre,hero:w.hero,mood:w.tone,scene:id,label:scene.label,title:scene.title,
-    speaker:scene.speaker,line:scene.line,narrative:String(scene.text||'').slice(0,1750),beat:s.count||0,
+    speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
+    choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible({world:w,scene,state:s})||'',
     visualDirection:`${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
