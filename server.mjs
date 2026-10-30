@@ -100,6 +100,9 @@ app.get('/api/app-update', (req,res) => {
  }
 });
 
+// Shared sanitizer for conversation and story continuity fields.
+const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+
 // Built-in Conversation Generator: dialogue is generated on the same trusted server
 // used by story mode. Secrets stay in the server environment, never in the APK.
 app.post('/api/conversation-generator', async(req,res)=>{
@@ -109,7 +112,7 @@ app.post('/api/conversation-generator', async(req,res)=>{
   const message=typeof body.message==='string'?body.message.trim():'';
   if(!message||message.length>900)return res.status(400).json({error:'Message must contain 1–900 characters.'});
   const original=body.character&&typeof body.character==='object'&&!Array.isArray(body.character)?body.character:{};
-  const clean=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+
   const name=clean(original.name,70)||'Original character';
   const character={name,genre:clean(original.genre,80),personality:clean(original.personality,240),relationship:clean(original.relationship,90),setting:clean(original.setting,500)};
   const history=Array.isArray(body.history)?body.history.slice(-18).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').map(x=>({role:x.role,text:x.text.slice(0,900)})):[];
@@ -177,7 +180,7 @@ app.post("/api/story", async (req, res) => {
     res.json({speaker:String(result.speaker||current?.speaker||'Narrator').slice(0,80),line:String(result.line||'').slice(0,400),narrative:String(result.narrative||'').slice(0,3200),choices});
   } catch (e) {
     console.error("Story generation error:", e.message);
-    res.status(500).json({ error: "Story generation failed. Check the server API key." });
+    res.status(500).json({ error: "Unable to generate the next scene. Please try again." });
   }
 });
 
