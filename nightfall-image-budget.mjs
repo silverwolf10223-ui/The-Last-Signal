@@ -14,8 +14,7 @@ const STREAM_MODEL = 'gpt-image-2.5-flare';
 // their own Runware key on Render. OpenAI remains the unchanged fallback.
 const FAST_MODEL = 'runware:100@1';
 const QUICK_MODELS={
-  klein9:{id:'runware:400@2',steps:4},
-  klein4:{id:'runware:400@4',steps:4}
+  klein9:{id:'runware:400@2',steps:4}
 };
 // Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
 const IMAGE_SIZE = '768x1152';
@@ -82,7 +81,7 @@ export async function benchmarkFastAlternativesOnce(){
   for(const name of Object.keys(QUICK_MODELS)){
     let locked;
     const resultKey='nightfall:image:model-probe-result:v78:'+name;
-    try{locked=await command(['SET','nightfall:image:model-probe:v78:'+name,'1','NX','EX',60*60*24*365])}
+    try{locked=await command(['SET','nightfall:image:model-probe:v79:'+name,'1','NX','EX',60*60*24*365])}
     catch(_){console.warn('NightFall model probe lock unavailable',name);continue}
     if(locked!=='OK'){
       try{const past=JSON.parse(await command(['GET',resultKey]));
@@ -218,7 +217,16 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
           includeCost:true
         }]),signal:AbortSignal.timeout(30000)
       });
-      if(!response.ok)throw Error('Runware HTTP '+response.status);
+      if(!response.ok){
+        // Keep model diagnostics restricted to server logs. Never log keys or
+        // user prompts, even when a provider rejects a request.
+        const rejected=await response.json().catch(()=>({}));
+        const items=Array.isArray(rejected?.errors)?rejected.errors:[rejected?.error||rejected];
+        const reasons=items.slice(0,2).map(x=>({code:String(x?.code||x?.errorCode||'unknown').slice(0,45),
+          message:String(x?.message||x?.detail||x?.error||'').slice(0,220)}));
+        console.warn('NightFall provider rejected model',fastModel.id,response.status,reasons);
+        throw Error('Runware HTTP '+response.status);
+      }
       const packet=await response.json();
       if(packet.error)throw Error('Runware image task failed');
       const image=packet.data?.find?.(x=>x?.taskType==='imageInference');
