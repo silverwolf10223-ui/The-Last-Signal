@@ -114,5 +114,13 @@
     return [...chosen.values()].sort((a,b)=>a.at-b.at).map(shortEvent).join('\n').slice(-3600);
   }
   async function count(){return (await allForRun(currentRun())).length}
-  window.NightFallMemory={capture,recordChat,recall,count,version:'1.0',storage:'IndexedDB',private:true};
+  async function clearAll(){
+    const db=await open();if(!db)return false;
+    return new Promise(resolve=>{try{
+      const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();
+      tx.oncomplete=()=>{importedRuns.clear();resolve(true)};
+      tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+    }catch(_){resolve(false)}});
+  }
+  window.NightFallMemory={capture,recordChat,recall,count,clearAll,version:'1.1',storage:'IndexedDB',private:true};
 })();

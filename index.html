@@ -171,10 +171,11 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <section id="library"><h1 class="section-title">Your Anime Adventure</h1><p class="muted">Create a new adventure, choose a world, or return to your saved stories.</p>
 <section class="panel" id="playerProfile" style="margin:12px 0 18px">
 <div class="tls-setup-kicker">✦ NIGHTFALL · STEP 1 OF 2</div><h2>First, how old are you?</h2>
-<p class="muted">Enter your age once. Next you'll create a character whose appearance stays consistent.</p>
+<p class="muted">Set your name and age. Then choose a full-body anime character once before your first story.</p>
+<label for="playerName">Your character's name</label><input id="playerName" name="playerName" type="text" maxlength="40" placeholder="Choose your name" autocomplete="off" required>
 <label for="playerAge">Your age (1–100)</label><input id="playerAge" name="age" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="Enter your age" required autocomplete="off">
 <small class="tls-age-hint">Enter a whole number from 1 to 100.</small>
-<button class="btn full" id="saveProfileBtn" type="button">Next · Create character →</button><p id="profileStatus" class="log" role="status" aria-live="polite">Your age will be saved on this device.</p><button class="btn full tls-setup-close hide" id="closeProfileBtn" type="button">← Back to Main Menu</button></section>
+<button class="btn full" id="saveProfileBtn" type="button">Next · Choose anime character →</button><p id="profileStatus" class="log" role="status" aria-live="polite">Your name and age are saved on this device.</p><button class="btn full tls-setup-close hide" id="closeProfileBtn" type="button">← Back to Main Menu</button></section>
 <section class="tls-home-hero" aria-label="Game welcome banner"><div class="tls-hero-sparks" aria-hidden="true"></div><div class="tls-hero-content"><div class="tls-eyebrow">✧ INTERACTIVE ANIME RPG · 3.0</div><h2>Every choice<br><em>changes your world.</em></h2><p>Build your legend. Live a thousand stories.</p><span class="tls-hero-chip"><span class="tls-pulse"></span> YOUR ADVENTURE AWAITS</span></div></section>
 <div class="tls-menu-title"><span>CHOOSE YOUR PATH</span><span class="tls-menu-rule"></span><span>01 / HOME</span></div>
 <div class="choice-entry tls-main-menu" id="entryOptions">
@@ -237,7 +238,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <label for="voicePitch">Voice pitch <span id="pitchValue">1.00</span></label><input id="voicePitch" type="range" min="0.82" max="1.18" step="0.02" value="1">
 <div class="panel tls-v28-admin-settings"><h3>Admin & content publishing</h3><p class="muted settings-note">Local admin controls live here. Publish story edits and covers through your secured browser dashboard, without deleting or replacing game files.</p><div class="tls-v28-admin-buttons"><button class="btn" id="tlsV28AdminHub" type="button">⚙ Admin controls & diagnostics</button><button class="btn" id="tlsV28BrowserPublisher" type="button">↗ Browser story & cover editor</button><button class="btn" id="tlsV28RefreshContent" type="button">↻ Refresh published stories</button></div><p class="muted settings-note" id="tlsV28PublishStatus">Content updates refresh independently of signed Android APK updates.</p></div>
 <div class="panel tls-v28-model-settings"><h3>Built-in conversation AI</h3><p class="muted settings-note">On Android, offline AI setup is offered automatically the first time you open the game. The model needs about 400 MB of storage and a one-time permitted download; internet is not required afterward.</p><button class="btn full" id="tlsV28ModelOnboard" type="button">View AI installation status</button></div><div class="panel" style="margin-top:12px;padding:13px"><h3>App updates</h3><p class="muted settings-note">Check for APK updates without searching GitHub manually. Android will ask you to approve installation.</p><button type="button" id="tlsOpenUpdateSettings" class="btn full">⬆ Open Update Center</button></div><div class="settings-actions"><button class="btn primary" id="previewVoice" type="button">▶ Preview dialogue</button><button class="btn" id="saveSettings" type="button">Save settings</button></div>
-</div></div></section><section id="adminDebugPanel" class="hide" aria-label="Temporary admin diagnostics"><button id="adminDebugClose" class="btn" type="button">✕ Close</button><h3>🛠 Admin diagnostics (temporary)</h3><p class="muted">Automatically records activity from page load, including button taps, errors, story response structure, and API calls. Open this panel only to read or copy the log. Review before sharing.</p><p id="adminDebugStatus" class="muted">Waiting for events…</p><div class="debug-actions"><button class="btn" type="button" id="adminTestApi">Test AI connection</button><button class="btn" type="button" id="adminCopyLog">Copy report</button><button class="btn" type="button" id="adminClearLog">Clear logs</button></div><textarea id="adminDebugLog" readonly aria-label="Diagnostic log report"></textarea><button class="btn full" type="button" id="adminDisableDebug">Close admin diagnostics</button></section><div class="footer">Anime RPG · Stories and saves stay on your device. Offline AI is free after model installation; online AI is optional and can use API credits.</div></main>
+</div></div></section><section id="adminDebugPanel" class="hide" aria-label="Temporary admin diagnostics"><button id="adminDebugClose" class="btn" type="button">✕ Close</button><h3>🛠 Admin diagnostics (temporary)</h3><p class="muted">Automatically records activity from page load, including button taps, errors, story response structure, and API calls. Open this panel only to read or copy the log. Review before sharing.</p><p id="adminDebugStatus" class="muted">Waiting for events…</p><div class="debug-actions"><button class="btn" type="button" id="adminTestApi">Test AI connection</button><button class="btn" type="button" id="adminCopyLog">Copy report</button><button class="btn" type="button" id="adminClearLog">Clear logs</button></div><textarea id="adminDebugLog" readonly aria-label="Diagnostic log report"></textarea><div class="panel" style="margin-top:12px;border-color:#f87171"><h4>Full Game Reset</h4><p class="muted">Return to the first name-and-age screen and erase all story saves and characters. Requires typing RESET.</p><button class="btn full" id="nfAdminResetAllDebug" type="button">⚠ Reset entire game for testing</button></div><button class="btn full" type="button" id="adminDisableDebug">Close admin diagnostics</button></section><div class="footer">Anime RPG · Stories and saves stay on your device. Offline AI is free after model installation; online AI is optional and can use API credits.</div></main>
 <script src="age-story-packs.js"></script>
 <script src="tls-v28-shared.js"></script>
 <script src="/nightfall-offline-library.js?v=6501"></script>
@@ -442,6 +443,34 @@ async function resetSavedStoryFromAdmin(id){
  await launchSelectedStory(id);
  if(!document.body.classList.contains('playing'))throw Error('Story was reset but could not reopen. Open it from My Stories to resume from the beginning.');
  console.info('ADMIN: restarted selected story from opening scene',world.id,id);
+ return true;
+}
+async function resetEntireNightFallFromAdmin(){
+ if(document.body.classList.contains('nf-generating'))throw Error('Wait for story generation to finish.');
+ const word=prompt('FULL NIGHTFALL TEST RESET\n\nThis deletes ALL local saved stories, custom story runs, character selections, character identity memory, and the player name/age setup. It will return to the very first age screen.\n\nYour installed ZIP updater, picture access code, and API settings are kept. Export a save backup first if needed.\n\nType RESET to continue:');
+ if(word===null)return false;
+ if(word.trim()!=='RESET')throw Error('Type RESET exactly; no game data was removed.');
+ // Clear long-term story memory before removing save identities. The full
+ // reset must not leave previous characters and events leaking into new runs.
+ if(window.NightFallMemory?.clearAll){
+  const cleared=await window.NightFallMemory.clearAll();
+  if(!cleared)throw Error('Story memory could not be erased. Nothing was reset.');
+ }
+ const exact=new Set(['tls_save_slots_v3','tls_legacy_migrated_v3','lastSignalCustomWorldsV1',
+  'tls_player_profile_v1','nightfall_player_character_v1','nightfall_cast_bible_v1',
+  'tls_v26_data','tls_age']);
+ const keys=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key&&(exact.has(key)||key.startsWith('tls_save_slot_v3:')||key.startsWith('lastSignalSaveV2:')))keys.push(key);
+ }
+ for(const key of keys)localStorage.removeItem(key);
+ // Obsolete portrait generator data can be discarded. The new picker ships
+ // six built-in anime designs, so no character image database is needed.
+ try{indexedDB.deleteDatabase('nightfall_character_portraits')}catch(_){}
+ stopSpeaking();window.NightFallCinema?.stopVoice?.();
+ activeSlotId=null;
+ console.info('ADMIN: full game test reset completed',keys.length,'keys');
  return true;
 }
 function updateStartLabel(){const b=document.getElementById("startBtn");if(b)b.textContent="Start new adventure →"}
@@ -829,6 +858,17 @@ $("#createOption").onclick=()=>{ $("#entryOptions").classList.add("hide"); $("#s
 $("#selectOption").onclick=()=>{ $("#entryOptions").classList.add("hide"); $("#customStoryPanel").classList.add("hide"); $("#storySelection").classList.remove("hide"); renderLibrary();$("#storySelection").scrollIntoView({behavior:"smooth",block:"start"}); };
 $("#backOptionsFromSelect").onclick=()=>{ $("#storySelection").classList.add("hide"); $("#entryOptions").classList.remove("hide"); window.scrollTo({top:0,behavior:"smooth"}); };
 
+function nightfallGenreFromIdea(idea,fallback='Anime adventure'){
+ const s=String(idea||'').toLowerCase();
+ if(/\b(?:ecchi|ecci|romance|romantic|love story|romcom|dating)\b/.test(s))
+   return Number(tlsAudience()?.age)<18?'Coming-of-age romance':'Romance · playful romantic comedy';
+ if(/\b(?:apocalypse|zombie|outbreak|survival)\b/.test(s))return 'Apocalypse survival';
+ if(/\b(?:western|cowboy|frontier)\b/.test(s))return 'Western';
+ if(/\b(?:medieval|kingdom|knight)\b/.test(s))return 'Medieval fantasy';
+ if(/\b(?:superhero|superpower|hero academy)\b/.test(s))return 'Superhero';
+ if(/\b(?:modern|slice.of.life)\b/.test(s))return 'Modern life';
+ return fallback;
+}
 function requestNewStoryOpening(title){
  return new Promise(resolve=>{
   const panel=document.getElementById("nfOpeningSetup");
@@ -874,7 +914,7 @@ async function prepareWorldOpening(world,opening){
   response=await fetch(tlsApiPath("/api/story"),{
    method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
    body:JSON.stringify({
-    story:String(world.title||"Story").slice(0,120),genre:world.genre||"Anime adventure",
+    story:String(world.title||"Story").slice(0,120),genre:nightfallGenreFromIdea(opening.direction,world.genre||"Anime adventure"),storyPremise:String(opening.direction||world.desc||"").slice(0,800),
     hero:playerNameForWorld(world),scene:world.start||"start",
     current:first,history:[],inventory:[],power:100,focus:100,
     availableScenes:allowed,audience:tlsAudience(),recentDecisions:[],
@@ -923,6 +963,8 @@ async function launchSelectedStory(slotId=null,openingOptions=null){
    createSlot(selected);
    if(openingOptions){
     state.storyOpening={mode:openingOptions.mode||"classic",direction:String(openingOptions.direction||"").slice(0,350)};
+    state.nfStoryPremise=String(openingOptions.direction||selected.desc||"").slice(0,800);
+    state.nfStoryGenre=nightfallGenreFromIdea(state.nfStoryPremise,selected.genre||"Anime adventure");
     if(openingOptions.scene){
      const openingId="nf-ai-opening-"+Date.now().toString(36);
      state.aiScenes=state.aiScenes||{};
@@ -1008,7 +1050,7 @@ $("#aiBtn").onclick=async()=>{
 
 const generateStoryBtn=document.querySelector("#generateStoryBtn");
 if(generateStoryBtn)generateStoryBtn.onclick=async()=>{
- const idea=document.querySelector("#customIdea").value.trim(),genre='Open story',hero=document.querySelector("#customHero").value.trim()||window.NightFallCharacter?.get()?.name||'';
+ const idea=document.querySelector("#customIdea").value.trim(),genre=nightfallGenreFromIdea(idea,'Open story'),hero=document.querySelector("#customHero").value.trim()||window.NightFallCharacter?.get()?.name||'';
  const status=document.querySelector("#customStoryStatus");if(idea.length<12){status.textContent="Add a little more detail so the AI knows what kind of story to create.";return}
  const openingConfig=await requestNewStoryOpening("Your custom story");if(!openingConfig)return;
  generateStoryBtn.disabled=true;generateStoryBtn.textContent="Opening your story…";status.textContent="Writing the first scene. Future chapters will generate as you play…";
@@ -1192,7 +1234,7 @@ function renderCharacter(area){
  const card=el("div",undefined,"tls-card");card.append(el("h3","Level "+(hero.level||1)+" · "+xp+" experience"));
  const progress=el("div",undefined,"tls-bar"),span=el("span");span.style.width=(xp%50)*2+"%";progress.append(span);card.append(progress);area.append(card);
  area.append(el("div","Focus: "+state.focus+"% · Energy: "+state.power+"% · Clues: "+state.clues,"tls-card"));
- area.append(el("p","Your name and appearance come from Character Creation. Your skills, relationships and story progress are saved per playthrough.","tls-section-note"))
+ area.append(el("p","Your name comes from the age screen and your appearance from the one-time anime portrait picker. Story progress is saved per playthrough.","tls-section-note"))
 }
 function renderJournal(area){
  area.append(el("h3","Story Journal"),el("p","Your saved decisions and discoveries.","tls-section-note"));
@@ -1229,6 +1271,26 @@ function initV2(){
   document.getElementById('homeSettingsOption')?.addEventListener('click',refreshChoices);
   document.getElementById('tlsV28AdminHub')?.addEventListener('click',refreshChoices);
   refreshChoices();
+ }
+ if(adminPanel&&!document.getElementById('nfAdminResetAll')){
+  const all=document.createElement('div');all.id='nfAdminFullReset';
+  all.style.cssText='margin-top:14px;padding:13px;border:1px solid #f87171a0;border-radius:12px;background:#3213199e';
+  all.innerHTML='<h4 style="margin:0 0 7px">⚠ Full Game Reset — Test First Start</h4>'+
+   '<p class="muted settings-note">Deletes all local story progress, saves, the chosen anime character, and your player profile. Returns to the name-and-age screen. Does not uninstall the app or remove the ZIP updater or image access code.</p>'+
+   '<button class="btn full" id="nfAdminResetAll" type="button" style="border-color:#f87171;background:#6c202c">Reset entire game for testing</button>'+
+   '<p class="muted settings-note" id="nfAdminResetAllStatus" role="status"></p>';
+  adminPanel.append(all);
+  const button=all.querySelector('#nfAdminResetAll'),status=all.querySelector('#nfAdminResetAllStatus');
+  button.addEventListener('click',async()=>{
+   button.disabled=true;status.textContent='Awaiting confirmation…';
+   try{
+    const done=await resetEntireNightFallFromAdmin();
+    if(done){status.textContent='Game reset complete. Returning to the first setup screen…';setTimeout(()=>location.reload(),200)}
+    else status.textContent='Cancelled. Your game data is unchanged.';
+   }catch(e){status.textContent='Reset stopped: '+e.message;console.warn('ADMIN: full reset failed',e)}
+   finally{button.disabled=false}
+  });
+  document.getElementById('nfAdminResetAllDebug')?.addEventListener('click',()=>button.click());
  }
   document.getElementById('tlsOnlineAiToggle')?.addEventListener('change',e=>tlsSetOnlineAI(e.target.checked));
   document.getElementById('tlsDownloadModel')?.addEventListener('click',()=>{TLSOfflineAI.download();tlsRefreshAIControls()});
@@ -1278,30 +1340,37 @@ renderLibrary();
  function saveAge(){
   const age=validAge($('playerAge')?.value);
   if(age===null){$('profileStatus').textContent='Enter an age from 1 to 100.';$('playerAge')?.focus();return}
-  const p=getProfile();p.age=age;
+  const name=String($('playerName')?.value||'').trim().replace(/\s+/g,' ').slice(0,40);
+  if(name.length<2){$('profileStatus').textContent='Enter a character name of at least 2 letters.';$('playerName')?.focus();return}
+  const p=getProfile();p.age=age;p.name=name;
   // Retire old genre and content-preference toggles; age safety remains automatic.
   for(const key of ['genres','storyCensor','imageCensor','allowNudity','mature'])delete p[key];
   try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){$('profileStatus').textContent='Unable to save age on this device.';return}
+  window.NightFallCharacter?.updateName?.(name);
   closeProfile();document.body.classList.add('tls-home-screen');
   $('entryOptions')?.classList.remove('hide');$('storySelection')?.classList.add('hide');
   $('customStoryPanel')?.classList.add('hide');$('myStoriesPanel')?.classList.add('hide');
   if(typeof renderLibrary==='function'){libraryPage=0;renderLibrary()}
-  // Character customization was removed; the age screen now opens the main menu.
+  // First setup continues to the one-time picture picker; returning players
+  // retain the selected portrait while their new display name is updated.
+  window.NightFallCharacter?.ensure?.();
  }
  function openProfile(){
   $('playerProfile')?.classList.remove('hide');
   $('playerProfile')?.classList.add('tls-first-run');
-  $('closeProfileBtn')?.classList.toggle('hide',validAge(getProfile().age)===null);
+  const p=getProfile();
+  $('closeProfileBtn')?.classList.toggle('hide',validAge(p.age)===null||String(p.name||'').trim().length<2);
   document.body.classList.add('tls-setup-open');
  }
  function closeProfile(){
-  if(validAge(getProfile().age)===null)return;
+  const p=getProfile();
+  if(validAge(p.age)===null||String(p.name||'').trim().length<2)return;
   $('playerProfile')?.classList.add('hide');document.body.classList.remove('tls-setup-open');
  }
  function sync(){
   const p=getProfile(),age=validAge(p.age);
   if($('settingsProfileSummary'))$('settingsProfileSummary').textContent=
-    'Age '+(age??'not set')+' · character appearances remembered in each story · saved on this device.';
+    (p.name||'Unnamed hero')+' · age '+(age??'not set')+' · selected anime portrait saved on this device.';
   if($('settingsLookFor'))$('settingsLookFor').value=['male','female'].includes(p.lookFor)?p.lookFor:'balanced';
  }
  function savePreferences(){
@@ -1314,7 +1383,8 @@ renderLibrary();
  function wire(){
   const p=getProfile();
   if($('playerAge'))$('playerAge').value=validAge(p.age)===null?'':String(p.age);
-  if(validAge(p.age)===null)openProfile();
+  if($('playerName'))$('playerName').value=String(p.name||window.NightFallCharacter?.get?.()?.name||'').slice(0,40);
+  if(validAge(p.age)===null||String(p.name||'').trim().length<2)openProfile();
   else if(!document.body.classList.contains('playing')){
    const home=['storySelection','customStoryPanel','myStoriesPanel'].every(id=>$(id)?.classList.contains('hide')!==false);
    if(home){$('entryOptions')?.classList.remove('hide');document.body.classList.add('tls-home-screen')}
@@ -1467,6 +1537,6 @@ function diagnostics(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",diagnostics);else diagnostics();
 })();
 </script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
-<script src="/nightfall-memory.js?v=nf-memory-1"></script>
-<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-creator-700"></script><script src="/tls-v34.js?v=nf-back-fix-1"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-art-662"></script><script src="/tls-v64-conversation.js?v=641"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-690"></script></body></html>
+<script src="/nightfall-memory.js?v=nf-memory-reset-2"></script>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-picker-800"></script><script src="/tls-v34.js?v=nf-back-fix-1"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-art-662"></script><script src="/tls-v64-conversation.js?v=641"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-690"></script></body></html>
 

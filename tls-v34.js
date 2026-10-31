@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-770';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-760';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -366,55 +366,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const synonyms={cry:['tear','sob','weep','wail','sniff'],laugh:['giggl','chuckl','smil'],hug:['embrac','arms','hold'],whisper:['quiet','murmur','softly'],attack:['strik','lunge','swing','fight'],run:['sprint','flee','dash'],kiss:['lips','lean','affection'],shout:['yell','raised voice','call out']};
     return Object.entries(synonyms).some(([word,alts])=>terms.some(t=>t.startsWith(word))&&alts.some(t=>text.includes(t)));
   }
-  function followActionUnresolved(data,action,chosenMode,p){
-    // An order to follow is not the same thing as the player actually moving.
-    if(chosenMode==='Say'||!/\bfollow(?:s|ed|ing)?\b/i.test(String(action||'')))return false;
-    const narrative=String(data?.narrative||data?.text||'');
-    const name=String(p?.character?.name||world()?.hero||'').split('·')[0].trim()
-      .replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,'\\s+');
-    const actor='(?:'+(name||'the protagonist')+'|you|she|he|they|both|the two|both girls|the girls|the pair|the group)';
-    const companion='(?:\\s+(?:and|with|alongside)\\s+(?:(?:the|her|his|a)\\s+)?[A-Za-z][A-Za-z-]*){0,2}';
-    const move='(?:follow(?:s|ed|ing)?|trail(?:s|ed)?|move(?:s|d)?|step(?:s|ped)?|run(?:s|ning)?|ran|dash(?:es|ed)?|rush(?:es|ed)?|slip(?:s|ped)?|crawl(?:s|ed)?|squeez(?:e|es|ed)?|cross(?:es|ed)?|pass(?:es|ed)?|enter(?:s|ed)?|climb(?:s|ed)?|duck(?:s|ed)?|sprint(?:s|ed|ing)?|scrambl(?:e|es|ed|ing)|stumble(?:s|d)?|hurr(?:y|ies|ied)|hustl(?:e|es|ed)|scurr(?:y|ies|ied)|head(?:s|ed)?|went|gets? through|is dragged|is pulled|is blocked|is stopped|is trapped|is pinned)';
-    const modifiers='(?:(?:immediately|quickly|slowly|carefully|desperately|finally|starts? to|begins? to|tries? to|attempts? to|is|was|are|were)\\s+){0,3}';
-    const moved=new RegExp('\\b'+actor+'\\b'+companion+'\\s+'+modifiers+move+'\\b','i').test(narrative);
-    // Another character physically pulling the player through also completes a follow.
-    const pulled=new RegExp('\\b(?:pulls?|drags?|guides?|shoves?)\\s+(?:'+(name||'you')+'|you|her|him|both)\\s+(?:through|into|across|along|away)','i').test(narrative);
-    return !moved&&!pulled;
-  }
-  function completeFollowBeat(data,action,p,previous){
-    // A second unresponsive model draft must never trap a save on a repeat
-    // "follow me" prompt. Bridge just this choice with a concrete, local action.
-    const hero=String(p?.character?.name||world()?.hero||'You').split('·')[0].trim()||'You';
-    const old=String(previous?.text||'');
-    const name=String(action||'').match(/\bfollow(?:s|ed|ing)?\s+(?:the\s+)?([A-Za-z][A-Za-z'-]*)/i)?.[1]||'';
-    const companion=/^classmate$/i.test(name)?'Classmate':
-      /^(?:her|him|them|me|us|she|he)$/i.test(name)?'Companion':
-      name?name[0].toUpperCase()+name.slice(1):'Companion';
-    const gap=/\b(?:gap|opening|hole|breach)\b/i.test(old);
-    const rubble=/\b(?:rubble|collapse|crumbling|debris|broken wall)\b/i.test(old);
-    const monster=/\b(?:monster|creature|beast|claws)\b/i.test(old);
-    const bothGirls=/\b(?:the girls|two girls|both girls)\b/i.test(old)&&/classmate/i.test(companion);
-    const route=gap?'through the narrow opening':rubble?'past the fallen debris':'along the route ahead';
-    const movement=hero+' follows the '+companion+' '+route+', keeping low and close enough to avoid losing sight of '+(bothGirls?'her':'them')+'.';
-    const reaction=gap?
-      'The '+companion+' reaches back to steady '+hero+' on the other side as loose fragments tumble behind them.':
-      'The '+companion+' glances back, catches '+hero+' moving beside them, and urges them onward.';
-    const danger=monster?
-      ' Behind them, the monster crashes against the obstruction, driving them farther from its claws.':
-      rubble?' Dust swirls in their wake, but they have moved away from the failing wall.':'';
-    const speech=monster?'You made it! Keep moving—we cannot stop here!':'Stay with me. We are going this way!';
-    const prompt=('Cinematic anime continuation, '+String(previous?.label||'same location')+
-      ': '+hero+' visibly FOLLOWING the '+companion+' '+route+
-      '; companion looking back and steadying the protagonist. '+
-      (rubble?'Collapsing stone, dust and broken plaster. ':'')+
-      (monster?'Huge threatening monster with heavy claws behind them. ':'')+
-      (bothGirls?'Both characters are GIRLS, including the female Classmate. ':'')+
-      'Keep the two established characters and their appearances exactly consistent. No portrait or writing.').slice(0,430);
-    return {...data,label:String(previous?.label||'Moving together'),title:'Following the '+companion,
-      narrative:movement+' '+reaction+danger,
-      speaker:companion,line:speech,dialogue:[{speaker:companion,text:speech}],
-      visualPrompt:prompt,decisionPoint:false,choices:[],itemEvents:[]};
-  }
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
     const take=(field)=>{const match=value.match(new RegExp('(?:^|\\n)\\s*'+field+'\\s*:\\s*([^\\n]+)','i'));return match?.[1]?.trim()||''};
@@ -430,8 +381,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const personalized=w.id==='nightfall-my-life'||String(w.id||'').startsWith('custom-');
     const heroName=personalized&&p.character?.name?p.character.name:w.hero;
     const continuity=p.nfContinuity||{};
+    const storyPremise=String(p.nfStoryPremise||p.storyOpening?.direction||w.storyIdea||w.desc||'').slice(0,800);
+    const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
     return {
-      story:w.title,genre:w.genre,hero:heroName,scene:p.scene,current:s,
+      story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
@@ -479,7 +432,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
       const system='Write the NEXT beat of an original emotionally gripping anime story, never its introduction or a repeat. The hero actually ATTEMPTS their latest action NOW; another character reacts with a distinctive voice, desire and believable agency. Let tense scenes have friction and quiet scenes have personal subtext, not generic reassurance. Keep setting, ages, scars, relationships, belongings and small promises consistent. No filler or summary. Output SPEAKER:, LINE:, NARRATIVE: (2-3 punchy sensory sentences), DIALOGUE1: Name | vivid natural words. Add DIALOGUE2 only if it truly helps. Do not dictate player speech or invent completed past events. No explicit content.';
-      const compact={story:c.story,genre:c.genre,hero:c.hero,scene:c.scene,
+      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         action:c.action,mode:c.actionMode,direction:c.direction,
         decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
@@ -586,7 +539,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
-    const followTurn=chosenMode!=='Say'&&/\bfollow(?:s|ed|ing)?\b/i.test(action)&&!/\b(?:don't|do not|never|stop)\s+follow\b/i.test(action);
     if(chosenMode==='Direct'){
       p.nfDirectorNote=action;try{saveProgress()}catch(_){}
       showStatus('Director instruction saved for the next story turn.');return;
@@ -608,8 +560,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      let data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
-        if(followTurn)return; // A first draft may ignore movement; don't paint it yet.
+      const data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
         if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
         // A story-stream visual cannot replace already started artwork; the
         // model received and must honor the precommitted action image.
@@ -617,23 +568,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       },visualPlan);
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
-      if(followTurn&&followActionUnresolved(data,action,chosenMode,p)){
-        showStatus('Completing your chosen follow action…');
-        const consequence='The player has already chosen to FOLLOW the companion. The FIRST narration sentence must show the player physically following or moving through the route now. If blocked, show the actual attempt and barrier. Do not ask the player to follow again.';
-        data=await requestBeat(action,chosenMode,roll,{...(choiceMeta||{}),consequence},null,'');
-        if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
-      }
-      if(followTurn&&followActionUnresolved(data,action,chosenMode,p)){
-        data=completeFollowBeat(data,action,p,previous);
-        showStatus('Your follow action is happening now.');
-      }
-      if(followTurn){
-        const resolvedPlan=String(data.visualPrompt||'').slice(0,430);
-        if(resolvedPlan.length>=25){
-          visualPlan=resolvedPlan;
-          window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:resolvedPlan,action,actionStartedAt});
-        }
-      }
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
       const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,4):[];
@@ -737,7 +671,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const localReady=window.TLSOfflineAI?.modelStatus?.()?.ready===true;
       if(navigator.onLine===false&&!localReady)return; // keep authored offline play
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      const chosen=button.dataset.nfActionLabel||textFromChoice(button);
+      const chosen=textFromChoice(button);
       const source=current();
       const authored=Array.isArray(source?.choices)?source.choices.find(c=>Array.isArray(c)&&String(c[1]).trim()===chosen):null;
        const target=authored?.[2]&&authored[2]!==p.scene?authored[2]:null;

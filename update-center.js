@@ -56,7 +56,7 @@ function boot(){document.head.append(style);document.body.append(root);
    if(isAndroid()){
     checkRemote();return;
    }
-   const res=await fetch('/api/web-manifest',{cache:'no-store'});
+   const res=await fetch('/api/latest-content-manifest',{cache:'no-store'});
    if(!res.ok)throw Error('The website manifest is not available ('+res.status+').');
    const meta=await res.json();if(typeof meta.version!=='string')throw Error('Invalid update response.');
    let previous=null;try{previous=localStorage.getItem(SAVED)}catch(_){}
