@@ -385,10 +385,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return {
       story:w.title,genre:w.genre,hero:heroName,scene:p.scene,current:s,
       continuity:{playerName:heroName,
-        memories:(continuity.memories||[]).slice(0,8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
+        memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
         carried:(p.items||[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,location:x.location||'bag'}))},
-      history:(p.history||[]).slice(0,12),recentDecisions:(p.path||[]).slice(-8),
+      history:(p.history||[]).slice(-12),recentDecisions:(p.path||[]).slice(-8),
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
       audience:typeof tlsAudience==='function'?tlsAudience():{},
@@ -459,13 +459,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       'Keep the same time, setting, people and physical situation unless the actual player action moves us. Give each present character a distinct voice, goal and believable reaction. Use 2–4 punchy sensory narration sentences plus a brief spoken exchange. Let tension rise or relationships deepen from specific choices, not hollow narration. Choices should fit this scene and never reveal their outcomes. Do not treat age/chapter labels as locations.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
-    const context={...c,visualPlan,current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
-      label:String(c.current?.location||'Current scene (see prior narration)').slice(0,95),
+    const context={...c,visualPlan,
+      priorScene:{label:String(c.current?.label||'').slice(0,100),
+        text:String(c.current?.text||'').slice(-850),line:String(c.current?.line||'').slice(0,310),
+        speaker:String(c.current?.speaker||'').slice(0,75)},
+      current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
+      label:String(c.current?.location||c.current?.label||'Current scene').slice(0,95),
       line:actionLabel,
       text:sceneContext},
       // Only recent continuity summaries and player decisions are sent to online AI;
       // the full private IndexedDB memory archive remains on the device.
-      history:[...c.history.slice(0,4),actionLabel],recentMemory:c.recentMemory.slice(-6),
+      history:[...c.history.slice(-6),actionLabel],recentMemory:c.recentMemory.slice(-6),
       recentDecisions:c.recentDecisions.slice(-6).concat([{from:c.scene,choice:chosenMode+': '+action}])};
     const streamPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story-stream'):'/api/story-stream';
     const legacyPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
