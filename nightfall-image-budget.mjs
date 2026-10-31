@@ -202,6 +202,8 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(incomingReference)))
     throw Object.assign(Error('Invalid saved monster reference.'),{status:400});
   const reference=typeof incomingReference==='string'&&incomingReference.length>100?incomingReference:null;
+  if(reference&&!process.env.RUNWARE_API_KEY)
+    throw Object.assign(Error('This monster reference needs the configured image provider.'),{status:503});
   // One partial image costs extra output tokens; reserve slightly more than
   // for the legacy, final-only low-resolution route.
   const allowance=await reserveImage(req,3);
@@ -270,7 +272,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
       // Keep users' saved story art working with their already-configured
       // OpenAI provider until they fund Runware; reuse the SAME capped budget
       // reservation and do not try any other Runware model automatically.
-      if(error?.code==='insufficientCredits'&&process.env.OPENAI_API_KEY){
+      if(error?.code==='insufficientCredits'&&!reference&&process.env.OPENAI_API_KEY){
         usedOpenAIFallback=true;
         console.warn('NightFall fast provider has no credits; using capped legacy streaming artwork');
       }else throw Object.assign(Error('Fast artwork unavailable. A capped request was reserved.'),{status:502});
