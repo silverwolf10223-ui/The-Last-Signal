@@ -55,6 +55,38 @@ function portraitKey(p){
 }
 function hash(text){let x=2166136261;for(const c of String(text))x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0}
 const choose=(items,n,shift=0)=>items[(n+shift)%items.length];
+function enrichCast(item,name,world,run){
+ if(!item||!item.appearance||item.visualVersion===3)return item;
+ const actor=String(name||'').toLowerCase(),seed=hash((world?.id||'story')+'|'+actor);
+ const active=run?.aiScenes?.[run?.scene]||world?.scenes?.[run?.scene]||{};
+ const mention=String(active.text||'')+' '+String(active.line||'')+' '+String(active.visualPrompt||'');
+ const token=actor.replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+ const near=mention.match(new RegExp('\\b(?:the\\s+)?'+token+'\\b[\\s\\S]{0,150}','i'))?.[0]||'';
+ const gender=/\b(?:she|her|hers)\b/i.test(near)?'female':/\b(?:he|his|him)\b/i.test(near)?'male':seed%2?'female':'male';
+ const outfit=/classmate|student|teacher/i.test(actor)?
+   (gender==='female'?'dark school jacket, white shirt and charcoal skirt':'dark school jacket, white shirt and charcoal trousers'):
+   /apocalyp|survival|horror/i.test(String(world?.genre||''))?
+   'worn fitted jacket with practical dark trousers':
+   ['black jacket and dark jeans','navy shirt with practical trousers','burgundy coat with dark trousers','gray hoodie and jeans'][seed%4];
+ item.gender=gender;item.outfit=outfit;item.visualVersion=3;
+ item.appearance=gender+' anime character, '+item.appearance+', wearing '+outfit;
+ try{if(run&&typeof saveProgress==='function')saveProgress()}catch(_){}
+ return item;
+}
+function stableCreature(world,run,role='Monster'){
+ run.nfVisualIdentity ||= {version:3,seed:hash((world?.id||'story')+'|'+Date.now()),actors:{}};
+ run.nfVisualIdentity.creatures ||= {};
+ const key=String(role).toLowerCase();
+ if(run.nfVisualIdentity.creatures[key])return run.nfVisualIdentity.creatures[key];
+ const seed=hash((world?.id||'story')+'|'+run.nfVisualIdentity.seed+'|'+key);
+ const shapes=['towering hunched reptilian biped','massive gaunt humanoid beast','hulking horned quadruped','long-limbed armored creature'];
+ const skin=['charcoal scales','ash-gray leathery hide','deep maroon chitin','black cracked armor-like skin'];
+ const eyes=['one pair of glowing amber eyes','one pair of blood-red eyes','cold pale-blue eyes'];
+ const result=shapes[seed%shapes.length]+', '+skin[(seed>>>4)%skin.length]+', '+eyes[(seed>>>8)%eyes.length]+', jagged claws and a distinctive notched left shoulder. Same exact body shape, skin, eyes, claws and markings whenever this creature reappears.';
+ run.nfVisualIdentity.creatures[key]=result;
+ try{if(typeof saveProgress==='function')saveProgress()}catch(_){}
+ return result;
+}
 function stableCast(name,world,run){
  const story=trim(world?.id||'story',90);
  const actorName=String(name||'').toLowerCase();
@@ -68,11 +100,11 @@ function stableCast(name,world,run){
  if(run?.nfVisualIdentity&&!run.nfVisualIdentity.actors)run.nfVisualIdentity.actors={};
  const memory=run?.nfVisualIdentity;
  const local=memory?.actors?.[actorName];
- if(local?.appearance)return local;
+ if(local?.appearance)return enrichCast(local,name,world,run);
  const legacyId=story+'|'+actorName;
  const id=memory?story+'|'+memory.seed+'|'+actorName:legacyId;
- if(map[id]){if(memory)memory.actors[actorName]=map[id];return map[id]}
- if(map[legacyId]){if(memory)memory.actors[actorName]=map[legacyId];return map[legacyId]}
+ if(map[id]){if(memory)memory.actors[actorName]=map[id];return enrichCast(map[id],name,world,run)}
+ if(map[legacyId]){if(memory)memory.actors[actorName]=map[legacyId];return enrichCast(map[legacyId],name,world,run)}
  const n=hash(id);
  const item={name,appearance:[
    choose(['warm tan','olive','deep brown','fair','golden brown','light brown'],n)+' skin',
@@ -88,7 +120,7 @@ function stableCast(name,world,run){
  try{localStorage.setItem(CAST,JSON.stringify(map))}catch(_){}
  // Store a new face immediately so reloading before the next choice cannot reroll it.
  try{if(run&&typeof saveProgress==='function')saveProgress()}catch(_){}
- return item;
+ return enrichCast(item,name,world,run);
 }
 function nameOnly(value){
  const name=trim(value,80).split(/\s[·|—]\s/)[0].replace(/\s+(?:speaks|says)$/i,'').trim();
@@ -99,7 +131,7 @@ function bible({world,scene,state}={}){
  const text=[scene?.text,scene?.nfNow,scene?.line,scene?.title].join(' ');
  const age=Number(state?.nfLife?.age);
  function add(name,description,label){
-  name=nameOnly(name);const key=(label||name).toLowerCase();
+  name=nameOnly(name);const key=name.toLowerCase().replace(/^the\s+/,'');
   if(!name||seen.has(key))return;
   seen.add(key);all.push((label||name)+': '+description);
  }
@@ -124,6 +156,12 @@ function bible({world,scene,state}={}){
   }
   add(name,stableCast(name,story,state).appearance);
  }
+ // Explicit recurring roles and creatures also need locked identities: they
+ // often have no personal name and never enter the relationship tracker.
+ for(const role of ['Classmate','Teacher'])if(new RegExp('\\b'+role+'\\b','i').test(text))
+  add(role,stableCast(role,story,state).appearance);
+ if(/\b(?:monster|creature|beast)\b/i.test(text)&&state)
+  add('Monster',stableCreature(story,state,'Monster'));
  // Keep recurring relationships visually consistent if they appear in this
  // scene; never force an example character into every adventure.
  for(const person of state?.relationships||[]){
