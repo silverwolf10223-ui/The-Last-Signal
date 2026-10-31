@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
-import { imageReady, imageEngine, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
+import { imageReady, imageEngine, fastImageBenchmarkStatus, benchmarkFastImageOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -54,6 +54,7 @@ app.get('/api/image-status', (_req, res) => {
     imageApiConfigured: imageReady(),
     imageProvider: imageEngine(),
     fastImageProviderReady: Boolean(process.env.RUNWARE_API_KEY),
+    providerBenchmark: fastImageBenchmarkStatus(),
     imageBudgetLimitUSD: 10
   });
 });
@@ -556,4 +557,10 @@ installWebPublisher(app, __dirname, tlsAdminAuth, tlsGHRepo);
 installLargeWebPublisher(app, tlsAdminAuth, tlsGHRepo);
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`The Last Signal at http://localhost:${port}; serving ${indexPath}`));
+app.listen(port, () => {
+  console.log(`The Last Signal at http://localhost:${port}; serving ${indexPath}`);
+  // One real, low-cost benchmark proves provider authentication and measures
+  // actual image inference. It is deduplicated across cold starts in Redis.
+  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastImageOnce().catch(error=>
+    console.error('NightFall image benchmark startup',String(error?.message||error).slice(0,100))),1500);
+});

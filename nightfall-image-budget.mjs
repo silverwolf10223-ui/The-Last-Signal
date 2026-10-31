@@ -41,6 +41,29 @@ export function imageEngine() {
   return process.env.RUNWARE_API_KEY ? 'runware-flux-schnell' : 'gpt-image-2.5-flare-low';
 }
 
+let lastFastBenchmark={state:'not-run',generationMs:null};
+export function fastImageBenchmarkStatus(){return {...lastFastBenchmark}}
+// One authenticated, budgeted provider probe for this release, not one per
+// request or cold start. The Redis NX lock survives Render free-tier restarts.
+export async function benchmarkFastImageOnce(){
+  if(!process.env.RUNWARE_API_KEY||!imageReady())return;
+  let locked;
+  try{locked=await command(['SET','nightfall:image:provider-probe:v77','1','NX','EX',60*60*24*365])}
+  catch(error){console.warn('NightFall fast image probe skipped: budget lock unavailable');return}
+  if(locked!=='OK')return;
+  lastFastBenchmark={state:'running',generationMs:null};
+  try{
+    const result=await streamPremiumImage(
+      'Cinematic polished 2D anime illustration, portrait 2:3: a girl in a rain-soaked school corridor opens a metal locker. A brilliant blue glow illuminates her worried friend, expressive consistent anatomy, detailed atmospheric backgrounds, no text.',
+      {ip:'nightfall-internal-image-probe'},()=>{});
+    lastFastBenchmark={state:'completed',generationMs:result.generationMs};
+    console.info('NightFall real provider benchmark',lastFastBenchmark);
+  }catch(error){
+    lastFastBenchmark={state:'failed',generationMs:null};
+    console.error('NightFall fast image provider benchmark failed',String(error?.message||error).slice(0,130));
+  }
+}
+
 export function requireImageAccess(req,res) {
   if(!imageReady()){
     res.status(503).json({error:'Capped artwork is not configured. Set the image access code and Upstash Redis credentials in Render.'});
