@@ -266,8 +266,14 @@ function normalizeStory(raw,source){
   if(source.previousWeaponWarning){
     dialogue=dialogue.map(d=>({...d,text:isWeaponWarning(d.text)?removeRepeatedWeaponWarning(d.text):d.text})).filter(d=>d.text);
   }
-  return {speaker:String(result.speaker||dialogue[0]?.speaker||source.current?.speaker||'Narrator').slice(0,80),
-    line:source.previousWeaponWarning&&isWeaponWarning(result.line)?removeRepeatedWeaponWarning(result.line):clean(result.line,300),narrative,dialogue,choices,
+  const generatedSpeaker=clean(result.speaker,80);
+  const speaker=(source.isSpokenTurn&&generatedSpeaker.toLowerCase()===String(source.protagonist||'').toLowerCase()?
+    dialogue[0]?.speaker||source.spokenRecipient||'Narrator':generatedSpeaker||dialogue[0]?.speaker||source.current?.speaker||'Narrator').slice(0,80);
+  const lineRaw=source.previousWeaponWarning&&isWeaponWarning(result.line)?removeRepeatedWeaponWarning(result.line):clean(result.line,300);
+  const words=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const said=words(source.latestAction),lineWords=words(lineRaw);
+  const playerEcho=source.isSpokenTurn&&said.length>3&&(lineWords===said||lineWords.endsWith(' '+said));
+  return {speaker,line:playerEcho?'':lineRaw,narrative,dialogue,choices,
     title:clean(result.title,110),label:clean(result.label,95),
     mood:clean(result.mood,60),decisionPoint:result.decisionPoint===true,
     visualPrompt:clean(result.visualPrompt,430)};
