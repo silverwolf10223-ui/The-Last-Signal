@@ -565,7 +565,8 @@ app.listen(port, () => {
   // actual image inference. It is deduplicated across cold starts in Redis.
   if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastImageOnce().catch(error=>
     console.error('NightFall image benchmark startup',String(error?.message||error).slice(0,100))),1500);
-  // The optional experimental models timed out or rejected requests during
-  // the first deployment. Do not spend the player's artwork allowance on
-  // repeated startup probes of providers that did not work.
+  // Compare two documented sub-second FLUX.2 Klein models, exactly once per
+  // model across cold starts using Redis locks, within the existing art cap.
+  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
+    console.error('NightFall Klein model benchmark startup',String(error?.message||error).slice(0,100))),2100);
 });

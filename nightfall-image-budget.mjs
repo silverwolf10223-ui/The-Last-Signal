@@ -14,8 +14,8 @@ const STREAM_MODEL = 'gpt-image-2.5-flare';
 // their own Runware key on Render. OpenAI remains the unchanged fallback.
 const FAST_MODEL = 'runware:100@1';
 const QUICK_MODELS={
-  twinflow:{id:'runware:twinflow-z-image-turbo@0',steps:4},
-  zimage:{id:'runware:z-image@turbo',steps:8}
+  klein9:{id:'runware:400@2',steps:4},
+  klein4:{id:'runware:400@4',steps:4}
 };
 // Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
 const IMAGE_SIZE = '768x1152';
@@ -81,9 +81,15 @@ export async function benchmarkFastAlternativesOnce(){
   if(!process.env.RUNWARE_API_KEY||!imageReady())return;
   for(const name of Object.keys(QUICK_MODELS)){
     let locked;
-    try{locked=await command(['SET','nightfall:image:model-probe:v77:'+name,'1','NX','EX',60*60*24*365])}
+    const resultKey='nightfall:image:model-probe-result:v78:'+name;
+    try{locked=await command(['SET','nightfall:image:model-probe:v78:'+name,'1','NX','EX',60*60*24*365])}
     catch(_){console.warn('NightFall model probe lock unavailable',name);continue}
-    if(locked!=='OK')continue;
+    if(locked!=='OK'){
+      try{const past=JSON.parse(await command(['GET',resultKey]));
+        if(past&&['completed','failed'].includes(past.state))alternateBenchmarks[name]=past;
+      }catch(_){}
+      continue;
+    }
     alternateBenchmarks[name]={state:'running',generationMs:null};
     try{
       const result=await streamPremiumImage(
@@ -95,6 +101,7 @@ export async function benchmarkFastAlternativesOnce(){
       console.error('NightFall alternative image benchmark',name,String(error?.message||error).slice(0,120));
     }
     console.info('NightFall alternative provider benchmark',name,alternateBenchmarks[name]);
+    try{await command(['SET',resultKey,JSON.stringify(alternateBenchmarks[name]),'EX',60*60*24*365])}catch(_){}
   }
 }
 
