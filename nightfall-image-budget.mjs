@@ -7,7 +7,9 @@ import { timingSafeEqual } from 'node:crypto';
 
 const LIMIT_CENTS = 1000;
 const RESERVE_CENTS = 2;
+// Keep the tested legacy route intact for older app builds.
 const MODEL = 'gpt-image-2';
+const STREAM_MODEL = 'gpt-image-2.5-flare';
 // Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
 const IMAGE_SIZE = '768x1152';
 const IMAGE_FORMAT = 'jpeg';
@@ -111,5 +113,66 @@ export async function generatePremiumImage(prompt,req,client,options={}){
   }catch(error){
     console.error('NightFall image provider error',error?.status||'',String(error?.code||''));
     throw Object.assign(Error('Online art is temporarily unavailable. A request allowance was reserved; please try later.'),{status:502});
+  }
+}
+
+// NDJSON consumers receive a real illustration as soon as the provider emits
+// its first partial image, followed by the final scene painting. The preview
+// and final image belong to the SAME charged generation request.
+export async function streamPremiumImage(prompt,req,onImage){
+  if(typeof prompt!=='string'||prompt.trim().length<10)
+    throw Object.assign(Error('A meaningful scene description is required.'),{status:400});
+  if(!imageReady())throw Object.assign(Error('Capped image server is not configured.'),{status:503});
+  if(typeof onImage!=='function')throw Error('Image stream receiver required');
+  // One partial image costs extra output tokens; reserve slightly more than
+  // for the legacy, final-only low-resolution route.
+  const allowance=await reserveImage(req,3);
+  const started=Date.now();
+  let response;
+  try{
+    response=await fetch('https://api.openai.com/v1/images/generations',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:STREAM_MODEL,prompt:prompt.slice(0,4400),size:IMAGE_SIZE,
+        quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,
+        stream:true,partial_images:1}),
+      signal:AbortSignal.timeout(90000)
+    });
+    if(!response.ok||!response.body)throw Error('Provider did not open a stream');
+    let buffer='',finalImage=false,firstPreviewMs=null;
+    const decoder=new TextDecoder();
+    const processEvent=async block=>{
+      const dataLines=block.split(/\r?\n/).filter(line=>line.startsWith('data:'));
+      if(!dataLines.length)return;
+      const data=dataLines.map(line=>line.slice(5).trimStart()).join('');
+      if(data==='[DONE]')return;
+      let event;try{event=JSON.parse(data)}catch(_){return}
+      if(event.type!=='image_generation.partial_image'&&event.type!=='image_generation.completed')return;
+      if(typeof event.b64_json!=='string'||event.b64_json.length>8_000_000||
+        event.b64_json.length<100||!/^[A-Za-z0-9+/=]+$/.test(event.b64_json))
+        throw Error('Provider returned an invalid image');
+      const kind=event.type==='image_generation.completed'?'final':'partial';
+      const format=['jpeg','png','webp'].includes(event.output_format)?event.output_format:IMAGE_FORMAT;
+      const elapsedMs=Date.now()-started;
+      if(kind==='partial'&&firstPreviewMs===null)firstPreviewMs=elapsedMs;
+      if(kind==='final')finalImage=true;
+      await onImage({kind,image:'data:image/'+format+';base64,'+event.b64_json,
+        generationMs:elapsedMs,firstPreviewMs,engine:STREAM_MODEL,
+        ...(kind==='final'?{budget:allowance}: {})});
+    };
+    for await(const chunk of response.body){
+      buffer+=decoder.decode(chunk,{stream:true});
+      if(buffer.length>12_000_000)throw Error('Provider image stream exceeded size limit');
+      let split;
+      while((split=/\r?\n\r?\n/.exec(buffer))){const block=buffer.slice(0,split.index);buffer=buffer.slice(split.index+split[0].length);await processEvent(block)}
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim())await processEvent(buffer);
+    if(!finalImage)throw Error('Provider finished without a final image');
+    console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started});
+    return {generationMs:Date.now()-started,firstPreviewMs};
+  }catch(error){
+    console.error('NightFall streamed image provider error',error?.status||'',String(error?.code||''));
+    throw Object.assign(Error('Online art stream failed. A request allowance was reserved.'),{status:502});
   }
 }

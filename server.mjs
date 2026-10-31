@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
-import { imageReady, requireImageAccess, getImageBudget, generatePremiumImage } from "./nightfall-image-budget.mjs";
+import { imageReady, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -46,12 +46,12 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '6.7-capped-openai-art',
+    version: '7.6-fast-image-preview',
     storyGenerationRoute: true,
     sceneImageRoute: true,
     studioImageRoute: true,
     imageApiConfigured: imageReady(),
-    imageProvider: 'gpt-image-2-low',
+    imageProvider: 'gpt-image-2.5-flare-low',
     imageBudgetLimitUSD: 10
   });
 });
@@ -269,11 +269,33 @@ app.post('/api/story-time-skip', async (req,res) => {
   }
 });
 
+function sceneImagePrompt(body) {
+    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, choice, visualDirection, castBible, audience } = body||{};
+    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Player's latest choice/action: ${String(choice||'').slice(0,220)}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,2400)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
+  return prompt;
+}
+
+// Partial and final images are sent from one budgeted image generation call.
+app.post('/api/scene-image-stream', async (req,res)=>{
+  if(!requireImageAccess(req,res))return;
+  res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control','no-store, no-transform');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.flushHeaders();
+  try{
+    await streamPremiumImage(sceneImagePrompt(req.body),req,part=>{
+      if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(part)+'\n');
+    });
+  }catch(error){
+    console.error('Scene image stream error:',error.message);
+    if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify({kind:'error',error:'New artwork could not finish. Please retry.'})+'\n');
+  }finally{if(!res.destroyed&&!res.writableEnded)res.end()}
+});
+
 app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => {
   if (!requireImageAccess(req,res)) return;
   try {
-    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, choice, visualDirection, castBible, audience } = req.body||{};
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Player's latest choice/action: ${String(choice||'').slice(0,220)}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,2400)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
+    const prompt=sceneImagePrompt(req.body);
     res.json(await generatePremiumImage(prompt,req,client));
   } catch (e) {
     console.error("Scene image generation error:", e.message);
