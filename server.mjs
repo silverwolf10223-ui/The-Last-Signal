@@ -176,7 +176,12 @@ function storyGenerationRequest(body={}) {
   const latestAction=clean(action,500);
   const protagonist=clean(continuity?.playerName||hero||'The protagonist',80);
   const declaredSpeech=String(actionMode||'').toLowerCase()==='say';
-  const stageDirection=/^\*[^*\n]{2,480}\*$/.test(latestAction)||/^(?:(?:I|Ana|she|he|my character)\s+)?(?:aims|aiming|raising|raises|draws|drawing|fires|firing|shoots|shooting|runs|running|grabs|grabbing|picks\s+up|starts\s+crying)\b/i.test(latestAction.replace(/^\*+|\*+$/g,'').trim());
+  const performedStages=[...latestAction.matchAll(/\*([^*\n]{2,300})\*/g)].map(m=>m[1].trim());
+  const spokenBetweenStages=latestAction.replace(/\*[^*\n]{2,300}\*/g,' ').trim();
+  const mixedRoleplay=performedStages.length>0&&spokenBetweenStages.length>0;
+  const playerPhysicalText=performedStages.length?performedStages.join(' '):latestAction;
+  const stageDirection=performedStages.length>0||
+    /^(?:(?:I|Ana|she|he|my character)\s+)?(?:aims?|aiming|takes?\s+aim|reloads?|reloading|raising|raises|draws|drawing|fires|firing|shoots|shooting|runs|running|grabs|grabbing|picks\s+up|starts\s+crying)\b/i.test(latestAction.replace(/^\*+|\*+$/g,'').trim());
   const isSpokenTurn=declaredSpeech&&!stageDirection;
   const explicitAddressee=latestAction.match(/^\s*(?:hey\s+|listen\s+)?([A-Z][a-z]{2,30})\s*,/);
   const latestNpcLine=Array.isArray(recentMemory)?recentMemory.slice(-3).reverse().map(x=>clean(x?.dialogue,340)).find(Boolean)||'':'';
@@ -190,7 +195,9 @@ function storyGenerationRequest(body={}) {
   const lastSpeech=previousChoices.filter(d=>/^(?:say|said|you said)\s*:/i.test(d)).slice(-1)[0]||'';
   const lastDirections=previousChoices.slice(-3).join(' ');
   const quietRequested=/\b(?:stay quiet|keep quiet|be quiet|remain silent|not even (?:one|1) word|don't (?:say|speak|talk)|do not (?:say|speak|talk)|no talking)\b/i.test(lastSpeech+' '+lastDirections);
-  const aimingOnly=!isSpokenTurn&&/\b(?:aims?|aimed|aiming|take aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(latestAction)&&!/\b(?:shoots?|shot|fired?|firing|squeez(?:e|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(latestAction);
+  const aimingOnly=!isSpokenTurn&&/\b(?:aims?|aimed|aiming|takes?\s+aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(playerPhysicalText)&&
+    !/\b(?:shoots|shooting|shot|fired|firing|fires|squeez(?:e|es|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(playerPhysicalText);
+  const reloadingOnly=!isSpokenTurn&&/\breload(?:s|ed|ing)?\b/i.test(playerPhysicalText);
   const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
   const previousWeaponWarning=recentTurns.some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line);
   const stalledBeats=recentTurns.slice(-5).filter(m=>{
@@ -208,6 +215,8 @@ function storyGenerationRequest(body={}) {
   const stalledLocation=place&&places.filter(x=>x===place).length>=4&&/monster|attack|gun|shot|alarm|chase|danger|collapse|panic/i.test(String(current?.text||''));
   const needsBreakthrough=stalledBeats>=2||repeatingAction||stalledLocation;
   const actionContract=[
+    mixedRoleplay?'MIXED ROLEPLAY: the player entered starred PHYSICAL ACTIONS and unstarred SPOKEN WORDS in one turn. Physical actions, in order: '+performedStages.join(' THEN ')+'. Exact player speech: '+spokenBetweenStages+'. Treat both types separately without changing actors; speech does not cancel actions. Never rewrite player words as NPC dialogue.':'',
+    reloadingOnly?'The player physically attempts to RELOAD their own weapon now. Show whether the available ammunition permits it, and account for expended ammunition without inventing extra bullets. Reloading never means the weapon fired.':'',
     isSpokenTurn?'SPEECH TURN ROLE LOCK: '+protagonist+' is ONLY SAYING these words aloud, not performing any action contained in them. The requested actor is '+spokenRecipient+'. An imperative like UNLOAD THE GUN, SHOOT, OPEN THE DOOR or RUN is an ORDER to that other person, never a description of '+protagonist+' doing it. The addressee may comply if able, resist, hesitate for a concrete reason, or be interrupted. Never give the addressee action to the player; never say '+protagonist+' fires, shoots, unloads, attacks or moves merely because they told someone else to. If the addressee has no gun, show that clearly rather than making the player fire. In context, an order to UNLOAD THE GUN INTO A WOUND means to shoot into that wound, not to remove cartridges by hand. The recipient decides whether they can comply.':'',
     needsBreakthrough?'THIS STORY IS LOOPING: the player has already attempted a similar action or recent beats stalled in the same danger. Resolve the attempted action NOW. An enemy must be attacked or retaliate, a barrier must be crossed or break, or the group must escape or lose ground for a tangible reason. Do not reset to a warning, another person raising a gun, hesitation, a trembling hand, or dust shaking the corridor. The first narrative sentence MUST change the tactical situation.':'',
     previousWeaponWarning?'An NPC has ALREADY issued a warning about firing. That topic is closed: no more warnings, no more discussions of plans or risk. Advance with a silent choice, new physical action or novel discovery instead.':'',
@@ -489,11 +498,19 @@ function sceneImagePrompt(body) {
     'dynamic three-quarter view of the physical action',
     'medium group scene with different people clearly distinguished'
   ];
+  // An actual user-authorized earlier monster illustration is the visual
+  // source of truth. Previous text-only monster traits were guessed and may
+  // contradict it, especially in saves started before image references.
+  const lockedCast=body?.imageReference?
+    String(castBible||'').replace(/Monster:.*?(?=\s*\|\s*|\. Keep face)/is,
+      'Monster: EXACT creature pictured in the supplied image reference; same species, head, eyes, skin, teeth, size and identifiable markings'):
+    String(castBible||'');
   // Fast image models accept at most 3000 characters. Put the established
   // character identities BEFORE narrative so they cannot be truncated.
   const parts=[
     'ORIGINAL 2D cinematic anime frame, realistic proportions, portrait 2:3. ONE CONTINUOUS STORY MOMENT, not a cover or character portrait.',
-    'LOCKED RECURRING CAST (exact same people, no recasting, no duplicates): '+String(castBible||'').slice(0,1350),
+    body?.imageReference?'EXACT MONSTER REFERENCE SUPPLIED: this IS the established creature. Its visible appearance overrules any generic or previously guessed text design. Only borrow the MONSTER identity, not the reference background or incidental people.':'',
+    'LOCKED RECURRING CAST (exact same people, no recasting, no duplicates): '+lockedCast.slice(0,1350),
     'EXACT ACTION AND CHARACTERS IN THIS FRAME: '+String(narrative||'').slice(0,660),
     'Camera: '+cameraShots[beat%cameraShots.length]+'.',
     'Location: '+String(label||'').slice(0,100)+'. Story: '+String(story||'').slice(0,90)+'.',
