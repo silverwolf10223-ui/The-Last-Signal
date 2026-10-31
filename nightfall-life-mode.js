@@ -236,6 +236,8 @@
         onGround:(state.worldItems||[]).filter(i=>i?.qty>0).slice(0,25).map(i=>({name:clip(i.name,100),quantity:i.qty})),
         visualCast:Object.values(state.nfVisualIdentity?.actors||{}).slice(0,15).map(actor=>({
           name:clip(actor.name,70),appearance:clip(actor.appearance,350)})),
+        visualCreatures:Object.entries(state.nfVisualIdentity?.creatures||{}).slice(0,10).map(([name,appearance])=>({
+          name:clip(name,65),appearance:clip(appearance,350)})),
         memories:(state.nfContinuity?.memories||[]).slice(-12).concat(
           (info.memories||[]).slice(-5).map(event=>({event:clip(event,240)})))},
       pastYears:(info.timeline||[]).filter(x=>x?.recap).slice(-6)
