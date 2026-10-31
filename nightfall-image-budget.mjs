@@ -49,14 +49,21 @@ let lastFastBenchmark={state:'not-run',generationMs:null};
 export function fastImageBenchmarkStatus(){return {...lastFastBenchmark}}
 const alternateBenchmarks={};
 export function alternativeImageBenchmarkStatus(){return {...alternateBenchmarks}}
+const FAST_PROBE_LOCK='nightfall:image:provider-probe:v78-384';
+const FAST_PROBE_RESULT='nightfall:image:provider-result:v78-384';
 // One authenticated, budgeted provider probe for this release, not one per
 // request or cold start. The Redis NX lock survives Render free-tier restarts.
 export async function benchmarkFastImageOnce(){
   if(!process.env.RUNWARE_API_KEY||!imageReady())return;
   let locked;
-  try{locked=await command(['SET','nightfall:image:provider-probe:v77','1','NX','EX',60*60*24*365])}
+  try{locked=await command(['SET',FAST_PROBE_LOCK,'1','NX','EX',60*60*24*365])}
   catch(error){console.warn('NightFall fast image probe skipped: budget lock unavailable');return}
-  if(locked!=='OK')return;
+  if(locked!=='OK'){
+    try{const past=JSON.parse(await command(['GET',FAST_PROBE_RESULT]));
+      if(past&&['completed','failed'].includes(past.state))lastFastBenchmark=past;
+    }catch(_){}
+    return;
+  }
   lastFastBenchmark={state:'running',generationMs:null};
   try{
     const result=await streamPremiumImage(
@@ -68,6 +75,7 @@ export async function benchmarkFastImageOnce(){
     lastFastBenchmark={state:'failed',generationMs:null};
     console.error('NightFall fast image provider benchmark failed',String(error?.message||error).slice(0,130));
   }
+  try{await command(['SET',FAST_PROBE_RESULT,JSON.stringify(lastFastBenchmark),'EX',60*60*24*365])}catch(_){}
 }
 export async function benchmarkFastAlternativesOnce(){
   if(!process.env.RUNWARE_API_KEY||!imageReady())return;
@@ -196,7 +204,9 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
         },
         body:JSON.stringify([{
           taskType:'imageInference',taskUUID:randomUUID(),model:fastModel.id,
-          positivePrompt:prompt.slice(0,3300),width:512,height:768,steps:fastModel.steps,
+          // 384x576 is a phone-portrait first-frame: half the latent work of
+          // 512x768, with no additional upscale job or second paid image.
+          positivePrompt:prompt.slice(0,3300),width:384,height:576,steps:fastModel.steps,
           numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
           includeCost:true
         }]),signal:AbortSignal.timeout(30000)

@@ -46,7 +46,7 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '7.7-fast-scene-pipeline',
+    version: '7.8-tap-first-scene-art',
     storyGenerationRoute: true,
     streamingStoryRoute: true,
     sceneImageRoute: true,
@@ -162,6 +162,7 @@ app.post("/api/dialogue", async (req,res) => {
 
 function storyGenerationRequest(body={}) {
   const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,continuity,storyAge,opening,castBible}=body;
+  const bindingVisualPlan=clean(body.visualPlan,430);
   const notes=Array.isArray(continuity?.memories)?continuity.memories.slice(0,9).map(m=>({title:clean(m?.title,90),action:clean(m?.action,180),event:clean(m?.narrative,300)})):[];
   const relations=Array.isArray(continuity?.relationships)?continuity.relationships.slice(0,15).map(p=>({name:clean(p?.name,65),status:clean(p?.status,50),trust:Number(p?.trust)||0,friendship:Number(p?.friendship)||0,romance:Number(p?.romance)||0})):[];
   const carried=Array.isArray(continuity?.carried)?continuity.carried.slice(0,30).map(i=>({name:clean(i?.name,80),location:clean(i?.location,30)})):[];
@@ -177,12 +178,12 @@ function storyGenerationRequest(body={}) {
     allowed,current,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
-      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The player attempts their exact action NOW; characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} Return one JSON object whose FIRST key is "visualPrompt" (a concise 20–35 word visible next-scene plan: location, present characters, exact attempted action and immediate physical reaction, no text in art). After this first field, return "speaker", "line", "narrative" (3–5 vivid sentences faithful to that visualPrompt), and "choices" (3–6 specific objects with label and next). The visualPrompt is binding: narrative must describe the SAME moment and visible characters, without visually contradictory new events. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
+      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The player attempts their exact action NOW; characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (20–35 words: current location, present characters, exact attempted action and immediate physical reaction, no text in art). After this first field, return "speaker", "line", "narrative" (3–5 vivid sentences faithful to this depicted moment), and "choices" (3–6 specific objects with label and next). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
       input:'Return valid JSON with visualPrompt FIRST. Story state: '+JSON.stringify({
         scene:String(scene||'').slice(0,90),current,recentHistory:(history||[]).slice(0,12),
         recentDecisions:(recentDecisions||[]).slice(-8),
         continuity:{memories:notes,relationships:relations,carried,playerName:protagonist},
-        castBible:clean(castBible,1100),opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
+        castBible:clean(castBible,1100),bindingVisualPlan,opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
         storyAge:Number.isFinite(Number(storyAge))?Number(storyAge):null,inventory,power,focus}),
       text:{format:{type:'json_object'}}
     }
@@ -564,6 +565,7 @@ app.listen(port, () => {
   // actual image inference. It is deduplicated across cold starts in Redis.
   if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastImageOnce().catch(error=>
     console.error('NightFall image benchmark startup',String(error?.message||error).slice(0,100))),1500);
-  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
-    console.error('NightFall alternative image benchmark startup',String(error?.message||error).slice(0,100))),2100);
+  // The optional experimental models timed out or rejected requests during
+  // the first deployment. Do not spend the player's artwork allowance on
+  // repeated startup probes of providers that did not work.
 });

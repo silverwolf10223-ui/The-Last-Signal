@@ -400,7 +400,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       castBible:(()=>{try{return window.NightFallCharacter?.bible?.({world:w,scene:s,state:p})||''}catch(_){return ''}})()
     };
   }
-  async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null){
+  function immediateVisualPlan(action,chosenMode,previous){
+    // Describe the instant the player acts, before an AI has invented the
+    // consequence. That image and the story will share this binding anchor.
+    // A generic "continue" has no visible action to anchor; use the server's
+    // early story plan for those beats instead.
+    if(/^(?:let the next story beat happen naturally|continue(?: the story)?|next scene)/i.test(action))return '';
+    const location=String(previous?.location||previous?.label||'').slice(0,58);
+    const environment=String(previous?.text||'').replace(/\s+/g,' ').slice(-155);
+    const moment=chosenMode==='Say'
+      ?'The protagonist SPEAKS to someone: '+action.slice(0,230)+'. Show the listener reacting, no written dialogue.'
+      :'The protagonist visibly ATTEMPTS: '+action.slice(0,230)+'. Show the gesture, object, and immediate reaction.';
+    return (moment+' Continuation of the same anime scene. Location: '+location+
+      '. Surroundings: '+environment+'. Same established cast, faces and clothes; no assumed outcome or text in art.').slice(0,430);
+  }
+  async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null,visualPlan=''){
     const c=contextFor(action,chosenMode,roll,choiceMeta);
     const generateOffline=async()=>{
       if(!window.TLSOfflineAI?.generate)throw Error('The offline story model is not installed. Install it in Settings, or choose online text AI.');
@@ -445,7 +459,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       'Keep the same time, setting, people and physical situation unless the actual player action moves us. Give each present character a distinct voice, goal and believable reaction. Use 2–4 punchy sensory narration sentences plus a brief spoken exchange. Let tension rise or relationships deepen from specific choices, not hollow narration. Choices should fit this scene and never reveal their outcomes. Do not treat age/chapter labels as locations.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
-    const context={...c,current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
+    const context={...c,visualPlan,current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
       label:String(c.current?.location||'Current scene (see prior narration)').slice(0,95),
       line:actionLabel,
       text:sceneContext},
@@ -517,7 +531,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const originalScene=p.scene,previous=current();
     const nextId='nf-ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const actionStartedAt=performance.now();
-    let visualPlan='';
+    let visualPlan=immediateVisualPlan(action,chosenMode,previous);
+    // Fire the one budgeted, genuine scene image at TAP TIME. Story generation
+    // runs concurrently and is explicitly bound to the same visual moment.
+    // The old streamed-plan path remains for ambiguous automatic continuations.
+    if(visualPlan)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:visualPlan,action,actionStartedAt});
     let roll=null;
     if(fateOn){const die=1+Math.floor(Math.random()*20);roll={die,dc:11,outcome:die>=11?'success':'setback'};}
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
@@ -525,9 +543,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try{
       const data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
         if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
-        visualPlan=plan;
-        window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:plan,action,actionStartedAt});
-      });
+        // A story-stream visual cannot replace already started artwork; the
+        // model received and must honor the precommitted action image.
+        if(!visualPlan){visualPlan=plan;window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:plan,action,actionStartedAt});}
+      },visualPlan);
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
