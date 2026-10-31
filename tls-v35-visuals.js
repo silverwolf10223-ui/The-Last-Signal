@@ -168,6 +168,11 @@ function requestPicture(key,payload,onPreview){
 function safePicture(image){
  return typeof image==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)&&image.length<=6_000_000;
 }
+function monsterIdentitySeed(sceneText,run){
+ if(!/\b(?:monster|creature|beast)\b/i.test(String(sceneText||'')))return null;
+ const raw=Number(run?.nfVisualIdentity?.seed);
+ return Number.isFinite(raw)?((Math.floor(raw)^0x4d4f4e53)>>>0)||1:null;
+}
 function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
  const w=activeWorld(),s=activeState(),scene=getScene();
  if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
@@ -183,7 +188,8 @@ function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
    speaker:scene.speaker,line:'',narrative:visualPrompt.slice(0,430),
    choice:String(action||'').slice(0,220),beat:(s.count||0)+1,
    audience:typeof tlsAudience==='function'?tlsAudience():{},
-   castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
+   castBible:window.NightFallCharacter?.bible?.({world:w,scene:{...scene,text:visualPrompt,nfNow:visualPrompt},state:s})||'',
+   imageIdentitySeed:monsterIdentitySeed(visualPrompt,s),
    visualDirection:'Depict THIS visual scene plan exactly: '+visualPrompt.slice(0,430)+
      '. Same ongoing story and exact recurring character appearances. One expressive cinematic anime frame; no text or reused cover.'
  };
@@ -315,6 +321,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
+    imageIdentitySeed:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
     visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
   },preview=>{
     if(token!==visualToken)return;
