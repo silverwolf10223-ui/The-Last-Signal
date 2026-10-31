@@ -43,7 +43,21 @@ function installAIStatus(){const settings=document.querySelector('.tls-v28-model
  const cellular=document.createElement('button');cellular.type='button';cellular.textContent='Allow mobile-data download';cellular.addEventListener('click',()=>{try{localStorage.setItem('tls_v28_offline_ai_install_choice','allow')}catch(_){}window.TLSOfflineAI?.download?.()});
  status.append(msg,retry,cellular);settings.appendChild(status);
  function refresh(){const st=window.TLSOfflineAI?.modelStatus?.();const android=!!window.TLSOfflineNative;
-  msg.textContent=!android?'Browser: conversations use the hosted AI.':st?.ready?'Offline conversation AI is installed and ready.':st?.downloading?(st.message||'Offline AI is downloading automatically…'):(st?.supported===false?'This app build does not support offline AI.':st?.message||'Waiting for an unmetered connection to download the offline AI (about 400 MB).');
+  const unsupported=!android||st?.supported===false;
+  msg.textContent=unsupported?'This version uses online story AI. Offline-model installation is not supported by this APK.':st?.ready?'Offline conversation AI is installed and ready.':st?.downloading?(st.message||'Offline AI is downloading automatically…'):(st?.message||'Waiting for an unmetered connection to download the offline AI (about 400 MB).');
+  const offlineControls=document.querySelector('.tls-ai-mode-control');
+  if(offlineControls){
+   for(const id of ['tlsDownloadModel','tlsImportModel']){const control=document.getElementById(id);if(control)control.hidden=unsupported}
+   const link=offlineControls.querySelector('a[href*="huggingface.co"]');if(link)link.hidden=unsupported;
+   for(const p of offlineControls.querySelectorAll('p.settings-note'))if(p.id!=='tlsLocalModelStatus')p.hidden=unsupported;
+   const caption=offlineControls.querySelector('label[for="tlsOnlineAiToggle"] small');if(caption)caption.textContent=unsupported?'Hosted AI is available; the offline model requires another APK build.':'Off = free AI on your phone · On = hosted AI with API credits';
+  }
+  const extra=document.querySelector('.tls-ai-settings > p.settings-note');if(extra&&unsupported)extra.textContent='Online AI generates story text. Scene paintings are handled separately by the scene artwork engine.';
+  const oldScenery=document.querySelector('.tls-v27-settings');if(oldScenery)oldScenery.hidden=true;
+  const summary=document.getElementById('settingsProfileSummary');
+  const age=(()=>{try{return typeof state!=='undefined'?state?.nfLife?.age:null}catch(_){return null}})();
+  if(summary&&age!==null&&age!==undefined)summary.textContent=summary.textContent.replace(/\s*·\s*Current story age:\s*\d+/, '')+' · Current story age: '+age;
+  const oldSetup=document.querySelector('.tls-v28-model-settings');if(oldSetup)oldSetup.hidden=unsupported;
   retry.hidden=!android||!!st?.ready||!!st?.downloading;
   let meter=true;try{meter=JSON.parse(window.TLSOfflineNative?.connectionInfo?.()||'{}').metered!==false}catch(_){}
   cellular.hidden=!android||!!st?.ready||!!st?.downloading||!meter;
@@ -69,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-memory-1';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-760';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -382,10 +396,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       action:action.slice(0,500),actionMode:chosenMode,
       direction:String(p.nfDirectorNote||'').slice(0,500),
       recentMemory:(p.nfMemories||[]).slice(-12),roll,
-      choiceMeta:choiceMeta&&typeof choiceMeta==='object'?choiceMeta:null
+      choiceMeta:choiceMeta&&typeof choiceMeta==='object'?choiceMeta:null,
+      castBible:(()=>{try{return window.NightFallCharacter?.bible?.({world:w,scene:s,state:p})||''}catch(_){return ''}})()
     };
   }
-  async function requestBeat(action,chosenMode,roll,choiceMeta=null){
+  async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null){
     const c=contextFor(action,chosenMode,roll,choiceMeta);
     const generateOffline=async()=>{
       if(!window.TLSOfflineAI?.generate)throw Error('The offline story model is not installed. Install it in Settings, or choose online text AI.');
@@ -397,7 +412,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT beat of an original anime story, never its introduction or a repeated past scene. The next moment must change the situation. Address the hero by their saved name. React to the exact player action. Preserve setting, age, relationships and small past moments. Characters know only what they witnessed or were told. Output SPEAKER:, LINE:, NARRATIVE:, DIALOGUE1: Name | words; DIALOGUE2: when possible. Narration 2-4 short sentences, natural dialogue, no forced choice after each sentence. Do not control the player. No explicit content.';
+      const system='Write the NEXT beat of an original emotionally gripping anime story, never its introduction or a repeat. The hero actually ATTEMPTS their latest action NOW; another character reacts with a distinctive voice, desire and believable agency. Let tense scenes have friction and quiet scenes have personal subtext, not generic reassurance. Keep setting, ages, scars, relationships, belongings and small promises consistent. No filler or summary. Output SPEAKER:, LINE:, NARRATIVE: (2-3 punchy sensory sentences), DIALOGUE1: Name | vivid natural words. Add DIALOGUE2 only if it truly helps. Do not dictate player speech or invent completed past events. No explicit content.';
       const compact={story:c.story,genre:c.genre,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         action:c.action,mode:c.actionMode,direction:c.direction,
@@ -405,7 +420,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
       const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1600)):(system+'\n'+JSON.stringify(compact).slice(0,1600));
       const started=performance.now();
-      const raw=await window.TLSOfflineAI.generate(prompt,125);
+      const raw=await window.TLSOfflineAI.generate(prompt,155);
       const ms=Math.round(performance.now()-started);
       console.info('AI OFFLINE STORY:',ms+'ms');
       window.dispatchEvent(new CustomEvent('nightfall:offline-performance',{detail:{kind:'story scene',ms}}));
@@ -427,7 +442,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       c.direction?'OUT-OF-CHARACTER STORY DIRECTION (not spoken): '+c.direction:'',
       future?'INTENDED AUTHORED BRANCH (hidden from player): '+JSON.stringify(future).slice(0,750):'',
       choiceMeta?.consequence?'AUTHOR-DEFINED CONSEQUENCE TO RESPECT: '+String(choiceMeta.consequence).slice(0,350):'',
-      'Keep the same time, setting, people and physical situation. Narration should be 2-4 short sentences with natural dialogue. Choices should fit this specific scene and not reveal outcomes. Do not treat age/chapter labels as locations.',
+      'Keep the same time, setting, people and physical situation unless the actual player action moves us. Give each present character a distinct voice, goal and believable reaction. Use 2–4 punchy sensory narration sentences plus a brief spoken exchange. Let tension rise or relationships deepen from specific choices, not hollow narration. Choices should fit this scene and never reveal their outcomes. Do not treat age/chapter labels as locations.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
     const context={...c,current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
@@ -438,25 +453,52 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // the full private IndexedDB memory archive remains on the device.
       history:[...c.history.slice(0,4),actionLabel],recentMemory:c.recentMemory.slice(-6),
       recentDecisions:c.recentDecisions.slice(-6).concat([{from:c.scene,choice:chosenMode+': '+action}])};
-    const path=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
+    const streamPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story-stream'):'/api/story-stream';
+    const legacyPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
     const controller=new AbortController();
     pendingControllers.add(controller);
-    const timeout=setTimeout(()=>controller.abort(),25000);
-    let response;
-    try{response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal});}
+    const timeout=setTimeout(()=>controller.abort(),28000);
+    const init={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal};
+    try{
+      let response=await fetch(streamPath,init);
+      // Installed client ZIPs remain compatible with older Render releases.
+      if(response.status===404||response.status===405)response=await fetch(legacyPath,init);
+      if(!response.ok){
+        const data=await response.json().catch(()=>({}));
+        throw Error(String(data.error||'Online story generation unavailable.').slice(0,180));
+      }
+      if(!response.headers?.get?.('content-type')?.includes('application/x-ndjson')||!response.body?.getReader)
+        return await response.json();
+      const reader=response.body.getReader(),decoder=new TextDecoder();
+      let buffer='',story=null,visualDelivered=false;
+      const accept=line=>{
+        if(!line.trim())return;
+        const frame=JSON.parse(line);
+        if(frame.kind==='error')throw Error(frame.error||'Online story generation failed');
+        if(frame.kind==='visual'&&!visualDelivered){
+          const plan=String(frame.visualPrompt||'').slice(0,430);
+          if(plan.length>=25){visualDelivered=true;try{onVisual?.(plan)}catch(error){console.warn('NIGHTFALL: early art dispatch failed',error)}}
+        }
+        if(frame.kind==='story')story=frame;
+      };
+      try{
+        while(true){
+          const chunk=await reader.read();if(chunk.done)break;
+          buffer+=decoder.decode(chunk.value,{stream:true});
+          if(buffer.length>50000)throw Error('Online story stream exceeded its size limit');
+          let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line)}
+        }
+        buffer+=decoder.decode();if(buffer.trim())accept(buffer);
+      }finally{reader.releaseLock?.()}
+      if(!story)throw Error('Online story stream ended before a complete scene.');
+      return story;
+    }
     catch(e){
       const model=window.TLSOfflineAI?.modelStatus?.();
       if(model?.ready===true&&navigator.onLine===false)return generateOffline()
       if(e?.name==='AbortError')throw Error('Online story generation timed out. Your action was not lost.');throw e
     }
     finally{clearTimeout(timeout);pendingControllers.delete(controller)}
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){
-      const model=window.TLSOfflineAI?.modelStatus?.();
-      if(model?.ready===true&&navigator.onLine===false)return generateOffline()
-      throw Error(String(data.error||'Online story generation unavailable.').slice(0,180));
-    }
-    return data;
   }
   async function actionTurn(action,chosenMode='Do',choiceMeta=null){
     if(busy||!active()||!world()||!progress()||!current())return;
@@ -473,12 +515,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     findLegacyAction();
     stopVoice();busy=true;send.disabled=true;input.disabled=true;document.body.classList.add('nf-generating');
     const originalScene=p.scene,previous=current();
+    const nextId='nf-ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const actionStartedAt=performance.now();
+    let visualPlan='';
     let roll=null;
     if(fateOn){const die=1+Math.floor(Math.random()*20);roll={die,dc:11,outcome:die>=11?'success':'setback'};}
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      const data=await requestBeat(action,chosenMode,roll,choiceMeta);
+      const data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
+        if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
+        visualPlan=plan;
+        window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:plan,action,actionStartedAt});
+      });
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
@@ -493,19 +542,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const narrative=(matched?generated:acknowledgement+'\n\n'+generated).slice(0,1800);
       if(narrative.length<35)throw Error('The AI did not create a full next scene. Your current scene is unchanged.');
       if(generated===String(previous?.text||'').trim())throw Error('The AI repeated the old scene. Retry this turn.');
-      const nextId='nf-ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
       // After an intentional choice, allow a couple of natural story beats
       // before another four-way decision. Continue is not itself a decision.
       const urgentDecision=data.decisionPoint===true||/^(yes|true)$/i.test(String(data.decisionPoint||''));
       const {quietBeats,showChoices}=decisionCadence(action,p.nfQuietBeats,urgentDecision);
       const labels=showChoices?choicesFor(narrative,data,{text:narrative,line:spoken,speaker:data.speaker||previous?.speaker}):[];
       const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
-        title:String(data.title||('Scene '+((Number(p.count)||0)+2))).slice(0,110),
+        title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,300),text:narrative,playerAction:action,playerActionMode:chosenMode,
-        visualPrompt:'Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500),
+        visualPrompt:visualPlan||String(data.visualPrompt||'').slice(0,430)||
+          ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
-        mood:previous?.mood||world().tone,nfCanContinue:!showChoices,
+        mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
       p.nfQuietBeats=showChoices?0:quietBeats;
       p.aiScenes=p.aiScenes||{};p.aiScenes[nextId]=nextScene;
@@ -524,7 +573,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       try{render()}catch(e){p.scene=originalScene;throw e}
       input.value='';toggleReader(false);
       showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
-    }catch(e){if(!active()||storyEpoch!==epoch)return;console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
+    }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);if(!active()||storyEpoch!==epoch)return;console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
     finally{busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');}
   }
   function makeButton(label,role,handler){const b=el('button','nf-cinema-tool',label);b.type='button';b.dataset.role=role;b.addEventListener('click',handler);return b;}

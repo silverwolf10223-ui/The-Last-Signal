@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
-import { imageReady, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
+import { imageReady, imageEngine, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -46,12 +46,14 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '7.6-fast-image-preview',
+    version: '7.7-fast-scene-pipeline',
     storyGenerationRoute: true,
+    streamingStoryRoute: true,
     sceneImageRoute: true,
     studioImageRoute: true,
     imageApiConfigured: imageReady(),
-    imageProvider: 'gpt-image-2.5-flare-low',
+    imageProvider: imageEngine(),
+    fastImageProviderReady: Boolean(process.env.RUNWARE_API_KEY),
     imageBudgetLimitUSD: 10
   });
 });
@@ -156,35 +158,102 @@ app.post("/api/dialogue", async (req,res) => {
  }catch(e){console.error('Dialogue generation error:',e.message);res.status(502).json({error:'Character conversation unavailable. Check server configuration and API usage.'});}
 });
 
-app.post("/api/story", async (req, res) => {
-  if (!requireAI(res)) return;
-  try {
-    const { story, genre, hero, scene, current, history, inventory, power, focus, availableScenes, audience, recentDecisions, continuity, storyAge, opening } = req.body || {};
-    const notes = Array.isArray(continuity?.memories) ? continuity.memories.slice(0,9).map(m=>({title:clean(m?.title,90),action:clean(m?.action,180),event:clean(m?.narrative,300)})) : [];
-    const relations = Array.isArray(continuity?.relationships) ? continuity.relationships.slice(0,15).map(p=>({name:clean(p?.name,65),status:clean(p?.status,50),trust:Number(p?.trust)||0,friendship:Number(p?.friendship)||0,romance:Number(p?.romance)||0})) : [];
-    const carried = Array.isArray(continuity?.carried) ? continuity.carried.slice(0,30).map(i=>({name:clean(i?.name,80),location:clean(i?.location,30)})) : [];
-    const protagonist = clean(continuity?.playerName || hero || 'The protagonist',80);
-    const allowed=(Array.isArray(availableScenes)?availableScenes:[]).filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,50}$/.test(id)).slice(0,50);
-    const openingMode=['classic','slow','action','connection','custom'].includes(opening?.mode)?opening.mode:null;
-    const openingDirection=clean(opening?.direction,350);
-    const openingGuide=openingMode?'This is the FIRST scene of a NEW playthrough, not a continuation. Build the opening around the provided authored setting and people while following the requested start: '+({classic:'faithful original introduction',slow:'slow-burn daily-life and character detail',action:'immediate, believable danger or conflict',connection:'a meaningful first encounter with someone',custom:'the player\'s custom starting situation'}[openingMode])+'. '+(openingDirection?'Specific player direction: '+openingDirection+'. ':'')+'Establish the immediate situation naturally before the player chooses an action. ':'';
-    const age=Number(audience?.age),teen=!(Number.isInteger(age)&&age>=18&&age<=100);
-    const mature=!teen&&audience?.mature===true;
-    const audienceGuide=teen?'Write age-appropriate scenes without sexual content or graphic violence.':mature?'Serious horror, adult romantic tension and some violence are acceptable; avoid explicit sex or extreme gore.':'Keep scenes non-explicit and broadly suitable.';
-    const response = await client.responses.create({
-      model: process.env.OPENAI_STORY_MODEL || "gpt-4.1-mini",
-      instructions: `${openingGuide}Write a coherent ORIGINAL anime interactive story beat for ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. Refer to the protagonist by this name when natural; never replace them with a generic You character. Always respect the supplied current scene, inventory with exact carried locations, relationships, latest choices, their consequences, and established facts. ${openingMode?'This is the actual opening scene; introduce the premise freshly and avoid contradicting established story facts.':'Every new scene must change the situation and must not repeat the opening, previous conversations, or previously resolved events.'} Respect the character's current STORY age separately from account age. ${audienceGuide} Return valid JSON with keys speaker (string), line (short dialogue), narrative (3–5 concise vivid sentences with consequences that follow from the player's actual choice), choices (array of 3–6 objects with label and next). Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}. Every choice must be visibly grounded in a SPECIFIC object, character, immediate danger, spoken question or location in the supplied current scene. Each choice should offer a distinct practical approach and a believable consequence. Do NOT invent unrecognized next IDs; the app will discard them.`,
-      input: "Return a valid JSON object only. Context JSON: " + JSON.stringify({scene:String(scene||'').slice(0,90),current,recentHistory:(history||[]).slice(0,12),recentDecisions:(recentDecisions||[]).slice(-8),continuity:{memories:notes,relationships:relations,carried,playerName:protagonist},opening:openingMode?{mode:openingMode,direction:openingDirection}:null,storyAge:Number.isFinite(Number(storyAge))?Number(storyAge):null,inventory,power,focus}),
-      text: { format: { type: "json_object" } }
-    });
-    const result=JSON.parse(response.output_text);
-    if(!result||typeof result!=='object')throw Error('No story object in response');
-    const choices=Array.isArray(result.choices)?result.choices.filter(x=>x&&typeof x.label==='string'&&allowed.includes(x.next)).slice(0,6):[];
-    res.json({speaker:String(result.speaker||current?.speaker||'Narrator').slice(0,80),line:String(result.line||'').slice(0,400),narrative:String(result.narrative||'').slice(0,3200),choices});
-  } catch (e) {
-    console.error("Story generation error:", e.message);
-    res.status(500).json({ error: "Unable to generate the next scene. Please try again." });
+function storyGenerationRequest(body={}) {
+  const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,continuity,storyAge,opening,castBible}=body;
+  const notes=Array.isArray(continuity?.memories)?continuity.memories.slice(0,9).map(m=>({title:clean(m?.title,90),action:clean(m?.action,180),event:clean(m?.narrative,300)})):[];
+  const relations=Array.isArray(continuity?.relationships)?continuity.relationships.slice(0,15).map(p=>({name:clean(p?.name,65),status:clean(p?.status,50),trust:Number(p?.trust)||0,friendship:Number(p?.friendship)||0,romance:Number(p?.romance)||0})):[];
+  const carried=Array.isArray(continuity?.carried)?continuity.carried.slice(0,30).map(i=>({name:clean(i?.name,80),location:clean(i?.location,30)})):[];
+  const protagonist=clean(continuity?.playerName||hero||'The protagonist',80);
+  const allowed=(Array.isArray(availableScenes)?availableScenes:[]).filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,50}$/.test(id)).slice(0,50);
+  const openingMode=['classic','slow','action','connection','custom'].includes(opening?.mode)?opening.mode:null;
+  const openingDirection=clean(opening?.direction,350);
+  const openingGuide=openingMode?'This is the FIRST scene of a NEW playthrough, not a continuation. Requested start: '+({classic:'faithful original introduction',slow:'slow-burn daily life',action:'immediate danger',connection:'meaningful first encounter',custom:'player-directed situation'}[openingMode])+'. '+openingDirection:'';
+  const age=Number(audience?.age),teen=!(Number.isInteger(age)&&age>=18&&age<=100);
+  const mature=!teen&&audience?.mature===true;
+  const audienceGuide=teen?'No sexual content or graphic violence.':mature?'Serious horror, romance and violence are okay, but no explicit sex or extreme gore.':'No explicit content.';
+  return {
+    allowed,current,
+    payload:{
+      model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
+      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The player attempts their exact action NOW; characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} Return one JSON object whose FIRST key is "visualPrompt" (a concise 20–35 word visible next-scene plan: location, present characters, exact attempted action and immediate physical reaction, no text in art). After this first field, return "speaker", "line", "narrative" (3–5 vivid sentences faithful to that visualPrompt), and "choices" (3–6 specific objects with label and next). The visualPrompt is binding: narrative must describe the SAME moment and visible characters, without visually contradictory new events. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
+      input:'Return valid JSON with visualPrompt FIRST. Story state: '+JSON.stringify({
+        scene:String(scene||'').slice(0,90),current,recentHistory:(history||[]).slice(0,12),
+        recentDecisions:(recentDecisions||[]).slice(-8),
+        continuity:{memories:notes,relationships:relations,carried,playerName:protagonist},
+        castBible:clean(castBible,1100),opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
+        storyAge:Number.isFinite(Number(storyAge))?Number(storyAge):null,inventory,power,focus}),
+      text:{format:{type:'json_object'}}
+    }
+  };
+}
+function normalizeStory(raw,source){
+  const result=JSON.parse(raw);
+  if(!result||typeof result!=='object')throw Error('No story object in response');
+  const choices=Array.isArray(result.choices)?result.choices.filter(x=>x&&typeof x.label==='string'&&source.allowed.includes(x.next)).slice(0,6):[];
+  const narrative=String(result.narrative||'').slice(0,3200);
+  if(narrative.trim().length<35)throw Error('AI did not create a full next scene');
+  return {speaker:String(result.speaker||source.current?.speaker||'Narrator').slice(0,80),
+    line:String(result.line||'').slice(0,400),narrative,choices,
+    visualPrompt:clean(result.visualPrompt,430)};
+}
+function firstVisualPrompt(raw){
+  // Only dispatch a fully closed JSON string from the FIRST object member.
+  // A truncated string or later member is not a reliable early art plan.
+  const match=/^\s*\{\s*"visualPrompt"\s*:\s*("(?:\\.|[^"\\])*")\s*[,}]/.exec(raw.slice(0,1500));
+  if(!match)return '';
+  try{return clean(JSON.parse(match[1]),430)}catch(_){return ''}
+}
+app.post('/api/story',async(req,res)=>{
+  if(!requireAI(res))return;
+  try{
+    const source=storyGenerationRequest(req.body||{});
+    const response=await client.responses.create(source.payload);
+    res.json(normalizeStory(response.output_text||'',source));
+  }catch(error){
+    console.error('Story generation error:',error.message);
+    res.status(500).json({error:'Unable to generate the next scene. Please try again.'});
   }
+});
+// Stream the exact visual plan FIRST, while the same model continues producing
+// dialogue and decisions. The phone may start one image job without waiting for
+// every story token. The plan and story come from the same generation.
+app.post('/api/story-stream',async(req,res)=>{
+  if(!requireAI(res))return;
+  const source=storyGenerationRequest(req.body||{});
+  res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control','no-store, no-transform');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.flushHeaders();
+  const started=Date.now(),abort=new AbortController();
+  res.on('close',()=>abort.abort());
+  let raw='',visualSent=false,visualAt=null;
+  try{
+    const stream=await client.responses.create({...source.payload,stream:true},{signal:abort.signal});
+    for await(const event of stream){
+      if(event.type!=='response.output_text.delta')continue;
+      raw+=event.delta||'';
+      if(raw.length>24000)throw Error('Story response exceeded maximum size');
+      if(!visualSent){
+        const plan=firstVisualPrompt(raw);
+        if(plan){
+          visualSent=true;visualAt=Date.now()-started;
+          res.write(JSON.stringify({kind:'visual',visualPrompt:plan,elapsedMs:visualAt})+'\n');
+        }
+      }
+    }
+    const result=normalizeStory(raw,source);
+    if(!visualSent&&result.visualPrompt){
+      visualAt=Date.now()-started;
+      res.write(JSON.stringify({kind:'visual',visualPrompt:result.visualPrompt,elapsedMs:visualAt})+'\n');
+    }
+    res.write(JSON.stringify({kind:'story',...result,elapsedMs:Date.now()-started})+'\n');
+    console.info('NightFall story stream timing',{visualMs:visualAt,totalMs:Date.now()-started});
+  }catch(error){
+    if(!abort.signal.aborted){
+      console.error('Story stream failed',String(error?.message||error).slice(0,120));
+      res.write(JSON.stringify({kind:'error',error:'Story scene generation failed. Your action was saved for retry.'})+'\n');
+    }
+  }finally{if(!res.writableEnded)res.end()}
 });
 
 // One birthday is one year. Time skips use a separate continuation prompt so
@@ -270,8 +339,11 @@ app.post('/api/story-time-skip', async (req,res) => {
 });
 
 function sceneImagePrompt(body) {
-    const { story, genre, hero, mood, label, title, speaker, line, narrative, scene, beat, choice, visualDirection, castBible, audience } = body||{};
-    const prompt = `Create one polished cinematic anime illustration for an interactive story game. It must depict this exact moment, not a generic poster. Story world: ${story} (${genre}). Main character: ${hero}. Scene heading: ${title}. Location/time label: ${label}. Character speaking: ${speaker}. Dialogue: ${line}. Scene description: ${narrative}. Scene ID: ${scene}. Story beat number: ${beat}. Player's latest choice/action: ${String(choice||'').slice(0,220)}. Mood and visual direction: ${mood}. Additional direction: ${visualDirection || "Create a fresh visual composition that precisely matches this moment."} LOCKED CAST BIBLE: ${String(castBible||'').slice(0,2400)}. Keep the exact same facial features, eye color, hair, complexion and signature clothing for each recurring named character; never substitute a different person. If a character ages, change their age naturally while preserving recognizable features. Follow safety appropriate for player age ${Number(audience?.age)||'unknown'}. This image must visibly differ from generic mood art: show the specific location and action described, with a distinct camera angle, character pose, facial expression, weather and lighting appropriate to this beat. Keep the main character design coherent across the story, but change the setting and composition whenever the location or action changes. Compose as a cinematic portrait 2:3 story background optimized for a phone screen, detailed expressive anime characters, strong environmental storytelling, coherent perspective, no text, no captions, no logos, no panels or collage.`;
+    const {story,genre,hero,mood,label,title,speaker,line,narrative,choice,visualDirection,castBible,audience}=body||{};
+    // Place the binding scene plan and locked identities FIRST. Fast diffusion
+    // encoders may truncate long prompts; spending their earliest tokens on
+    // scene IDs, generic adjectives or previous dialogue caused mismatches.
+    const prompt=`Cinematic detailed 2D ANIME illustration, portrait 2:3, believable anatomy, expressive faces and atmospheric environment. EXACT STORY MOMENT: ${String(narrative||'').slice(0,800)}. Exact action the player just attempted: ${String(choice||'').slice(0,220)}. LOCKED RECURRING CAST: ${String(castBible||'').slice(0,1050)}. Preserve these characters' facial features, eye colour, hair, complexion, age and signature clothes; do not replace anyone. World: ${String(story||'').slice(0,100)} (${String(genre||'').slice(0,70)}). Hero: ${String(hero||'').slice(0,65)}. Location: ${String(label||'').slice(0,90)}. Scene: ${String(title||'').slice(0,85)}. Mood: ${String(mood||'').slice(0,65)}. ${String(visualDirection||'').slice(0,450)}. Speaking: ${String(speaker||'').slice(0,70)}, ${String(line||'').slice(0,130)}. Follow safety appropriate for age ${Number(audience?.age)||'unknown'}. Show the actual action, props and people, not generic cover art. Distinct camera angle and pose. No letters, signs, captions, logos, collage or UI.`;
   return prompt;
 }
 

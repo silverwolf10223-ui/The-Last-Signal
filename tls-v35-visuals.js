@@ -15,6 +15,15 @@ let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false,expec
 let button=null,observer=null,bodyObserver=null;
 let gatewayCheckedAt=0,gatewayReady=false,gatewayMessage='',gatewayPending=null;
 const hotArt=new Map();let writesSinceSweep=0;
+// A story may render several times while the image service is working. Keep
+// one paid request per exact scene, even if a newer UI render supersedes it.
+const pendingPictures=new Map();
+const previewListeners=new Map();
+const savingPictures=new Set();
+// A streamed story beat supplies its binding visual plan before the rest of
+// the dialogue. Start exactly ONE image request and attach it to the eventual
+// scene ID. Never substitute an unrelated cached picture.
+const prefetchedActions=new Map();
 const safeId=s=>/^[a-zA-Z0-9_-]{1,90}$/.test(String(s||''));
 const activeWorld=()=>{try{return typeof selected==='undefined'?null:selected}catch(_){return null}};
 const activeState=()=>{try{return typeof state==='undefined'?null:state}catch(_){return null}};
@@ -97,11 +106,151 @@ async function toWebP(data){
  }finally{bitmap?.close?.()}
 }
 
-function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0].join('|');let hash=2166136261;
+function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||''].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
 function accessCode(){try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||''}catch(_){return ''}}
 function canGenerate(){try{return accessCode().length>=16&&navigator.onLine!==false}catch(_){return false}}
+function requestPicture(key,payload,onPreview){
+ if(pendingPictures.has(key)){
+  if(onPreview)previewListeners.get(key)?.add(onPreview);
+  return pendingPictures.get(key);
+ }
+ const listeners=new Set(onPreview?[onPreview]:[]);previewListeners.set(key,listeners);
+ const job=(async()=>{
+  const headers={'Content-Type':'application/json','X-TLS-Image-Code':accessCode()};
+  let response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image-stream'):'/api/scene-image-stream',{
+   method:'POST',headers,body:JSON.stringify(payload)
+  });
+  // Older Render deployments use the original JSON endpoint. Fall back only
+  // on a missing route, never after a paid request may have been reserved.
+  if(response.status===404||response.status===405){
+   response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image'):'/api/scene-image',{
+    method:'POST',headers,body:JSON.stringify(payload)
+   });
+   const data=await response.json();
+   if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
+   if(!safePicture(data.image))throw Error('Invalid picture response');
+   return data;
+  }
+  if(!response.ok){
+   const data=await response.json().catch(()=>({}));
+   throw Error(data.error||'Picture generation failed');
+  }
+  if(!response.body?.getReader)throw Error('This Android WebView cannot read live scene images');
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  let buffer='',finalPicture=null;
+  const accept=line=>{
+   if(!line.trim())return;
+   const frame=JSON.parse(line);
+   if(frame.kind==='error')throw Error(frame.error||'Picture generation failed');
+   if(frame.kind!=='partial'&&frame.kind!=='final')return;
+   if(!safePicture(frame.image))throw Error('Invalid picture in image stream');
+   if(frame.kind==='partial')for(const notify of listeners){try{notify(frame)}catch(_){}}
+   if(frame.kind==='final')finalPicture=frame;
+  };
+  try{
+   while(true){
+    const chunk=await reader.read();if(chunk.done)break;
+    buffer+=decoder.decode(chunk.value,{stream:true});
+    if(buffer.length>8_000_000)throw Error('Image stream too large');
+    let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line)}
+   }
+   buffer+=decoder.decode();if(buffer.trim())accept(buffer);
+  }finally{reader.releaseLock?.()}
+  if(!finalPicture)throw Error('Image stream ended before the final scene');
+  return finalPicture;
+ })();
+ pendingPictures.set(key,job);
+ job.finally(()=>{if(pendingPictures.get(key)===job)pendingPictures.delete(key);previewListeners.delete(key)}).catch(()=>{});
+ return job;
+}
+function safePicture(image){
+ return typeof image==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)&&image.length<=6_000_000;
+}
+function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
+ const w=activeWorld(),s=activeState(),scene=getScene();
+ if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
+ if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
+ const previousScene=s.scene;
+ const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,promise:null,
+  actionStartedAt:Number.isFinite(actionStartedAt)?actionStartedAt:performance.now(),firstArtLogged:false};
+ prefetchedActions.set(sceneId,record);
+ const payload={
+   story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
+   mood:scene.mood||w.tone,scene:sceneId,
+   label:scene.label,title:'Immediately after: '+String(action||'').slice(0,80),
+   speaker:scene.speaker,line:'',narrative:visualPrompt.slice(0,430),
+   choice:String(action||'').slice(0,220),beat:(s.count||0)+1,
+   audience:typeof tlsAudience==='function'?tlsAudience():{},
+   castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
+   visualDirection:'Depict THIS visual scene plan exactly: '+visualPrompt.slice(0,430)+
+     '. Same ongoing story and exact recurring character appearances. One expressive cinematic anime frame; no text or reused cover.'
+ };
+ const canShow=()=>!record.cancelled&&activeWorld()?.id===w.id&&activeState()===s&&
+   (s.scene===previousScene||s.scene===sceneId);
+ const show=(image,kind)=>{
+  if(!canShow()||!safePicture(image))return;
+  // While the new beat is still being written, this is its REAL generated
+  // illustration, created from the text model's committed visual plan.
+  if(s.scene===previousScene&&!document.body.classList.contains('nf-generating'))return;
+  const a=artElement();if(!a)return;
+  a.dataset.tlsSceneImage=kind+':'+sceneId;
+  display(image);status(s.scene===previousScene?'WRITING THE NEXT SCENE…':'');
+  if(!record.firstArtLogged){
+   record.firstArtLogged=true;
+   const actionToPictureMs=Math.round(performance.now()-record.actionStartedAt);
+   const metrics={scene:sceneId,story:w.id,actionToPictureMs,kind};
+   log('First new action image visible',metrics);
+   window.NightFallArtTimings=Array.isArray(window.NightFallArtTimings)?window.NightFallArtTimings:[];
+   window.NightFallArtTimings.push(metrics);
+   if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
+   window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
+  }
+ };
+ const key='prewarm|'+w.id+'|'+sceneId;
+ record.promise=requestPicture(key,payload,frame=>show(frame.image,'action-preview'))
+   .then(data=>{
+    if(!record.cancelled&&safePicture(data.image)){
+      record.image=data.image;
+      show(data.image,'action-ready');
+    }
+    return data;
+   });
+ // The request promise owns the budgeted generation even if the scene leaves
+ // the screen. Drain rejections so an abandoned story has no unhandled error.
+ record.promise.catch(()=>{});
+ while(prefetchedActions.size>4){
+  const oldest=prefetchedActions.keys().next().value;
+  if(oldest===sceneId)break;
+  prefetchedActions.delete(oldest);
+ }
+ return record.promise;
+}
+function cancelPrefetch(sceneId){
+ const record=prefetchedActions.get(sceneId);if(record){record.cancelled=true;prefetchedActions.delete(sceneId)}
+ if(record&&activeState()===record.state&&record.state.scene===record.previousScene){
+  currentArtKey='';paint();
+ }
+}
+async function installPrefetch(record,key,token,id,w,started){
+ try{
+  const data=record.image?{image:record.image}:await record.promise;
+  if(record.cancelled||token!==visualToken||activeState()!==record.state||!safePicture(data.image))return true;
+  const a=artElement();if(!a)return true;
+  a.dataset.tlsSceneImage='online:'+id;display(data.image);status('');
+  if(!savingPictures.has(key)){
+   savingPictures.add(key);
+   toWebP(data.image).then(blob=>cachePut(key,w.id,blob))
+    .catch(error=>console.warn('VISUAL: prewarmed art cache failed',error))
+    .finally(()=>savingPictures.delete(key));
+  }
+  log('Action illustration installed in',Math.round(performance.now()-started)+'ms');
+ }catch(error){
+  if(token===visualToken){currentArtKey='';status('ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: action artwork unavailable',error.message)}
+ }finally{prefetchedActions.delete(record.sceneId)}
+ return true;
+}
 async function cappedGatewayReady(){
  if(Date.now()-gatewayCheckedAt<(gatewayReady?300000:30000))return gatewayReady;
  if(gatewayPending)return gatewayPending;
@@ -119,44 +268,85 @@ async function cappedGatewayReady(){
  try{return await gatewayPending}finally{gatewayPending=null}
 }
 
-function clearScene(){visualToken++;clearObject();pack=null;packId='';packPending=null;currentArtKey='';lastRequestedKey='';status('');}
+function clearScene(){
+ visualToken++;clearObject();pack=null;packId='';packPending=null;currentArtKey='';lastRequestedKey='';status('');
+ for(const record of prefetchedActions.values())record.cancelled=true;
+ prefetchedActions.clear();
+}
 async function paint(){if(!document.body.classList.contains('playing'))return;
  const w=activeWorld(),s=activeState(),a=artElement(),scene=getScene();if(!w||!s||!a||!scene)return;
  const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);if(!safeId(w.id)||!safeId(id))return;
- // Warm the free server readiness check while reading local scene caches and packs.
- const gatewayTask=canGenerate()?cappedGatewayReady():null;
  if(currentArtKey===key)return;currentArtKey=key;const token=++visualToken;
- clearObject();a.style.backgroundImage='none';expectedBackground='none';a.dataset.tlsSceneImage='pending:'+id;
- status('LOADING THIS SCENE’S PICTURE…');
+ const started=performance.now();
+ const warm=prefetchedActions.get(id);
+ if(warm&&warm.storyId===w.id&&warm.state===s&&!warm.cancelled){
+  if(warm.image){await installPrefetch(warm,key,token,id,w,started);return}
+  status('FINISHING THIS NEW SCENE…');
+  await installPrefetch(warm,key,token,id,w,started);return;
+ }
+ // Never pass off the old scene's image as the new one. A softly lit transition
+ // appears immediately while exact-scene storage or the online painter responds.
+ clearObject();
+ a.style.backgroundImage='radial-gradient(ellipse at 30% 20%,#68486888,transparent 65%),linear-gradient(150deg,#121c31,#261b34 60%,#101522)';
+ expectedBackground=a.style.backgroundImage;
+ a.style.filter='none';a.dataset.tlsSceneImage='pending:'+id;
+ status('PREPARING THIS NEW SCENE…');
  // Restore previously generated art without waiting for a remote pack on mobile.
  const cached=await cacheGet(key);if(token!==visualToken)return;
- if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');return}
+ if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');log('Cached scene ready in',Math.round(performance.now()-started)+'ms');return}
  // Bundled art may be used only if this exact story and scene have their OWN painting.
- if(!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'){
+ if(!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
   const files=await getPack(w.id);if(token!==visualToken)return;
   const entry=imageFor(files,id);
   if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
  }
  if(!canGenerate()){a.dataset.tlsSceneImage='unavailable:'+id;status(accessCode().length<16?'CONNECT ONLINE ART TO SEE NEW PICTURES':'ONLINE ART UNAVAILABLE');return}
- if(!await (gatewayTask||cappedGatewayReady())){if(token!==visualToken)return;a.dataset.tlsSceneImage='server-unavailable:'+id;status(gatewayMessage);return}
- if(lastRequestedKey===key)return;lastRequestedKey=key;
- status('ILLUSTRATING THIS SCENE…');
+ // The image POST already validates code, budget and availability. Requiring
+ // a separate readiness GET first added up to 6.5 seconds on a cold network.
+ lastRequestedKey=key;
+ status('PAINTING A FRESH SCENE…');
  try{
-  // Rapidly skipped scenes should not consume the picture allowance.
-  await new Promise(resolve=>setTimeout(resolve,350));if(token!==visualToken)return;
-  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/scene-image'):'/api/scene-image',{
-   method:'POST',headers:{'Content-Type':'application/json','X-TLS-Image-Code':accessCode()},body:JSON.stringify({
-    key,story:w.title,genre:w.genre,hero:w.hero,mood:w.tone,scene:id,label:scene.label,title:scene.title,
+  if(token!==visualToken){lastRequestedKey='';return;}
+  const requestStart=performance.now();
+  let firstPreviewVisibleMs=null;
+  const data=await requestPicture(key,{
+    key,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
-    castBible:window.NightFallCharacter?.bible({world:w,scene,state:s})||'',
-    visualDirection:`${String(scene.visualPrompt||'').slice(0,950)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
-   })
-  });const data=await response.json();if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
-  const blob=await toWebP(data.image);await cachePut(key,w.id,blob);
-  if(token!==visualToken)return;a.dataset.tlsSceneImage='online:'+id;display(URL.createObjectURL(blob),true);status('');log('New unique scene image',w.id,id);
- }catch(err){if(token===visualToken){lastRequestedKey='';status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
+    castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
+    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+  },preview=>{
+    if(token!==visualToken)return;
+    if(firstPreviewVisibleMs===null)firstPreviewVisibleMs=Math.round(performance.now()-requestStart);
+    a.dataset.tlsSceneImage='preview:'+id;
+    display(preview.image);
+    status('REFINING THIS SCENE…');
+  });
+  const receivedAt=performance.now();
+  // The response already contains a compressed JPEG. Install it directly;
+  // base64-to-Blob conversion, decoding and disk writes are background work.
+  if(token===visualToken){
+   a.dataset.tlsSceneImage='online:'+id;display(data.image);status('');
+  }
+  if(!savingPictures.has(key)){
+   savingPictures.add(key);
+   toWebP(data.image).then(blob=>cachePut(key,w.id,blob))
+    .catch(e=>console.warn('VISUAL: image cache write failed',e))
+    .finally(()=>savingPictures.delete(key));
+  }
+  const metrics={scene:id,story:w.id,networkMs:Math.round(receivedAt-requestStart),
+   firstPreviewVisibleMs,
+   phoneDecodeMs:0,
+   totalMs:Math.round(performance.now()-started),serverGenerationMs:data.generationMs||data.generateMs||null};
+  if(token===visualToken){
+   log('New unique scene image',metrics);
+   window.NightFallArtTimings=Array.isArray(window.NightFallArtTimings)?window.NightFallArtTimings:[];
+   window.NightFallArtTimings.push(metrics);
+   if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
+   window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
+  }
+ }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
@@ -199,6 +389,7 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
+ prefetchForAction,cancelPrefetch,
  getVisualStatus:()=>({storyId:activeWorld()?.id||null,sceneId:activeState()?.scene||null,
  actualAsset:artElement()?.dataset?.tlsSceneImage||null,packStory:packId||null})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();

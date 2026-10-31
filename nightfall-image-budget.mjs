@@ -3,13 +3,16 @@
  * The allowance is a conservative request reservation cap, not a substitute
  * for the provider's billing dashboard or account-level spending limits.
  */
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomUUID } from 'node:crypto';
 
 const LIMIT_CENTS = 1000;
 const RESERVE_CENTS = 2;
 // Keep the tested legacy route intact for older app builds.
 const MODEL = 'gpt-image-2';
 const STREAM_MODEL = 'gpt-image-2.5-flare';
+// A four-step image model is used only when the user has explicitly supplied
+// their own Runware key on Render. OpenAI remains the unchanged fallback.
+const FAST_MODEL = 'runware:100@1';
 // Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
 const IMAGE_SIZE = '768x1152';
 const IMAGE_FORMAT = 'jpeg';
@@ -29,9 +32,13 @@ if spent == 0 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3])) end
 return total`;
 
 export function imageReady() {
-  return Boolean(process.env.OPENAI_API_KEY && process.env.UPSTASH_REDIS_REST_URL &&
+  return Boolean((process.env.RUNWARE_API_KEY || process.env.OPENAI_API_KEY) && process.env.UPSTASH_REDIS_REST_URL &&
     process.env.UPSTASH_REDIS_REST_TOKEN &&
     (process.env.TLS_IMAGE_ACCESS_CODE || '').length >= 16);
+}
+
+export function imageEngine() {
+  return process.env.RUNWARE_API_KEY ? 'runware-flux-schnell' : 'gpt-image-2.5-flare-low';
 }
 
 export function requireImageAccess(req,res) {
@@ -128,6 +135,42 @@ export async function streamPremiumImage(prompt,req,onImage){
   // for the legacy, final-only low-resolution route.
   const allowance=await reserveImage(req,3);
   const started=Date.now();
+  if (process.env.RUNWARE_API_KEY) {
+    // Request one JPEG directly, avoiding an additional image-host round trip.
+    // No duplicate OpenAI generation or uncapped automatic retries.
+    try {
+      const response=await fetch('https://api.runware.ai/v1',{
+        method:'POST',headers:{
+          Authorization:'Bearer '+process.env.RUNWARE_API_KEY,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify([{
+          taskType:'imageInference',taskUUID:randomUUID(),model:FAST_MODEL,
+          positivePrompt:prompt.slice(0,3300),width:512,height:768,steps:4,
+          numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
+          includeCost:true
+        }]),signal:AbortSignal.timeout(30000)
+      });
+      if(!response.ok)throw Error('Runware HTTP '+response.status);
+      const packet=await response.json();
+      if(packet.error)throw Error('Runware image task failed');
+      const image=packet.data?.find?.(x=>x?.taskType==='imageInference');
+      const encoded=image?.imageBase64Data;
+      if(typeof encoded!=='string'||encoded.length<100||encoded.length>5_500_000||
+        !/^[A-Za-z0-9+/=]+$/.test(encoded))throw Error('Provider returned no valid image');
+      if(image.NSFWContent===true)throw Error('Provider filtered the artwork');
+      const generationMs=Date.now()-started;
+      await onImage({kind:'final',image:'data:image/jpeg;base64,'+encoded,
+        generationMs,firstPreviewMs:generationMs,engine:FAST_MODEL,budget:allowance});
+      console.info('NightFall image stream timing',{
+        model:FAST_MODEL,firstPreviewMs:generationMs,totalMs:generationMs,
+        providerCostUSD:Number.isFinite(image.cost)?image.cost:null});
+      return {generationMs,firstPreviewMs:generationMs};
+    } catch(error) {
+      console.error('NightFall fast image provider error',String(error?.message||error).slice(0,130));
+      throw Object.assign(Error('Fast artwork unavailable. A capped request was reserved.'),{status:502});
+    }
+  }
   let response;
   try{
     response=await fetch('https://api.openai.com/v1/images/generations',{
