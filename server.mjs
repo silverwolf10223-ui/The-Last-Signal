@@ -160,6 +160,16 @@ app.post("/api/dialogue", async (req,res) => {
  }catch(e){console.error('Dialogue generation error:',e.message);res.status(502).json({error:'Character conversation unavailable. Check server configuration and API usage.'});}
 });
 
+function isWeaponWarning(value){
+  const s=String(value||'').replace(/\bfire alarm\b/gi,'alarm').toLowerCase();
+  return /\b(?:fire|shoot|shot|trigger)\b/.test(s)&&
+    /\b(?:don't|do not|can't|cannot|shouldn't|wait|hold|stop|risk|plan|if you|not yet)\b/.test(s);
+}
+function removeRepeatedWeaponWarning(text){
+  const sentences=clean(text,300).split(/[.!?;—]+/).map(s=>s.replace(/^\s*\*[^*]+\*\s*,?\s*/,'').trim()).filter(Boolean);
+  const fresh=sentences.filter(s=>!isWeaponWarning(s)).join('. ').trim();
+  return fresh?fresh.charAt(0).toUpperCase()+fresh.slice(1).replace(/\.?$/,'.'):'';
+}
 function storyGenerationRequest(body={}) {
   const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,continuity,storyAge,opening,castBible,action,actionMode,playerTurn,direction,recentMemory,choiceMeta,roll,priorScene}=body;
   const bindingVisualPlan=clean(body.visualPlan,430);
@@ -170,7 +180,9 @@ function storyGenerationRequest(body={}) {
   const lastDirections=previousChoices.slice(-3).join(' ');
   const quietRequested=/\b(?:stay quiet|keep quiet|be quiet|remain silent|not even (?:one|1) word|don't (?:say|speak|talk)|do not (?:say|speak|talk)|no talking)\b/i.test(lastSpeech+' '+lastDirections);
   const aimingOnly=actionMode!=='Say'&&/\b(?:aim|aiming|take aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(latestAction)&&!/\b(?:shoots?|shot|fired?|firing|squeez(?:e|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(latestAction);
+  const previousWeaponWarning=Array.isArray(recentMemory)&&recentMemory.slice(-8).some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line);
   const actionContract=[
+    previousWeaponWarning?'An NPC has ALREADY issued a warning about firing. That topic is closed: no more warnings, no more discussions of plans or risk. Advance with a silent choice, new physical action or novel discovery instead.':'',
     aimingOnly?'The player is ONLY AIMING OR PREPARING. No gunshot, muzzle flash, recoil, discharged bullet, triggered alarm, or killed target occurs yet. Other actors and the target still react physically to the threat.':'',
     quietRequested?'The player recently demanded silence. Other characters communicate silently with eye contact, small gestures or a brief whisper if absolutely necessary; they do not loudly lecture or shout.':'',
     'Treat the latest action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
@@ -181,7 +193,7 @@ function storyGenerationRequest(body={}) {
   const naturalContinuation=/^(?:let the next story beat happen naturally|continue(?: the story)?|next scene)/i.test(latestAction);
   const recentEvents=Array.isArray(recentMemory)?recentMemory.slice(-8).map(m=>({
     action:clean(m?.action,200),result:clean(m?.result,330),
-    dialogue:clean(m?.dialogue,310)})):[];
+    dialogue:isWeaponWarning(m?.dialogue)?'[A warning about shooting was already said; do not repeat it.]':clean(m?.dialogue,310)})):[];
   const currentText=typeof current?.text==='string'?current.text:'';
   const sceneMarker='SCENE JUST BEFORE ACTION: ';
   const originalSceneText=currentText.includes(sceneMarker)?currentText.slice(currentText.lastIndexOf(sceneMarker)+sceneMarker.length):currentText;
@@ -205,7 +217,7 @@ function storyGenerationRequest(body={}) {
   const mature=!teen&&audience?.mature===true;
   const audienceGuide=teen?'No sexual content or graphic violence.':mature?'Serious horror, romance and violence are okay, but no explicit sex or extreme gore.':'No explicit content.';
   return {
-    allowed,current:sceneState,
+    allowed,current:sceneState,previousWeaponWarning,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
       instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The latest PLAYER TURN in the context is highest priority. SCENE CAUSALITY: ${actionContract} ${naturalContinuation?'No new player action: let NPC decisions naturally advance the scene.':'Show the exact attempted player action or spoken words taking effect NOW; an attempted action can fail or be interrupted for a concrete physical reason but must NEVER be quietly ignored, endlessly delayed, or replaced by a different action.'} Characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. On EVERY turn make a tactically meaningful world change driven by an NPC, creature, object or environment. The story is allowed to surprise the player; simple approaching footsteps, renewed warnings and static dread are NOT enough. React proportionally to danger; don't replace urgent decisions with poetic suspense. Do not recycle any previous warning, protest, plea, conversational question, or dialogue from recentEvents, lastSpeech, or the previous scene. In danger, characters prioritize survival actions over explaining obvious risks. When a player says they won't shoot or will wait, acknowledge that once, and move the plot physically forward. Never decide the protagonist's next action, thoughts, feelings, or words. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (25–45 words: current location, present characters, interacting objects, action and immediate NPC reaction; include shot framing, no generic face portrait). After this first field, return "speaker", "line", "narrative" (2–4 concise action-forward sentences, primarily about OTHER characters), "dialogue" (1–3 objects with speaker, text and emotion; grounded distinct NPC responses), "title", "label" (real location), "mood", "decisionPoint" (boolean), and "choices" (0–3 specific objects with label and next ONLY when a decision is necessary). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
@@ -225,12 +237,15 @@ function normalizeStory(raw,source){
   const choices=Array.isArray(result.choices)?result.choices.filter(x=>x&&typeof x.label==='string'&&source.allowed.includes(x.next)).slice(0,6):[];
   const narrative=String(result.narrative||'').slice(0,3200);
   if(narrative.trim().length<35)throw Error('AI did not create a full next scene');
-  const dialogue=Array.isArray(result.dialogue)?result.dialogue
+  let dialogue=Array.isArray(result.dialogue)?result.dialogue
     .filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string')
     .slice(0,3).map(d=>({speaker:clean(d.speaker,65),text:clean(d.text,300),
       emotion:clean(d.emotion,40)})).filter(d=>d.speaker&&d.text):[];
+  if(source.previousWeaponWarning){
+    dialogue=dialogue.map(d=>({...d,text:isWeaponWarning(d.text)?removeRepeatedWeaponWarning(d.text):d.text})).filter(d=>d.text);
+  }
   return {speaker:String(result.speaker||dialogue[0]?.speaker||source.current?.speaker||'Narrator').slice(0,80),
-    line:clean(result.line,300),narrative,dialogue,choices,
+    line:source.previousWeaponWarning&&isWeaponWarning(result.line)?removeRepeatedWeaponWarning(result.line):clean(result.line,300),narrative,dialogue,choices,
     title:clean(result.title,110),label:clean(result.label,95),
     mood:clean(result.mood,60),decisionPoint:result.decisionPoint===true,
     visualPrompt:clean(result.visualPrompt,430)};
