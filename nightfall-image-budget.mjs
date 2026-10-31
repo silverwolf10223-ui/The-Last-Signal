@@ -213,8 +213,9 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
           taskType:'imageInference',taskUUID:randomUUID(),model:fastModel.id,
           // 384x576 is a phone-portrait first-frame: half the latent work of
           // 512x768, with no additional upscale job or second paid image.
-          positivePrompt:prompt.slice(0,3300),width:384,height:576,steps:fastModel.steps,
+          positivePrompt:prompt.replace(/\s+/g,' ').trim().slice(0,2900),width:384,height:576,steps:fastModel.steps,
           numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
+          ...(Number.isInteger(Number(req?.body?.imageIdentitySeed))&&Number(req.body.imageIdentitySeed)>0&&Number(req.body.imageIdentitySeed)<=4294967295?{seed:Number(req.body.imageIdentitySeed)}:{}),
           includeCost:true
         }]),signal:AbortSignal.timeout(30000)
       });
