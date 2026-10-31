@@ -106,6 +106,88 @@ async function toWebP(data){
  }finally{bitmap?.close?.()}
 }
 
+// A monster's *first actual painting*, not only a text seed, becomes the
+// visual anchor for later images in this one saved story. No server-side
+// storage of users' story images is required.
+const creatureReferencePending=new Map();
+function creatureReferenceKey(w,run){
+ const identity=run?.nfVisualIdentity?.seed||'legacy';
+ return 'nf-monster-reference|'+w.id+'|'+identity;
+}
+function creatureInScene(value){return /\b(?:monster|creature|beast)\b/i.test(String(value||''));}
+async function dataUriForReference(blob){
+ if(!(blob instanceof Blob)||blob.size<100||!/^image\/(?:jpeg|png|webp)$/.test(blob.type))return null;
+ let input=blob;
+ if(blob.size>480000&&'createImageBitmap' in window){
+  try{
+   const bitmap=await createImageBitmap(blob);
+   try{
+    const canvas=document.createElement('canvas'),scale=Math.min(1,384/bitmap.width,576/bitmap.height);
+    canvas.width=Math.max(16,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(16,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    input=await new Promise(resolve=>canvas.toBlob(b=>resolve(b||blob),'image/jpeg',.74));
+   }finally{bitmap.close?.()}
+  }catch(_){input=blob}
+ }
+ if(input.size>670000)return null;
+ return await new Promise(resolve=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:null);
+  reader.onerror=()=>resolve(null);
+  reader.readAsDataURL(input);
+ });
+}
+async function findPreviouslyDrawnMonster(w,run){
+ const db=await openDB();if(!db)return null;
+ const candidates=Object.entries(run?.aiScenes||{}).filter(([id,scene])=>
+  safeId(id)&&creatureInScene([scene?.text,scene?.visualPrompt,scene?.title].join(' ')));
+ // The first "monster" mention might only show a distant shadow.
+ // Prefer the earliest detailed on-screen encounter, then fall back to any
+ // older picture if no unmistakable encounter was cached.
+ const visible=candidates.filter(([,scene])=>!/\b(?:silhouette|shadow|out of sight|unseen|distant shape)\b/i.test(
+   String(scene?.visualPrompt||'')+' '+String(scene?.text||'')));
+ const scenes=(visible.length?visible:candidates).map(([id])=>id);
+ if(!scenes.length){db.close();return null;}
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(STORE,'readonly'),q=tx.objectStore(STORE).getAll();
+   q.onsuccess=()=>{
+    const rows=q.result||[],prefix=w.id+'|';
+    const found=scenes.map(id=>rows.find(row=>row.storyId===w.id&&
+      typeof row.key==='string'&&row.key.startsWith(prefix+id+'|')&&row.blob instanceof Blob))
+      .find(Boolean);
+    resolve(found?.blob||null);
+   };
+   q.onerror=()=>resolve(null);
+   tx.oncomplete=()=>db.close();
+   tx.onerror=()=>{db.close();resolve(null)};
+  }catch(_){db.close();resolve(null)}
+ });
+}
+async function imageReferenceForMonster(w,run,sceneText){
+ if(!creatureInScene(sceneText)||!w||!run)return null;
+ const key=creatureReferenceKey(w,run);
+ if(creatureReferencePending.has(key))return creatureReferencePending.get(key);
+ const task=(async()=>{
+  let blob=await cacheGet(key);
+  if(!blob){
+   blob=await findPreviouslyDrawnMonster(w,run);
+   if(blob)cachePut(key,w.id,blob).catch(()=>{});
+  }
+  return blob?await dataUriForReference(blob):null;
+ })();
+ creatureReferencePending.set(key,task);
+ try{return await task}finally{if(creatureReferencePending.get(key)===task)creatureReferencePending.delete(key)}
+}
+async function pinCreatureReference(w,run,sceneText,image){
+ if(!creatureInScene(sceneText)||!w||!run)return;
+ const key=creatureReferenceKey(w,run);
+ if(await cacheGet(key))return;
+ const blob=image instanceof Blob?image:(typeof image==='string'&&safePicture(image)?
+  await fetch(image).then(r=>r.blob()):null);
+ if(blob&&blob.size<=3200000)await cachePut(key,w.id,blob);
+}
 function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||''].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
@@ -215,14 +297,17 @@ function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
   }
  };
  const key='prewarm|'+w.id+'|'+sceneId;
- record.promise=requestPicture(key,payload,frame=>show(frame.image,'action-preview'))
-   .then(data=>{
-    if(!record.cancelled&&safePicture(data.image)){
-      record.image=data.image;
-      show(data.image,'action-ready');
-    }
-    return data;
-   });
+ record.promise=(async()=>{
+   const reference=await imageReferenceForMonster(w,s,visualPrompt);
+   if(reference){payload.imageReference=reference;delete payload.imageIdentitySeed;}
+   const data=await requestPicture(key,payload,frame=>show(frame.image,'action-preview'));
+   if(!reference)pinCreatureReference(w,s,visualPrompt,data.image).catch(()=>{});
+   if(!record.cancelled&&safePicture(data.image)){
+     record.image=data.image;
+     show(data.image,'action-ready');
+   }
+   return data;
+ })();
  // The request promise owns the budgeted generation even if the scene leaves
  // the screen. Drain rejections so an abandoned story has no unhandled error.
  record.promise.catch(()=>{});
@@ -315,13 +400,17 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   if(token!==visualToken){lastRequestedKey='';return;}
   const requestStart=performance.now();
   let firstPreviewVisibleMs=null;
+  const monsterSceneText=[scene.text,scene.visualPrompt,scene.title].join(' ');
+  const reference=await imageReferenceForMonster(w,s,monsterSceneText);
+  if(token!==visualToken)return;
   const data=await requestPicture(key,{
+    ...(reference?{imageReference:reference}:{}),
     key,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
-    imageIdentitySeed:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
+    imageIdentitySeed:reference?undefined:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
     visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
   },preview=>{
     if(token!==visualToken)return;
@@ -331,6 +420,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     status('REFINING THIS SCENE…');
   });
   const receivedAt=performance.now();
+  if(!reference)pinCreatureReference(w,s,monsterSceneText,data.image).catch(()=>{});
   // The response already contains a compressed JPEG. Install it directly;
   // base64-to-Blob conversion, decoding and disk writes are background work.
   if(token===visualToken){
