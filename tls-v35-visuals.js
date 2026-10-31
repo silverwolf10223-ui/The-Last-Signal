@@ -469,12 +469,17 @@ async function setToggle(){
  }
 }
 function attach(){if(attached)return;const a=artElement();if(!a)return;attached=true;
+ // Retire the legacy cover renderer when the exact-scene painter attaches.
+ // A stale cover is not evidence that a fresh scene image was generated.
+ window.TLS61StoryArt?.refresh?.();
+ const oldSource=document.getElementById('tls61ArtworkSource');if(oldSource)oldSource.hidden=true;
  // A separate opaque painting layer guarantees that an older installed module
  // cannot show a recycled scene behind the current artwork or loading state.
  if(!document.getElementById('nfExactSceneArt')){
   const layer=document.createElement('div');layer.id='nfExactSceneArt';
   layer.setAttribute('aria-hidden','true');
   layer.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;background-color:#21172d;background-size:cover;background-position:center 28%';
+  layer.dataset.tlsSceneImage='waiting-for-scene';
   sourceArt()?.after(layer);
  }
  observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(sourceArt(),{attributes:true,attributeFilter:['data-scene-key']});

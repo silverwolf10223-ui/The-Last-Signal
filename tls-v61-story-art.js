@@ -104,7 +104,15 @@ async function chosenAsset(w,id,s){const dedicated=dedicatedPath(w.id,id);
 }
 function dropLegacy(){document.getElementById('tls56SceneCanvas')?.remove();document.getElementById('tls56SceneHUD')?.remove();}
 function releasePreviews(){for(const u of previewUrls)URL.revokeObjectURL(u);previewUrls.clear();document.querySelectorAll('#choices .tls61-choice-preview').forEach(x=>x.remove())}
-async function render(){const m=currentModel();if(!m||!document.body.classList.contains('playing'))return;
+async function render(){
+ // The exact-scene engine owns visuals once installed. Never lay a generic
+ // cover over its loading screen or completed unique picture.
+ if(window.TLSVisuals?.paintScene){
+   ++updateToken;active='';
+   const legacyBadge=$('#tls61ArtworkSource');if(legacyBadge)legacyBadge.hidden=true;
+   return;
+ }
+ const m=currentModel();if(!m||!document.body.classList.contains('playing'))return;
  if(m.stableKey===active)return;active=m.stableKey;current=m;const token=++updateToken;
  dropLegacy();releasePreviews();atmosphere(m);
  const saved=await read(m.key);if(token!==updateToken)return;

@@ -74,7 +74,10 @@
     const key = [world?.id, slot, game?.scene, game?.count || 0].join('|');
     const rng = random(hash(key));
     const entries = buttons.map((button, index) => {
-      const source = getChoiceText(button);
+      // Preserve the canonical action when presentation rewrites the button.
+      // The narrative engine must receive what the choice actually means.
+      const source = button.dataset.nfActionLabel || getChoiceText(button);
+      button.dataset.nfActionLabel = source;
       // No risk ratings, future-scene pictures, or outcome previews on choices.
       // The click listener still retains the exact authored branch and effect.
       const shown = rewrite(source, hash(key + '|' + index + '|' + source) % 12);

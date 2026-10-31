@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-760';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-770';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -366,6 +366,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const synonyms={cry:['tear','sob','weep','wail','sniff'],laugh:['giggl','chuckl','smil'],hug:['embrac','arms','hold'],whisper:['quiet','murmur','softly'],attack:['strik','lunge','swing','fight'],run:['sprint','flee','dash'],kiss:['lips','lean','affection'],shout:['yell','raised voice','call out']};
     return Object.entries(synonyms).some(([word,alts])=>terms.some(t=>t.startsWith(word))&&alts.some(t=>text.includes(t)));
   }
+  function followActionUnresolved(data,action,chosenMode,p){
+    // A chosen route is an event, not another future instruction.
+    if(chosenMode==='Say'||!/\bfollow(?:s|ed|ing)?\b/i.test(String(action||'')))return false;
+    const narrative=String(data?.narrative||data?.text||'');
+    const name=String(p?.character?.name||world()?.hero||'').split('·')[0].trim()
+      .replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,'\\s+');
+    const actor='(?:'+(name||'the protagonist')+'|you|she|he|they|both|the girls|the pair|the group)';
+    const move='(?:follow(?:s|ed|ing)?|trail(?:s|ed)?|move(?:s|d)?|step(?:s|ped)?|run(?:s|ning)?|ran|dash(?:es|ed)?|rush(?:es|ed)?|slip(?:s|ped)?|crawl(?:s|ed)?|squeez(?:e|es|ed)?|cross(?:es|ed)?|pass(?:es|ed)?|enter(?:s|ed)?|climb(?:s|ed)?|duck(?:s|ed)?|went|gets? through|is dragged|is pulled|is blocked|is stopped|is trapped|is pinned)';
+    const moved=new RegExp('\\b'+actor+'\\b\\s+(?:(?:immediately|quickly|slowly|carefully|desperately|finally|starts? to|tries? to|attempts? to|is|was|are|were)\\s+){0,3}'+move+'\\b','i').test(narrative);
+    const pulled=new RegExp('\\b(?:pulls?|drags?|guides?|shoves?)\\s+(?:'+(name||'you')+'|you|her|him|both)\\s+(?:through|into|across|along|away)','i').test(narrative);
+    return !moved&&!pulled;
+  }
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
     const take=(field)=>{const match=value.match(new RegExp('(?:^|\\n)\\s*'+field+'\\s*:\\s*([^\\n]+)','i'));return match?.[1]?.trim()||''};
@@ -537,6 +549,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
+    const followTurn=chosenMode!=='Say'&&/\bfollow(?:s|ed|ing)?\b/i.test(action)&&!/\b(?:don't|do not|never|stop)\s+follow\b/i.test(action);
     if(chosenMode==='Direct'){
       p.nfDirectorNote=action;try{saveProgress()}catch(_){}
       showStatus('Director instruction saved for the next story turn.');return;
@@ -558,7 +571,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      const data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
+      let data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
+        if(followTurn)return; // A first draft may ignore movement; don't paint it yet.
         if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
         // A story-stream visual cannot replace already started artwork; the
         // model received and must honor the precommitted action image.
@@ -566,6 +580,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       },visualPlan);
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
+      if(followTurn&&followActionUnresolved(data,action,chosenMode,p)){
+        showStatus('Completing your chosen follow action…');
+        const consequence='The player has already chosen to FOLLOW the companion. The FIRST narration sentence must show the player physically following or moving through the route now. If blocked, show the actual attempt and barrier. Do not ask the player to follow again.';
+        data=await requestBeat(action,chosenMode,roll,{...(choiceMeta||{}),consequence},null,'');
+        if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
+      }
+      if(followTurn&&followActionUnresolved(data,action,chosenMode,p))
+        throw Error('The story did not carry out the follow action; nothing changed. Please retry.');
+      if(followTurn){
+        const resolvedPlan=String(data.visualPrompt||'').slice(0,430);
+        if(resolvedPlan.length>=25){
+          visualPlan=resolvedPlan;
+          window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:resolvedPlan,action,actionStartedAt});
+        }
+      }
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
       const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,4):[];
@@ -669,7 +698,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const localReady=window.TLSOfflineAI?.modelStatus?.()?.ready===true;
       if(navigator.onLine===false&&!localReady)return; // keep authored offline play
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      const chosen=textFromChoice(button);
+      const chosen=button.dataset.nfActionLabel||textFromChoice(button);
       const source=current();
       const authored=Array.isArray(source?.choices)?source.choices.find(c=>Array.isArray(c)&&String(c[1]).trim()===chosen):null;
        const target=authored?.[2]&&authored[2]!==p.scene?authored[2]:null;
