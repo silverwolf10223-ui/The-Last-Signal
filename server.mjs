@@ -190,7 +190,7 @@ function storyGenerationRequest(body={}) {
   const lastSpeech=previousChoices.filter(d=>/^(?:say|said|you said)\s*:/i.test(d)).slice(-1)[0]||'';
   const lastDirections=previousChoices.slice(-3).join(' ');
   const quietRequested=/\b(?:stay quiet|keep quiet|be quiet|remain silent|not even (?:one|1) word|don't (?:say|speak|talk)|do not (?:say|speak|talk)|no talking)\b/i.test(lastSpeech+' '+lastDirections);
-  const aimingOnly=!isSpokenTurn&&/\b(?:aim|aiming|take aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(latestAction)&&!/\b(?:shoots?|shot|fired?|firing|squeez(?:e|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(latestAction);
+  const aimingOnly=!isSpokenTurn&&/\b(?:aims?|aimed|aiming|take aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(latestAction)&&!/\b(?:shoots?|shot|fired?|firing|squeez(?:e|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(latestAction);
   const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
   const previousWeaponWarning=recentTurns.some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line);
   const stalledBeats=recentTurns.slice(-5).filter(m=>{
@@ -247,7 +247,7 @@ function storyGenerationRequest(body={}) {
   const mature=!teen&&audience?.mature===true;
   const audienceGuide=teen?'No sexual content or graphic violence.':mature?'Serious horror, romance and violence are okay, but no explicit sex or extreme gore.':'No explicit content.';
   return {
-    allowed,current:sceneState,previousWeaponWarning,isSpokenTurn,protagonist,spokenRecipient,latestAction,
+    allowed,current:sceneState,previousWeaponWarning,isSpokenTurn,aimingOnly,protagonist,spokenRecipient,latestAction,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
       instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The latest PLAYER TURN in the context is highest priority. Actor ownership is mandatory: ${isSpokenTurn?'the player '+protagonist+' SPEAKS ONLY; '+spokenRecipient+' is the intended recipient and potential physical actor.':'the player can attempt their described physical action.'} SCENE CAUSALITY: ${actionContract} ${naturalContinuation?'No new player action: let NPC decisions naturally advance the scene.':isSpokenTurn?'Show the player uttering the words NOW. Commands address other characters; the protagonist does NOT physically execute them. Show the addressee reacting independently.':'Show the exact attempted player physical action taking effect NOW; an attempted action can fail or be interrupted for a concrete physical reason but must NEVER be quietly ignored, endlessly delayed, or replaced by a different action.'} Characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. On EVERY turn make a tactically meaningful world change driven by an NPC, creature, object or environment. The story is allowed to surprise the player; simple approaching footsteps, renewed warnings and static dread are NOT enough. React proportionally to danger; don't replace urgent decisions with poetic suspense. Do not recycle any previous warning, protest, plea, conversational question, or dialogue from recentEvents, lastSpeech, or the previous scene. In danger, characters prioritize survival actions over explaining obvious risks. When a player says they won't shoot or will wait, acknowledge that once, and move the plot physically forward. Never decide the protagonist's next action, thoughts, feelings, or words. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${itemContract} If an NPC already established a clear shot or successful tactic, do not invent a contradictory excuse to delay acting; something physically consequential must happen. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (25–45 words: current location, present characters, interacting objects, action and immediate NPC reaction; include shot framing, no generic face portrait). The first visualPrompt must specify every actually visible person by stable name and gender, which one holds each weapon, and which character physically acts. Do not invent an unrelated face or switch the NPC\'s gender or outfit. After this first field, return "speaker", "line", "narrative" (2–4 concise action-forward sentences, primarily about OTHER characters), "dialogue" (1–3 objects with speaker, text and emotion; grounded distinct NPC responses), "title", "label" (real location), "mood", "decisionPoint" (boolean), "itemEvents" (array of completed item ownership or carry-location changes), and "choices" (0–3 specific objects with label and next ONLY when a decision is necessary). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
@@ -304,18 +304,31 @@ function commandMisassignedToPlayer(result,source){
   const re=new RegExp('\\b'+escaped+'\\b(?:(?![.!?]|\\b(?:classmate|monster|teacher|companion|friend)\\b).){0,85}\\b'+wrongVerbs+'\\b','i');
   return re.test(String(result.narrative||''))||re.test(String(result.visualPrompt||''));
 }
-async function enforceCommandOwnership(result,source,options){
-  if(!commandMisassignedToPlayer(result,source))return result;
-  console.warn('NightFall actor guard: regenerating misassigned spoken command');
-  const retry=await client.responses.create({
-    ...source.payload,
-    instructions:source.payload.instructions+' CRITICAL CORRECTION: A prior draft wrongly made the player '+source.protagonist+' do the commanded action. The player only spoke. The addressee '+source.spokenRecipient+' must independently comply, refuse, or be physically prevented. Do not assign ANY commanded physical action to the player; keep established possession and position facts.',
-    input:source.payload.input+'\\nINVALID PREVIOUS DRAFT: The physical actor was assigned to the player, which contradicts SPEECH ONLY. Generate a wholly corrected JSON scene.'
-  },options);
-  const corrected=normalizeStory(retry.output_text||'',source);
-  if(commandMisassignedToPlayer(corrected,source))throw Error('AI repeatedly assigned a spoken command to the player');
-  return corrected;
+function aimingFiredByPlayer(result,source){
+ if(!source.aimingOnly||!source.protagonist)return false;
+ const escaped=source.protagonist.replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+ const pattern=new RegExp('\\b'+escaped+'\\b(?:(?![.!?]|\\b(?:classmate|monster|teacher|friend)\\b).){0,85}\\b(?:fires?|shoots?|blasts?|discharges?|pulls?\\s+(?:the\\s+)?trigger|squeezes?\\s+(?:the\\s+)?trigger)\\b','i');
+ return pattern.test(String(result.narrative||''))||pattern.test(String(result.visualPrompt||''));
 }
+async function enforceCommandOwnership(result,source,options){
+ const speechError=commandMisassignedToPlayer(result,source);
+ const aimError=aimingFiredByPlayer(result,source);
+ if(!speechError&&!aimError)return result;
+ console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
+ const correction=speechError?
+   'CRITICAL CORRECTION: A prior draft wrongly made the player '+source.protagonist+' do the command. The player ONLY SPOKE. The addressee '+source.spokenRecipient+' acts independently; never assign the commanded physical action to the player.':
+   'CRITICAL CORRECTION: The player '+source.protagonist+' AIMED OR PREPARED ONLY. The player DID NOT pull the trigger. No player gunshot, fired bullet, muzzle flash or recoil is permitted. Another actor or the monster may make a consequential move. Show the exact aiming posture, do not substitute firing.';
+ const retry=await client.responses.create({
+   ...source.payload,
+   instructions:source.payload.instructions+' '+correction,
+   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
+ },options);
+ const corrected=normalizeStory(retry.output_text||'',source);
+ if(commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source))
+   throw Error('AI could not respect the requested player action');
+ return corrected;
+}
+
 function firstVisualPrompt(raw){
   // Only dispatch a fully closed JSON string from the FIRST object member.
   // A truncated string or later member is not a reliable early art plan.
@@ -353,7 +366,7 @@ app.post('/api/story-stream',async(req,res)=>{
       if(event.type!=='response.output_text.delta')continue;
       raw+=event.delta||'';
       if(raw.length>24000)throw Error('Story response exceeded maximum size');
-      if(!visualSent){
+      if(!visualSent&&!source.isSpokenTurn&&!source.aimingOnly){
         const plan=firstVisualPrompt(raw);
         if(plan){
           visualSent=true;visualAt=Date.now()-started;
