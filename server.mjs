@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
-import { imageReady, imageEngine, fastImageBenchmarkStatus, benchmarkFastImageOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
+import { imageReady, imageEngine, fastImageBenchmarkStatus, alternativeImageBenchmarkStatus, benchmarkFastImageOnce, benchmarkFastAlternativesOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -55,6 +55,7 @@ app.get('/api/image-status', (_req, res) => {
     imageProvider: imageEngine(),
     fastImageProviderReady: Boolean(process.env.RUNWARE_API_KEY),
     providerBenchmark: fastImageBenchmarkStatus(),
+    alternateBenchmarks: alternativeImageBenchmarkStatus(),
     imageBudgetLimitUSD: 10
   });
 });
@@ -563,4 +564,6 @@ app.listen(port, () => {
   // actual image inference. It is deduplicated across cold starts in Redis.
   if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastImageOnce().catch(error=>
     console.error('NightFall image benchmark startup',String(error?.message||error).slice(0,100))),1500);
+  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
+    console.error('NightFall alternative image benchmark startup',String(error?.message||error).slice(0,100))),2100);
 });

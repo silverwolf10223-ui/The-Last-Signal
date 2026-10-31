@@ -13,6 +13,10 @@ const STREAM_MODEL = 'gpt-image-2.5-flare';
 // A four-step image model is used only when the user has explicitly supplied
 // their own Runware key on Render. OpenAI remains the unchanged fallback.
 const FAST_MODEL = 'runware:100@1';
+const QUICK_MODELS={
+  twinflow:{id:'runware:twinflow-z-image-turbo@0',steps:4},
+  zimage:{id:'runware:z-image@turbo',steps:8}
+};
 // Phone-sized portrait JPEG reduces render/transfer work while preserving 2:3 framing.
 const IMAGE_SIZE = '768x1152';
 const IMAGE_FORMAT = 'jpeg';
@@ -43,6 +47,8 @@ export function imageEngine() {
 
 let lastFastBenchmark={state:'not-run',generationMs:null};
 export function fastImageBenchmarkStatus(){return {...lastFastBenchmark}}
+const alternateBenchmarks={};
+export function alternativeImageBenchmarkStatus(){return {...alternateBenchmarks}}
 // One authenticated, budgeted provider probe for this release, not one per
 // request or cold start. The Redis NX lock survives Render free-tier restarts.
 export async function benchmarkFastImageOnce(){
@@ -61,6 +67,26 @@ export async function benchmarkFastImageOnce(){
   }catch(error){
     lastFastBenchmark={state:'failed',generationMs:null};
     console.error('NightFall fast image provider benchmark failed',String(error?.message||error).slice(0,130));
+  }
+}
+export async function benchmarkFastAlternativesOnce(){
+  if(!process.env.RUNWARE_API_KEY||!imageReady())return;
+  for(const name of Object.keys(QUICK_MODELS)){
+    let locked;
+    try{locked=await command(['SET','nightfall:image:model-probe:v77:'+name,'1','NX','EX',60*60*24*365])}
+    catch(_){console.warn('NightFall model probe lock unavailable',name);continue}
+    if(locked!=='OK')continue;
+    alternateBenchmarks[name]={state:'running',generationMs:null};
+    try{
+      const result=await streamPremiumImage(
+        'Cinematic polished 2D anime illustration, portrait 2:3: a girl in a rain-soaked school corridor opens a metal locker. A brilliant blue glow illuminates her worried friend, expressive consistent anatomy, detailed atmospheric backgrounds, no text.',
+        {ip:'nightfall-benchmark-'+name},()=>{},{probeModel:name});
+      alternateBenchmarks[name]={state:'completed',generationMs:result.generationMs};
+    }catch(error){
+      alternateBenchmarks[name]={state:'failed',generationMs:null};
+      console.error('NightFall alternative image benchmark',name,String(error?.message||error).slice(0,120));
+    }
+    console.info('NightFall alternative provider benchmark',name,alternateBenchmarks[name]);
   }
 }
 
@@ -149,7 +175,7 @@ export async function generatePremiumImage(prompt,req,client,options={}){
 // NDJSON consumers receive a real illustration as soon as the provider emits
 // its first partial image, followed by the final scene painting. The preview
 // and final image belong to the SAME charged generation request.
-export async function streamPremiumImage(prompt,req,onImage){
+export async function streamPremiumImage(prompt,req,onImage,options={}){
   if(typeof prompt!=='string'||prompt.trim().length<10)
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400});
   if(!imageReady())throw Object.assign(Error('Capped image server is not configured.'),{status:503});
@@ -159,6 +185,7 @@ export async function streamPremiumImage(prompt,req,onImage){
   const allowance=await reserveImage(req,3);
   const started=Date.now();
   if (process.env.RUNWARE_API_KEY) {
+    const fastModel=QUICK_MODELS[options?.probeModel]||{id:FAST_MODEL,steps:4};
     // Request one JPEG directly, avoiding an additional image-host round trip.
     // No duplicate OpenAI generation or uncapped automatic retries.
     try {
@@ -168,8 +195,8 @@ export async function streamPremiumImage(prompt,req,onImage){
           'Content-Type':'application/json'
         },
         body:JSON.stringify([{
-          taskType:'imageInference',taskUUID:randomUUID(),model:FAST_MODEL,
-          positivePrompt:prompt.slice(0,3300),width:512,height:768,steps:4,
+          taskType:'imageInference',taskUUID:randomUUID(),model:fastModel.id,
+          positivePrompt:prompt.slice(0,3300),width:512,height:768,steps:fastModel.steps,
           numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
           includeCost:true
         }]),signal:AbortSignal.timeout(30000)
@@ -184,9 +211,9 @@ export async function streamPremiumImage(prompt,req,onImage){
       if(image.NSFWContent===true)throw Error('Provider filtered the artwork');
       const generationMs=Date.now()-started;
       await onImage({kind:'final',image:'data:image/jpeg;base64,'+encoded,
-        generationMs,firstPreviewMs:generationMs,engine:FAST_MODEL,budget:allowance});
+        generationMs,firstPreviewMs:generationMs,engine:fastModel.id,budget:allowance});
       console.info('NightFall image stream timing',{
-        model:FAST_MODEL,firstPreviewMs:generationMs,totalMs:generationMs,
+        model:fastModel.id,firstPreviewMs:generationMs,totalMs:generationMs,
         providerCostUSD:Number.isFinite(image.cost)?image.cost:null});
       return {generationMs,firstPreviewMs:generationMs};
     } catch(error) {
