@@ -232,6 +232,8 @@
         choice:clip(p.choice,190)
       })),
       continuity:{playerName:hero,relationships,inventory:items,
+        npcHeld:Object.entries(state.npcInventory||{}).slice(0,25).map(([person,bag])=>({person,items:(Array.isArray(bag)?bag:[]).filter(i=>i?.qty>0).slice(0,25).map(i=>({name:clip(i.name,100),quantity:i.qty}))})).filter(x=>x.items.length),
+        onGround:(state.worldItems||[]).filter(i=>i?.qty>0).slice(0,25).map(i=>({name:clip(i.name,100),quantity:i.qty})),
         visualCast:Object.values(state.nfVisualIdentity?.actors||{}).slice(0,15).map(actor=>({
           name:clip(actor.name,70),appearance:clip(actor.appearance,350)})),
         memories:(state.nfContinuity?.memories||[]).slice(-12).concat(
@@ -363,6 +365,7 @@
         title:isLife ? (advanceTime ? answer.title : 'My Life · ' + ageLabel(info.age)) : selected.title,
         speaker:answer.speaker || previous.speaker || 'Narrator',
         line:answer.line || previous.line || '“And then everything began to change.”',
+        itemEvents:Array.isArray(answer.itemEvents)?answer.itemEvents.slice(0,12):[],
         text:isLife && advanceTime ?
           'DURING THE YEAR\n'+String(answer.recap||'A year passes.').trim()+
           '\n\nONE YEAR LATER\n'+String(answer.narrative||'').trim() :
