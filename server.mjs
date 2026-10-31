@@ -162,8 +162,8 @@ app.post("/api/dialogue", async (req,res) => {
 
 function isWeaponWarning(value){
   const s=String(value||'').replace(/\bfire alarm\b/gi,'alarm').toLowerCase();
-  return /\b(?:fire|shoot|shot|trigger)\b/.test(s)&&
-    /\b(?:don't|do not|can't|cannot|shouldn't|wait|hold|stop|risk|plan|if you|not yet)\b/.test(s);
+  return /\b(?:fire|fires|firing|shoot|shoots|shooting|shot|trigger|gun|weapon)\b/.test(s)&&
+    /\b(?:don't|do not|can't|cannot|shouldn't|wait|hold|holding|stop|risk|plan|if you|not yet|hesitat)\b/.test(s);
 }
 function removeRepeatedWeaponWarning(text){
   const sentences=clean(text,300).split(/[.!?;—]+/).map(s=>s.replace(/^\s*\*[^*]+\*\s*,?\s*/,'').trim()).filter(Boolean);
