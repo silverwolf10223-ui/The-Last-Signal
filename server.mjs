@@ -46,7 +46,7 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '7.8-tap-first-scene-art',
+    version: '7.8.1-action-reactions-scene-art',
     storyGenerationRoute: true,
     streamingStoryRoute: true,
     sceneImageRoute: true,
@@ -161,8 +161,16 @@ app.post("/api/dialogue", async (req,res) => {
 });
 
 function storyGenerationRequest(body={}) {
-  const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,continuity,storyAge,opening,castBible}=body;
+  const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,continuity,storyAge,opening,castBible,action,actionMode,playerTurn,direction,recentMemory,choiceMeta,roll,priorScene}=body;
   const bindingVisualPlan=clean(body.visualPlan,430);
+  const latestAction=clean(action,500);
+  const naturalContinuation=/^(?:let the next story beat happen naturally|continue(?: the story)?|next scene)/i.test(latestAction);
+  const recentEvents=Array.isArray(recentMemory)?recentMemory.slice(-8).map(m=>({
+    action:clean(m?.action,200),result:clean(m?.result,330),
+    dialogue:clean(m?.dialogue,310)})):[];
+  const actualPreviousScene=priorScene&&typeof priorScene==='object'?{
+    label:clean(priorScene.label,110),text:clean(priorScene.text,850),
+    line:clean(priorScene.line,310),speaker:clean(priorScene.speaker,75)}:null;
   const notes=Array.isArray(continuity?.memories)?continuity.memories.slice(0,9).map(m=>({title:clean(m?.title,90),action:clean(m?.action,180),event:clean(m?.narrative,300)})):[];
   const relations=Array.isArray(continuity?.relationships)?continuity.relationships.slice(0,15).map(p=>({name:clean(p?.name,65),status:clean(p?.status,50),trust:Number(p?.trust)||0,friendship:Number(p?.friendship)||0,romance:Number(p?.romance)||0})):[];
   const carried=Array.isArray(continuity?.carried)?continuity.carried.slice(0,30).map(i=>({name:clean(i?.name,80),location:clean(i?.location,30)})):[];
@@ -178,12 +186,12 @@ function storyGenerationRequest(body={}) {
     allowed,current,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
-      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The player attempts their exact action NOW; characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (20–35 words: current location, present characters, exact attempted action and immediate physical reaction, no text in art). After this first field, return "speaker", "line", "narrative" (3–5 vivid sentences faithful to this depicted moment), and "choices" (3–6 specific objects with label and next). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
-      input:'Return valid JSON with visualPrompt FIRST. Story state: '+JSON.stringify({
-        scene:String(scene||'').slice(0,90),current,recentHistory:(history||[]).slice(0,12),
+      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The latest PLAYER TURN in the context is highest priority. ${naturalContinuation?'No new player action: let NPC decisions naturally advance the scene.':'Show the exact attempted player action or spoken words taking effect NOW; an attempted action can fail or be interrupted for a concrete physical reason but must NEVER be quietly ignored, endlessly delayed, or replaced by a different action.'} Characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. On EVERY turn change one observable fact: an object moves, a sound occurs, a character makes a definite move, or specific new information is revealed. React proportionally to danger; don't replace urgent decisions with poetic suspense. Don't have a classmate repeat a warning the player already answered, nor repeat any previous dialogue from recentEvents. When a player says they won't shoot or will wait, acknowledge that once, and move the plot physically forward. Never decide the protagonist's next action, thoughts, feelings, or words. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (25–45 words: current location, present characters, interacting objects, action and immediate NPC reaction; include shot framing, no generic face portrait). After this first field, return "speaker", "line", "narrative" (2–4 concise action-forward sentences, primarily about OTHER characters), "dialogue" (1–3 objects with speaker, text and emotion; grounded distinct NPC responses), "title", "label" (real location), "mood", "decisionPoint" (boolean), and "choices" (0–3 specific objects with label and next ONLY when a decision is necessary). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
+      input:'PLAYER TURN — perform or react to THIS first: '+JSON.stringify({latestAction,actionMode:clean(actionMode,20),playerTurn:Array.isArray(playerTurn)?playerTurn.slice(0,6):[],naturalContinuation})+'\nStory state and continuity: '+JSON.stringify({
+        scene:String(scene||'').slice(0,90),current,actualPreviousScene,latestAction,latestMode:actionMode,directorNote:clean(direction,450),recentEvents,recentHistory:(history||[]).slice(-8),
         recentDecisions:(recentDecisions||[]).slice(-8),
         continuity:{memories:notes,relationships:relations,carried,playerName:protagonist},
-        castBible:clean(castBible,1100),bindingVisualPlan,opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
+        castBible:clean(castBible,1100),bindingVisualPlan,choiceMeta:choiceMeta||null,roll:roll||null,opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
         storyAge:Number.isFinite(Number(storyAge))?Number(storyAge):null,inventory,power,focus}),
       text:{format:{type:'json_object'}}
     }
@@ -195,8 +203,14 @@ function normalizeStory(raw,source){
   const choices=Array.isArray(result.choices)?result.choices.filter(x=>x&&typeof x.label==='string'&&source.allowed.includes(x.next)).slice(0,6):[];
   const narrative=String(result.narrative||'').slice(0,3200);
   if(narrative.trim().length<35)throw Error('AI did not create a full next scene');
-  return {speaker:String(result.speaker||source.current?.speaker||'Narrator').slice(0,80),
-    line:String(result.line||'').slice(0,400),narrative,choices,
+  const dialogue=Array.isArray(result.dialogue)?result.dialogue
+    .filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string')
+    .slice(0,3).map(d=>({speaker:clean(d.speaker,65),text:clean(d.text,300),
+      emotion:clean(d.emotion,40)})).filter(d=>d.speaker&&d.text):[];
+  return {speaker:String(result.speaker||dialogue[0]?.speaker||source.current?.speaker||'Narrator').slice(0,80),
+    line:clean(result.line,300),narrative,dialogue,choices,
+    title:clean(result.title,110),label:clean(result.label,95),
+    mood:clean(result.mood,60),decisionPoint:result.decisionPoint===true,
     visualPrompt:clean(result.visualPrompt,430)};
 }
 function firstVisualPrompt(raw){
@@ -343,10 +357,19 @@ app.post('/api/story-time-skip', async (req,res) => {
 
 function sceneImagePrompt(body) {
     const {story,genre,hero,mood,label,title,speaker,line,narrative,choice,visualDirection,castBible,audience}=body||{};
+    const beat=Math.max(0,Number(body?.beat)||0);
+    const cameraShots=[
+      'Action-focused medium-wide frame showing characters and important physical props.',
+      'Over-the-shoulder shot toward the object or danger being addressed.',
+      'Side-on two-character scene showing the listener reaction and relevant environment.',
+      'Wide environmental view establishing the actual spatial positions and consequences.',
+      'Dynamic three-quarter angle featuring the interaction, not a posed portrait.',
+      'Medium group scene with distinct gestures and clear objects in the foreground.'
+    ];
     // Place the binding scene plan and locked identities FIRST. Fast diffusion
     // encoders may truncate long prompts; spending their earliest tokens on
     // scene IDs, generic adjectives or previous dialogue caused mismatches.
-    const prompt=`Cinematic detailed 2D ANIME illustration, portrait 2:3, believable anatomy, expressive faces and atmospheric environment. EXACT STORY MOMENT: ${String(narrative||'').slice(0,800)}. Exact action the player just attempted: ${String(choice||'').slice(0,220)}. LOCKED RECURRING CAST: ${String(castBible||'').slice(0,1050)}. Preserve these characters' facial features, eye colour, hair, complexion, age and signature clothes; do not replace anyone. World: ${String(story||'').slice(0,100)} (${String(genre||'').slice(0,70)}). Hero: ${String(hero||'').slice(0,65)}. Location: ${String(label||'').slice(0,90)}. Scene: ${String(title||'').slice(0,85)}. Mood: ${String(mood||'').slice(0,65)}. ${String(visualDirection||'').slice(0,450)}. Speaking: ${String(speaker||'').slice(0,70)}, ${String(line||'').slice(0,130)}. Follow safety appropriate for age ${Number(audience?.age)||'unknown'}. Show the actual action, props and people, not generic cover art. Distinct camera angle and pose. No letters, signs, captions, logos, collage or UI.`;
+    const prompt=`Cinematic detailed 2D ANIME illustration, portrait 2:3, believable anatomy, expressive faces and atmospheric environment. EXACT SHOT DESIGN FOR THIS BEAT: ${cameraShots[beat%cameraShots.length]} This must not look like the prior scene. Avoid centered single-face headshots when characters interact with an alarm, weapon, object, door, group or creature. EXACT STORY MOMENT: ${String(narrative||'').slice(0,800)}. Exact action the player just attempted: ${String(choice||'').slice(0,220)}. LOCKED RECURRING CAST: ${String(castBible||'').slice(0,1050)}. Preserve these characters' facial features, eye colour, hair, complexion, age and signature clothes; do not replace anyone. World: ${String(story||'').slice(0,100)} (${String(genre||'').slice(0,70)}). Hero: ${String(hero||'').slice(0,65)}. Location: ${String(label||'').slice(0,90)}. Scene: ${String(title||'').slice(0,85)}. Mood: ${String(mood||'').slice(0,65)}. ${String(visualDirection||'').slice(0,450)}. Speaking: ${String(speaker||'').slice(0,70)}, ${String(line||'').slice(0,130)}. Follow safety appropriate for age ${Number(audience?.age)||'unknown'}. Show the exact physical action, visible props, NPC reactions and the geography around them in one frame; the interaction is the subject, not an unrelated pretty face. Maintain character identity but vary the composition, focal point, gestures and viewpoint across consecutive scenes. No letters, signs, captions, logos, collage or UI.`;
   return prompt;
 }
 
