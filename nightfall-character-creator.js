@@ -56,13 +56,27 @@ function portraitKey(p){
 function hash(text){let x=2166136261;for(const c of String(text))x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0}
 const choose=(items,n,shift=0)=>items[(n+shift)%items.length];
 function enrichCast(item,name,world,run){
- if(!item||!item.appearance||item.visualVersion===3)return item;
+ if(!item||!item.appearance)return item;
  const actor=String(name||'').toLowerCase(),seed=hash((world?.id||'story')+'|'+actor);
  const active=run?.aiScenes?.[run?.scene]||world?.scenes?.[run?.scene]||{};
  const mention=String(active.text||'')+' '+String(active.line||'')+' '+String(active.visualPrompt||'');
+ // "Ana and the Classmate ... the girls" is explicit cast evidence. Never
+ // let an earlier random gender guess contradict the story's established girl.
+ const explicitlyFemaleClassmate=actor==='classmate'&&
+   /\b(?:the girls|both girls|two girls)\b/i.test(mention)&&
+   /\b(?:[A-Za-z]+ and (?:the )?Classmate|(?:the )?Classmate and [A-Za-z]+)\b/i.test(mention);
+ if(item.visualVersion===3){
+  if(explicitlyFemaleClassmate&&item.gender!=='female'){
+   item.gender='female';item.outfit='dark school jacket, white shirt and charcoal skirt';
+   item.appearance=String(item.appearance).replace(/^male anime character,\s*/i,'female anime character, ')
+     .replace(/charcoal trousers/g,'charcoal skirt');
+   try{if(run&&typeof saveProgress==='function')saveProgress()}catch(_){}
+  }
+  return item;
+ }
  const token=actor.replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
  const near=mention.match(new RegExp('\\b(?:the\\s+)?'+token+'\\b[\\s\\S]{0,150}','i'))?.[0]||'';
- const gender=/\b(?:she|her|hers)\b/i.test(near)?'female':/\b(?:he|his|him)\b/i.test(near)?'male':seed%2?'female':'male';
+ const gender=explicitlyFemaleClassmate?'female':/\b(?:she|her|hers)\b/i.test(near)?'female':/\b(?:he|his|him)\b/i.test(near)?'male':seed%2?'female':'male';
  const outfit=/classmate|student|teacher/i.test(actor)?
    (gender==='female'?'dark school jacket, white shirt and charcoal skirt':'dark school jacket, white shirt and charcoal trousers'):
    /apocalyp|survival|horror/i.test(String(world?.genre||''))?

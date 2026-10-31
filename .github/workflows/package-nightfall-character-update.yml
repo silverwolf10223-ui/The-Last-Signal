@@ -1,4 +1,4 @@
-name: NightFall follow-action and exact-scene-art update
+name: NightFall follow-rescue and scene-art update
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/package-nightfall-character-update.yml'
       - 'index.html'
+      - 'web-publisher-client.js'
+      - 'update-center.js'
       - 'nightfall-character-creator.js'
       - 'tls-v35-visuals.js'
       - 'tls-v26.js'
@@ -39,26 +41,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in nightfall-character-creator.js tls-v35-visuals.js tls-v61-story-art.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js tls-v642-choices.js nightfall-memory.js nightfall-continuity.js tls-v64-conversation.js; do node --check "$f"; done
+          for f in web-publisher-client.js nightfall-character-creator.js tls-v35-visuals.js tls-v61-story-art.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js tls-v642-choices.js nightfall-memory.js nightfall-continuity.js tls-v64-conversation.js; do node --check "$f"; done
           node --check server.mjs
           node tests/nightfall-follow-choice.test.cjs
           node -e 'const fs=require("fs"),s=fs.readFileSync("index.html","utf8");for(const x of s.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g))new Function(x[1]);'
           test "$(grep -c 'nightfall-character-creator.js' index.html)" -eq 1
           mkdir -p updates
-          zip -j -q updates/NightFall-v7.7-Follow-Actions-and-Exact-Scene-Art.zip index.html nightfall-character-creator.js tls-v35-visuals.js tls-v61-story-art.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js tls-v642-choices.js nightfall-memory.js nightfall-continuity.js tls-v64-conversation.js
-          unzip -t updates/NightFall-v7.7-Follow-Actions-and-Exact-Scene-Art.zip
-          test "$(unzip -Z1 updates/NightFall-v7.7-Follow-Actions-and-Exact-Scene-Art.zip | wc -l)" -eq 13
+          zip -j -q updates/NightFall-v7.8-Follow-Rescue-and-Scene-Art-Refresh.zip index.html web-publisher-client.js nightfall-character-creator.js tls-v35-visuals.js tls-v61-story-art.js tls-v26.js update-center.js tls35-art-loader.js nightfall-life-mode.js tls-v34.js tls-v642-choices.js nightfall-memory.js nightfall-continuity.js tls-v64-conversation.js
+          unzip -t updates/NightFall-v7.8-Follow-Rescue-and-Scene-Art-Refresh.zip
+          test "$(unzip -Z1 updates/NightFall-v7.8-Follow-Rescue-and-Scene-Art-Refresh.zip | wc -l)" -eq 14
 
       - name: Publish update on active Render 1 website
         shell: bash
         run: |
           set -euo pipefail
-          git add updates/NightFall-v7.7-Follow-Actions-and-Exact-Scene-Art.zip
+          git add updates/NightFall-v7.8-Follow-Rescue-and-Scene-Art-Refresh.zip
           if git diff --cached --quiet; then
             echo 'Update pack is already current.'
             exit 0
           fi
           git config user.name "nightfall-site-updater[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish NightFall v7.7 follow-action and scene-art ZIP"
+          git commit -m "Publish NightFall v7.8 follow-rescue and scene-art ZIP"
           git push origin HEAD:main

@@ -11,7 +11,7 @@ const CODE='nf_picture_access_code_v1';
 const STUDIO_CODE='tls63_image_access_code';
 const DBNAME='tls_visual_art_343',STORE='images';
 let pack=null,packId='',packPending=null,visualToken=0,attached=false;
-let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false,expectedBackground='none';
+let currentObjectUrl='',currentArtKey='',lastRequestedKey='',didWarn=false,expectedBackground='none',regenerateArtKey='';
 let button=null,observer=null,bodyObserver=null;
 let gatewayCheckedAt=0,gatewayReady=false,gatewayMessage='',gatewayPending=null;
 const hotArt=new Map();let writesSinceSweep=0;
@@ -367,6 +367,7 @@ function clearScene(){
 async function paint(){if(!document.body.classList.contains('playing'))return;
  const w=activeWorld(),s=activeState(),a=artElement(),scene=getScene();if(!w||!s||!a||!scene)return;
  const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);if(!safeId(w.id)||!safeId(id))return;
+ const forceFresh=regenerateArtKey===key;if(forceFresh)regenerateArtKey='';
  if(currentArtKey===key)return;currentArtKey=key;const token=++visualToken;
  const started=performance.now();
  const warm=prefetchedActions.get(id);
@@ -383,10 +384,10 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  a.style.filter='none';a.dataset.tlsSceneImage='pending:'+id;
  status('PREPARING THIS NEW SCENE…');
  // Restore previously generated art without waiting for a remote pack on mobile.
- const cached=await cacheGet(key);if(token!==visualToken)return;
+ const cached=forceFresh?null:await cacheGet(key);if(token!==visualToken)return;
  if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');log('Cached scene ready in',Math.round(performance.now()-started)+'ms');return}
  // Bundled art may be used only if this exact story and scene have their OWN painting.
- if(!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
+ if(!forceFresh&&!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
   const files=await getPack(w.id);if(token!==visualToken)return;
   const entry=imageFor(files,id);
   if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
@@ -401,17 +402,18 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const requestStart=performance.now();
   let firstPreviewVisibleMs=null;
   const monsterSceneText=[scene.text,scene.visualPrompt,scene.title].join(' ');
-  const reference=await imageReferenceForMonster(w,s,monsterSceneText);
+  const reference=forceFresh?null:await imageReferenceForMonster(w,s,monsterSceneText);
   if(token!==visualToken)return;
-  const data=await requestPicture(key,{
+  const requestKey=forceFresh?key+'|regenerate-'+Date.now().toString(36):key;
+  const data=await requestPicture(requestKey,{
     ...(reference?{imageReference:reference}:{}),
-    key,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
+    key:requestKey,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
     imageIdentitySeed:reference?undefined:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
-    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} ${monsterSceneText.match(/\b(?:monster|claws|beast)\b/i)&&/\bclassmate\b/i.test(monsterSceneText)?'MANDATORY WIDE ACTION SHOT: show the protagonist AND the Classmate fleeing the visible monster amid wreckage; never an isolated portrait.':''} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
   },preview=>{
     if(token!==visualToken)return;
     if(firstPreviewVisibleMs===null)firstPreviewVisibleMs=Math.round(performance.now()-requestStart);
@@ -443,7 +445,11 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
    window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
   }
- }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
+ }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';
+   if(forceFresh){const old=await cacheGet(key);if(token!==visualToken)return;
+    if(old){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(old),true);
+      status('NEW PICTURE FAILED · ORIGINAL RESTORED');return}}
+   status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
@@ -459,7 +465,11 @@ async function setToggle(){
   const info=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(info.error||'Picture server is not ready');
   alert('NightFall online art · '+info.month+'\nRemaining scene pictures: '+(info.availableRequests??'unavailable')+'\nThis image allowance is separate from story and voice API usage.');
-  lastRequestedKey='';currentArtKey='';paint();
+  const w=activeWorld(),s=activeState(),scene=getScene();
+  if(w&&s&&scene&&info.availableRequests!==0&&confirm('Replace the current scene illustration with a newly generated one? This uses ONE remaining picture allowance. Your story save will not change.')){
+   regenerateArtKey=sceneKey(w,s.scene||w.start||'start',scene,s);
+   lastRequestedKey='';currentArtKey='';paint();
+  }
  }catch(error){
   const message=String(error.message).slice(0,180);
   alert('Online art setup: '+message+'\nCheck the image service settings on Render.');
@@ -487,7 +497,7 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const toolbar=document.querySelector('#stage');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Connect or check the capped online art service';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Check image allowance or choose to regenerate this scene picture';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,

@@ -367,16 +367,53 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return Object.entries(synonyms).some(([word,alts])=>terms.some(t=>t.startsWith(word))&&alts.some(t=>text.includes(t)));
   }
   function followActionUnresolved(data,action,chosenMode,p){
-    // A chosen route is an event, not another future instruction.
+    // An order to follow is not the same thing as the player actually moving.
     if(chosenMode==='Say'||!/\bfollow(?:s|ed|ing)?\b/i.test(String(action||'')))return false;
     const narrative=String(data?.narrative||data?.text||'');
     const name=String(p?.character?.name||world()?.hero||'').split('·')[0].trim()
       .replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,'\\s+');
-    const actor='(?:'+(name||'the protagonist')+'|you|she|he|they|both|the girls|the pair|the group)';
-    const move='(?:follow(?:s|ed|ing)?|trail(?:s|ed)?|move(?:s|d)?|step(?:s|ped)?|run(?:s|ning)?|ran|dash(?:es|ed)?|rush(?:es|ed)?|slip(?:s|ped)?|crawl(?:s|ed)?|squeez(?:e|es|ed)?|cross(?:es|ed)?|pass(?:es|ed)?|enter(?:s|ed)?|climb(?:s|ed)?|duck(?:s|ed)?|went|gets? through|is dragged|is pulled|is blocked|is stopped|is trapped|is pinned)';
-    const moved=new RegExp('\\b'+actor+'\\b\\s+(?:(?:immediately|quickly|slowly|carefully|desperately|finally|starts? to|tries? to|attempts? to|is|was|are|were)\\s+){0,3}'+move+'\\b','i').test(narrative);
+    const actor='(?:'+(name||'the protagonist')+'|you|she|he|they|both|the two|both girls|the girls|the pair|the group)';
+    const companion='(?:\\s+(?:and|with|alongside)\\s+(?:(?:the|her|his|a)\\s+)?[A-Za-z][A-Za-z-]*){0,2}';
+    const move='(?:follow(?:s|ed|ing)?|trail(?:s|ed)?|move(?:s|d)?|step(?:s|ped)?|run(?:s|ning)?|ran|dash(?:es|ed)?|rush(?:es|ed)?|slip(?:s|ped)?|crawl(?:s|ed)?|squeez(?:e|es|ed)?|cross(?:es|ed)?|pass(?:es|ed)?|enter(?:s|ed)?|climb(?:s|ed)?|duck(?:s|ed)?|sprint(?:s|ed|ing)?|scrambl(?:e|es|ed|ing)|stumble(?:s|d)?|hurr(?:y|ies|ied)|hustl(?:e|es|ed)|scurr(?:y|ies|ied)|head(?:s|ed)?|went|gets? through|is dragged|is pulled|is blocked|is stopped|is trapped|is pinned)';
+    const modifiers='(?:(?:immediately|quickly|slowly|carefully|desperately|finally|starts? to|begins? to|tries? to|attempts? to|is|was|are|were)\\s+){0,3}';
+    const moved=new RegExp('\\b'+actor+'\\b'+companion+'\\s+'+modifiers+move+'\\b','i').test(narrative);
+    // Another character physically pulling the player through also completes a follow.
     const pulled=new RegExp('\\b(?:pulls?|drags?|guides?|shoves?)\\s+(?:'+(name||'you')+'|you|her|him|both)\\s+(?:through|into|across|along|away)','i').test(narrative);
     return !moved&&!pulled;
+  }
+  function completeFollowBeat(data,action,p,previous){
+    // A second unresponsive model draft must never trap a save on a repeat
+    // "follow me" prompt. Bridge just this choice with a concrete, local action.
+    const hero=String(p?.character?.name||world()?.hero||'You').split('·')[0].trim()||'You';
+    const old=String(previous?.text||'');
+    const name=String(action||'').match(/\bfollow(?:s|ed|ing)?\s+(?:the\s+)?([A-Za-z][A-Za-z'-]*)/i)?.[1]||'';
+    const companion=/^classmate$/i.test(name)?'Classmate':
+      /^(?:her|him|them|me|us|she|he)$/i.test(name)?'Companion':
+      name?name[0].toUpperCase()+name.slice(1):'Companion';
+    const gap=/\b(?:gap|opening|hole|breach)\b/i.test(old);
+    const rubble=/\b(?:rubble|collapse|crumbling|debris|broken wall)\b/i.test(old);
+    const monster=/\b(?:monster|creature|beast|claws)\b/i.test(old);
+    const bothGirls=/\b(?:the girls|two girls|both girls)\b/i.test(old)&&/classmate/i.test(companion);
+    const route=gap?'through the narrow opening':rubble?'past the fallen debris':'along the route ahead';
+    const movement=hero+' follows the '+companion+' '+route+', keeping low and close enough to avoid losing sight of '+(bothGirls?'her':'them')+'.';
+    const reaction=gap?
+      'The '+companion+' reaches back to steady '+hero+' on the other side as loose fragments tumble behind them.':
+      'The '+companion+' glances back, catches '+hero+' moving beside them, and urges them onward.';
+    const danger=monster?
+      ' Behind them, the monster crashes against the obstruction, driving them farther from its claws.':
+      rubble?' Dust swirls in their wake, but they have moved away from the failing wall.':'';
+    const speech=monster?'You made it! Keep moving—we cannot stop here!':'Stay with me. We are going this way!';
+    const prompt=('Cinematic anime continuation, '+String(previous?.label||'same location')+
+      ': '+hero+' visibly FOLLOWING the '+companion+' '+route+
+      '; companion looking back and steadying the protagonist. '+
+      (rubble?'Collapsing stone, dust and broken plaster. ':'')+
+      (monster?'Huge threatening monster with heavy claws behind them. ':'')+
+      (bothGirls?'Both characters are GIRLS, including the female Classmate. ':'')+
+      'Keep the two established characters and their appearances exactly consistent. No portrait or writing.').slice(0,430);
+    return {...data,label:String(previous?.label||'Moving together'),title:'Following the '+companion,
+      narrative:movement+' '+reaction+danger,
+      speaker:companion,line:speech,dialogue:[{speaker:companion,text:speech}],
+      visualPrompt:prompt,decisionPoint:false,choices:[],itemEvents:[]};
   }
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
@@ -586,8 +623,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         data=await requestBeat(action,chosenMode,roll,{...(choiceMeta||{}),consequence},null,'');
         if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
       }
-      if(followTurn&&followActionUnresolved(data,action,chosenMode,p))
-        throw Error('The story did not carry out the follow action; nothing changed. Please retry.');
+      if(followTurn&&followActionUnresolved(data,action,chosenMode,p)){
+        data=completeFollowBeat(data,action,p,previous);
+        showStatus('Your follow action is happening now.');
+      }
       if(followTurn){
         const resolvedPlan=String(data.visualPrompt||'').slice(0,430);
         if(resolvedPlan.length>=25){
