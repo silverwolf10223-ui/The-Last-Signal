@@ -380,8 +380,10 @@ function playerNameForWorld(w){
    ? String(custom.name).slice(0,40) : (w.hero||"The protagonist");
 }
 function makeDefaultState(w){
- const genre=genreInventory(w);const items=genre.starters.map((name,i)=>({id:"starter-"+i,name,category:genre.categories[i%genre.categories.length],description:genre.descriptions[i]||"A useful possession from the beginning of your adventure.",qty:1,equipped:false,rarity:"Common"}));
- return {scene:w.start||"start",power:42,focus:75,clues:0,inventory:items.map(x=>x.name),items,history:[],aiScenes:{},aiHistory:[],count:0,character:{name:playerNameForWorld(w),level:1,experience:0},relationships:[],flags:{}};
+ // Every fresh playthrough begins with no possessions; saved runs retain theirs.
+ return {scene:w.start||"start",power:42,focus:75,clues:0,inventory:[],items:[],
+   npcInventory:{},worldItems:[],history:[],aiScenes:{},aiHistory:[],count:0,
+   character:{name:playerNameForWorld(w),level:1,experience:0},relationships:[],flags:{}};
 }
 // A newly created Main Story starts at 17. Never inject this default when
 // hydrating an older saved run: its current age must stay exactly as saved.
@@ -753,7 +755,7 @@ async function choose(next,label,authoredConsequence,choiceEffect){
  }
  state.count++;state.power=Math.max(5,Math.min(100,state.power+(next==="fix"?20:-3)));state.focus=Math.max(5,Math.min(100,state.focus+(next==="truth"?2:-4)));if(!selected.audience){
   if(["camera","memory","evidence","dragon","planet"].includes(next))state.clues++;
-  gainDiscovery(next,label);
+  // Items enter inventory only when truly acquired, not from random discovery loot.
  }state.character.experience=(Number(state.character.experience)||0)+5;state.character.level=1+Math.floor(state.character.experience/50);addLog("You chose: "+label);state.scene=tlsScene(next)?next:selected.start;render()}
 const voicePrefs={name:localStorage.getItem("tls_voice_name")||"",rate:Number(localStorage.getItem("tls_voice_rate")||0.96),pitch:Number(localStorage.getItem("tls_voice_pitch")||1),autoDialogue:localStorage.getItem("tls_auto_dialogue_voice_v1")!=="false"};
 let speakerGenderOverrides={};
@@ -1165,6 +1167,22 @@ function renderInventory(area){
   if(equipable){const button=el("button",item.equipped?"Unequip":"Equip","btn");button.onclick=()=>{item.equipped=!item.equipped;drawerNotice=item.name+(item.equipped?" equipped.":" unequipped.");syncInventory();saveProgress();console.info("ITEM: equip changed",item.name);renderDrawer()};actions.append(button)}
   const consumable=/potion|first-aid|ration|medicine|snack|battery/i.test(item.name);
   if(consumable){const button=el("button","Use","btn");button.onclick=()=>{state.focus=Math.min(100,Number(state.focus)+12);item.qty--;drawerNotice="Used "+item.name+". Focus recovered.";syncInventory();saveProgress();addLog("Used item: "+item.name);render();renderDrawer()};actions.append(button)}
+  const putDown=el("button","Put down","btn");putDown.onclick=()=>{
+   if(window.NightFallContinuity?.transferItem?.(state,{type:"drop",item:item.name,from:"player",to:"world"})){
+    drawerNotice="You put down "+item.name+".";syncInventory();addLog("Put down: "+item.name);renderDrawer();
+   }
+  };actions.append(putDown);
+  const give=el("button","Give to…","btn");give.onclick=()=>{
+   const person=prompt("Who are you giving "+item.name+" to? (Character name)");
+   if(!person||!person.trim()||/^(?:me|you|player|ana|world|ground|floor)$/i.test(person.trim()))return;
+   if(window.NightFallContinuity?.transferItem?.(state,{type:"give",item:item.name,from:"player",to:person.trim()})){
+    drawerNotice=person.trim()+" now has "+item.name+".";syncInventory();addLog("Gave "+item.name+" to "+person.trim());renderDrawer();
+   }
+  };actions.append(give);
+  const remove=el("button","Remove","btn");remove.onclick=()=>{
+   if(!confirm("Remove "+item.name+" from this story's inventory?"))return;
+   item.qty=0;item.location="removed";syncInventory();drawerNotice="Removed "+item.name+".";addLog("Removed item: "+item.name);renderDrawer();
+  };actions.append(remove);
   card.append(actions);grid.append(card)
  });area.append(grid)
 }
