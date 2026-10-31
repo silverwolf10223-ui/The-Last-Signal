@@ -1,4 +1,4 @@
-/* NightFall · continuity 6.9
+/* NightFall · continuity 7.0
  * Existing playthroughs are migrated in-place, never reset.
  * Kept separate so Android ZIP updates can replace this file independently.
  */
@@ -49,56 +49,105 @@
       if (s.rpg55?.hero && (!s.rpg55.hero.name || /^(you|your hero|the protagonist|traveler)$/i.test(s.rpg55.hero.name)))
         s.rpg55.hero.name = s.character.name;
     }
-    if (!Array.isArray(s.items)) s.items = [];
+    ensureLedger(s);
     if (!Array.isArray(s.relationships)) s.relationships = [];
     return c;
   }
-  const itemWord = /\b(?:journal|charm|key|phone|letter|note|book|diary|flashlight|lantern|knife|dagger|sword|ring|bracelet|necklace|photograph|photo|map|coin|wallet|badge|card|pendant|bottle|potion|amulet|artifact|tablet|scanner|recorder|torch|gun|weapon|rope|backpack|bag|feather|talisman|ticket|paper|crystal|camera)\b/i;
-  function itemFromPhrase(phrase) {
-    const candidate = clip(phrase, 65).replace(/^(?:the|a|an|my|your|his|her)\s+/i, '')
-      .split(/\s+(?:and|from|into|inside|in|with|while|before|after|so|because|then|as|that|to|on|off|out|up)\b/i)[0]
-      .replace(/[.,!?;:]+$/,'').trim();
-    return candidate.length > 2 && candidate.length < 65 && itemWord.test(candidate) ? candidate : '';
+  // One per-save ownership ledger. "In hand" describes where a player's item
+  // is carried; it NEVER removes that item from the player's inventory.
+  const itemKey = value => clip(value,100).toLowerCase().replace(/^(?:the|a|an)\s+/,'').replace(/\s+/g,' ');
+  function actorKey(s, value) {
+    const raw=clip(value,65).replace(/^(?:the|my|our)\s+/i,'').trim();
+    if (!raw || /^(?:world|ground|floor|environment|unowned|scene|discarded|nowhere)$/i.test(raw)) return 'world';
+    const hero=clip(s.character?.name||s.playerName,65);
+    if (/^(?:player|protagonist|hero|you|me|myself|i)$/i.test(raw) || (hero&&raw.toLowerCase()===hero.toLowerCase())) return 'player';
+    return raw.toLowerCase();
   }
-  function addItem(s, name, location) {
-    let item = s.items.find(i => i.name.toLowerCase() === name.toLowerCase());
-    if (!item) {
-      item = {id:'nf-item-'+Date.now().toString(36)+'-'+s.items.length,name,category:'Story items',
-        description:'Collected during this adventure.',qty:1,equipped:false,rarity:'Found'};
-      s.items.push(item);
-    } else if (item.qty <= 0) item.qty = 1;
-    item.location = location || item.location || 'bag';
-    return item;
+  function ensureLedger(s) {
+    if (!Array.isArray(s.items)) s.items=[];
+    if (!s.npcInventory || typeof s.npcInventory!=='object' || Array.isArray(s.npcInventory)) s.npcInventory={};
+    if (!Array.isArray(s.worldItems)) s.worldItems=[];
   }
-  function trackInventory(s, action, narrative) {
-    // First assign the location of pre-existing inventory; do not replace it.
-    for (const item of s.items) {
-      if (!item.location) item.location = /charm|key|phone|coin|wallet/i.test(item.name) ? 'pocket' : 'bag';
-      const escaped = String(item.name).replace(/[.*+?^\$\{\}()|[\]\\]/g, '\\$&');
-      const near = new RegExp('(?:'+escaped+')[^.!?]{0,48}\\b(?:in (?:your|my|his|her) (pocket|bag)|in (?:your|my) (hand)|in (?:your|my) (backpack))', 'i').exec(narrative);
-      if (near) item.location = /pocket/i.test(near[1]) ? 'pocket' : /hand/i.test(near[1]) ? 'hand' : 'bag';
+  function ownerList(s, owner) {
+    ensureLedger(s);
+    if (owner==='player') return s.items;
+    if (owner==='world') return s.worldItems;
+    if (!Array.isArray(s.npcInventory[owner])) s.npcInventory[owner]=[];
+    return s.npcInventory[owner];
+  }
+  function itemIn(list, name) {
+    return list.find(x=>x&&Number(x.qty)>0&&itemKey(x.name)===itemKey(name));
+  }
+  function refreshItems(s) {
+    s.inventory=s.items.filter(x=>x&&Number(x.qty)>0).map(x=>x.name);
+  }
+  function transferItem(s, rawEvent) {
+    if (!rawEvent || typeof rawEvent!=='object') return false;
+    const name=clip(rawEvent.item,100),amount=Math.min(99,Math.max(1,Math.floor(Number(rawEvent.quantity)||1)));
+    if (name.length<2 || !/[a-z0-9]/i.test(name)) return false;
+    const from=actorKey(s,rawEvent.from),to=actorKey(s,rawEvent.to);
+    if (from===to && from==='world') return false;
+    const source=ownerList(s,from);
+    const target=ownerList(s,to);
+    const owned=itemIn(source,name);
+    if (from!=='world' && !owned) {
+      // An unrecorded NPC can hand over an object already present in the
+      // scene. Never invent an object the PLAYER supposedly gave away.
+      if (from==='player') return false;
     }
-    const acquisition = /\b(?:pick(?:ed|s)? up|take|took|grab(?:bed|s)?|collect(?:ed)?|receive(?:d)?|pocket(?:ed)?|put|slip(?:ped)?|hold|held)\s+(?:onto?\s+)?(?:the|a|an|my|your)?\s*([^.!?;]{3,80})/gi;
-    for (const source of [action, narrative]) {
-      let match, count = 0;
-      while ((match = acquisition.exec(source)) && count++ < 5) {
-        const name = itemFromPhrase(match[1]);if (!name) continue;
-        const item = addItem(s,name,/pocket|slip/i.test(match[0])?'pocket':'hand');
-        if (/\b(?:into|in) (?:my|your|the) (?:bag|backpack)\b/i.test(match[0])) item.location='bag';
+    let count=owned?Math.min(amount,Number(owned.qty)):amount;
+    if (!count) return false;
+    const location=/^(?:hand|pocket|bag|worn|stored)$/i.test(String(rawEvent.location||''))
+      ? String(rawEvent.location).toLowerCase() : (to==='player'?'hand':'held');
+    if (from===to) {
+      if (!owned) return false;
+      owned.location=location;refreshItems(s);return true;
+    }
+    if (owned) {
+      owned.qty=Math.max(0,Number(owned.qty)-count);
+      if (!owned.qty) owned.location='transferred';
+    }
+    const existing=itemIn(target,name);
+    if (existing) {
+      existing.qty=Math.min(999,Number(existing.qty)+count);
+      existing.location=location;
+    } else {
+      target.push({id:'nf-item-'+Date.now().toString(36)+'-'+target.length,
+        name:owned?.name||name,category:owned?.category||'Story items',
+        description:owned?.description||'Acquired during this story.',
+        qty:count,equipped:false,rarity:owned?.rarity||'Found',location});
+    }
+    refreshItems(s);
+    return true;
+  }
+  function applyItemEvents(s, events) {
+    ensureLedger(s);
+    if (!Array.isArray(events)) return 0;
+    let applied=0;
+    for (const event of events.slice(0,12)) {
+      if (!event || !/^(?:transfer|pickup|take|give|drop|discard|move|equip|store)$/i.test(String(event.type||'transfer'))) continue;
+      if (transferItem(s,event)) applied++;
+    }
+    return applied;
+  }
+  function trackInventory(s, action, narrative, scene) {
+    ensureLedger(s);
+    const events=Array.isArray(scene?.itemEvents)?scene.itemEvents:[];
+    const applied=applyItemEvents(s,events);
+    // Offline/older generators can omit structured inventory updates. Cover
+    // explicit PLAYER pickups, regardless of the type of item, without
+    // interpreting spoken orders as actions performed by the player.
+    const spoken=String(scene?.playerActionMode||'').toLowerCase()==='say'||/^\s*say\s*:/i.test(action);
+    if (!applied && !spoken) {
+      const match=String(action||'').match(/^\s*(?:(?:i|ana|you)\s+)?(?:pick(?:ed)?\s+up|grab|take|took|collect|retrieve|pocket|snatch)\s+(?:the|an?|my)?\s*([a-z0-9][^.!?;,]{1,85})/i);
+      if (match && !/\b(?:aim|breath|cover|shelter|look|chance|shot|time)\b/i.test(match[1])) {
+        const name=clip(match[1].replace(/\s+(?:from|off|out of|with|while|and|then|before|after|to)\b.*$/i,'').trim(),100);
+        if (name.length>1 && !/\b(?:fail|couldn't|cannot|unable|slips? away|out of reach)\b/i.test(narrative)) {
+          if (!itemIn(s.items,name)) transferItem(s,{type:'pickup',item:name,from:'world',to:'player',location:'hand'});
+        }
       }
-      acquisition.lastIndex = 0;
     }
-    for (const item of s.items) {
-      if (item.qty <= 0) continue;
-      const name = String(item.name).replace(/[.*+?^\$\{\}()|[\]\\]/g, '\\$&');
-      if (new RegExp('\\b(?:put|place|tuck|slip)[^.!?]{0,22}\\b'+name+'\\b[^.!?]{0,30}\\b(?:pocket)\\b','i').test(action)) item.location='pocket';
-      if (new RegExp('\\b(?:put|place|stow)[^.!?]{0,22}\\b'+name+'\\b[^.!?]{0,30}\\b(?:bag|backpack)\\b','i').test(action)) item.location='bag';
-      if (new RegExp('\\b(?:hold|clutch|draw|wield)[^.!?]{0,25}\\b'+name+'\\b','i').test(action)) item.location='hand';
-      if (new RegExp('\\b(?:drop|discard|throw away|give away|hand over)[^.!?]{0,20}\\b'+name+'\\b','i').test(action)) {
-        item.qty=0;item.location='given away';
-      }
-    }
-    s.inventory=s.items.filter(i=>i.qty>0).map(i=>i.name);
+    refreshItems(s);
   }
   function statusFor(p) {
     if (p.trust <= 23) return 'Wary';
@@ -149,7 +198,7 @@
     const narrative=clip(scene.text,440),title=clip(scene.title||scene.label||'Story moment',100);
     const row={key,at:Date.now(),title,action,narrative,age:Number.isFinite(+s.nfLife?.age)?+s.nfLife.age:null};
     c.memories.unshift(row);c.memories=c.memories.slice(0,120);
-    trackInventory(s,action,narrative);
+    trackInventory(s,action,narrative,scene);
     const actor=validPerson(scene.speaker);
     if (actor) changeRelation(s,actor,action,narrative,key);
     if (Array.isArray(scene.dialogue)) for (const d of scene.dialogue.slice(0,4))
@@ -227,6 +276,16 @@
         if(typeof saveProgress==='function')saveProgress();
       });
       line.append(dropdown);panel.append(line);
+    }
+    if (!items.some(x=>x?.qty>0))panel.append(node('p','tls-section-note','Nothing collected yet. Your inventory starts empty.'));
+    const held=Object.entries(ctx.run.npcInventory||{}).filter(([,bag])=>Array.isArray(bag)&&bag.some(i=>Number(i.qty)>0));
+    if (held.length) {
+      panel.append(node('h3','','Held by other characters'));
+      panel.append(node('p','tls-section-note','These belongings stay with those characters, not in your inventory.'));
+      for (const [person,bag] of held) {
+        const label=person.replace(/\b\w/g,m=>m.toUpperCase());
+        panel.append(node('strong','',label+': '+bag.filter(i=>Number(i.qty)>0).map(i=>i.name+(i.qty>1?' ×'+i.qty:'')).join(', ')));
+      }
     }
     area.prepend(panel);
   }
@@ -326,8 +385,8 @@
       if(ctx.run.rpg55?.hero)ctx.run.rpg55.hero.name=name;
       if(typeof saveProgress==='function')saveProgress();
     });
-    sync();console.info('NightFall continuity 6.9 active');
+    sync();console.info('NightFall continuity 7.0 active');
   }
-  window.NightFallContinuity={sync,version:'6.9',validPerson};
+  window.NightFallContinuity={sync,version:'7.0',validPerson,applyItemEvents,transferItem};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
