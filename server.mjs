@@ -403,6 +403,8 @@ app.post('/api/story-time-skip', async (req,res) => {
     const inventory=Array.isArray(c.inventory)?c.inventory.slice(0,25).map(i=>({
       name:trim(i?.name||i,70),location:trim(i?.location,40)
     })):[];
+    const npcHeld=Array.isArray(c.npcHeld)?c.npcHeld.slice(0,25).map(p=>({person:trim(p?.person,65),items:Array.isArray(p?.items)?p.items.slice(0,25).map(i=>({name:trim(i?.name,100),quantity:Math.max(1,Number(i?.quantity)||1)})).filter(i=>i.name):[]})).filter(x=>x.person&&x.items.length):[];
+    const onGround=Array.isArray(c.onGround)?c.onGround.slice(0,25).map(i=>({name:trim(i?.name,100),quantity:Math.max(1,Number(i?.quantity)||1)})).filter(i=>i.name):[];
     const visualCast=Array.isArray(c.visualCast)?c.visualCast.slice(0,15).map(p=>({
       name:trim(p?.name,70),appearance:trim(p?.appearance,350)
     })):[];
@@ -427,12 +429,13 @@ app.post('/api/story-time-skip', async (req,res) => {
         'Create a RECAP of 2-4 specific sentences covering developments across the intervening year, then a NEW SCENE of 3-5 vivid sentences occurring now. Include meaningful dialogue and a present-tense hook the player can act on. The scene must contain actual change, not a generic aging platitude.',
         'Include a title, location, setting (one sentence about current world conditions), speaker, line, changes (2-4 concise lasting world/relationship developments), and visualPrompt describing the new time/location, the relevant continuing characters with established appearances, and visible environmental evidence of change. Avoid text, menus, or typography in art.',
         'The protagonist controls their own actions. Do not choose a major irreversible action for them during the skipped year; describe believable developments and consequences of existing choices.',
+        'Item ownership survives the year: inventory belongs to the hero, npcHeld belongs to named other characters, and onGround was put down. A gun in someones hand remains in their inventory. Never silently move an NPC item to the hero or forget their possessions. If a completed item handoff or pickup genuinely occurs during the year, output itemEvents as {type:"transfer",item,from:"player|world|character",to:"player|world|character",quantity:1,location:"hand|bag|pocket|stored"}. Otherwise itemEvents: [].',
         teen?'No sexual content or graphic violence; maintain age-appropriate narration.':'Non-explicit romance and serious danger may occur; avoid explicit sexual content and extreme gore.',
-        'Return only a valid JSON object with keys recap,narrative,title,location,setting,speaker,line,changes,visualPrompt. No markdown.'
+        'Return only a valid JSON object with keys recap,narrative,title,location,setting,speaker,line,changes,visualPrompt,itemEvents. No markdown.'
       ].join(' '),
       input:'Return a valid JSON object only. Ongoing story context JSON: '+JSON.stringify({
         story,genre,hero,previousAge:before,nextAge:after,current,recentScenes,
-        recentDecisions,continuity:{relationships,memories,inventory,visualCast},pastYears
+        recentDecisions,continuity:{relationships,memories,inventory,npcHeld,onGround,visualCast},pastYears
       }),
       text:{format:{type:'json_object'}}
     });
@@ -445,7 +448,10 @@ app.post('/api/story-time-skip', async (req,res) => {
       location:trim(result.location,120),setting:trim(result.setting,350),
       speaker:trim(result.speaker,75)||'Narrator',line:trim(result.line,240),
       changes:Array.isArray(result.changes)?result.changes.slice(0,4).map(x=>trim(x,190)).filter(Boolean):[],
-      visualPrompt:trim(result.visualPrompt,850)
+      visualPrompt:trim(result.visualPrompt,850),
+      itemEvents:Array.isArray(result.itemEvents)?result.itemEvents.slice(0,12).filter(e=>e&&trim(e.item,100)).map(e=>({
+        type:trim(e.type,20)||'transfer',item:trim(e.item,100),from:trim(e.from,65)||'world',to:trim(e.to,65)||'world',
+        quantity:Math.max(1,Math.min(99,Number(e.quantity)||1)),location:trim(e.location,25)})):[]
     });
   }catch(error){
     console.error('Time skip generation error:',error.message);
