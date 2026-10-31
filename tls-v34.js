@@ -387,7 +387,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
-        carried:(p.items||[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,location:x.location||'bag'}))},
+        carried:(p.items||[]).filter(x=>x?.qty>0).slice(0,35).map(x=>({name:x.name,quantity:x.qty,location:x.location||'bag'})),
+        npcHeld:Object.entries(p.npcInventory||{}).slice(0,25).map(([person,items])=>({
+          person,items:(Array.isArray(items)?items:[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,quantity:x.qty,location:x.location||'held'}))})).filter(x=>x.items.length),
+        onGround:(p.worldItems||[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,quantity:x.qty}))},
       history:(p.history||[]).slice(-12),recentDecisions:(p.path||[]).slice(-8),
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
@@ -577,6 +580,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         visualPrompt:visualPlan||String(data.visualPrompt||'').slice(0,430)||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
+        itemEvents:Array.isArray(data.itemEvents)?data.itemEvents.slice(0,12).map(e=>({
+          type:String(e?.type||'transfer').slice(0,20),
+          item:String(e?.item||'').slice(0,100),
+          from:String(e?.from||'world').slice(0,65),
+          to:String(e?.to||'world').slice(0,65),
+          quantity:Math.max(1,Math.min(99,Number(e?.quantity)||1)),
+          location:String(e?.location||'').slice(0,25)})):[],
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
       p.nfQuietBeats=showChoices?0:quietBeats;
