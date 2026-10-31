@@ -208,7 +208,11 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
   const started=Date.now();
   let usedOpenAIFallback=false;
   if (process.env.RUNWARE_API_KEY) {
-    const fastModel=reference?{id:'runware:400@2',steps:4}:
+    // The 9B reference model failed the server's initial capability probe.
+    // Use it only after a successful probe; the proven fast model supports
+    // seedImage editing and preserves the prior creature without a broken route.
+    const kleinReferenceReady=!!reference&&alternateBenchmarks.klein9?.state==='completed';
+    const fastModel=kleinReferenceReady?{id:'runware:400@2',steps:4}:
       (QUICK_MODELS[options?.probeModel]||{id:FAST_MODEL,steps:4});
     // Request one JPEG directly, avoiding an additional image-host round trip.
     // No duplicate OpenAI generation or uncapped automatic retries.
@@ -226,7 +230,9 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
             'REFERENCE IMAGE = SAME MONSTER FROM THIS EXACT PLAYTHROUGH. Preserve the identical species, head shape, eye color, teeth, skin, body proportions, scars and unique markings; do NOT redesign the creature. New location, actor positions, expressions and action must follow this text. Reference image is visual identity only, not a frame to copy. ':'')+
             prompt).replace(/\s+/g,' ').trim().slice(0,2900),
           width:384,height:576,steps:fastModel.steps,
-          ...(reference?{inputs:{referenceImages:[reference]}}:{}),
+          ...(reference?(kleinReferenceReady?
+            {inputs:{referenceImages:[reference]}}:
+            {inputs:{seedImage:reference},strength:0.72}):{}),
           numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
           ...(Number.isInteger(Number(req?.body?.imageIdentitySeed))&&Number(req.body.imageIdentitySeed)>0&&Number(req.body.imageIdentitySeed)<=4294967295?{seed:Number(req.body.imageIdentitySeed)}:{}),
           includeCost:true
