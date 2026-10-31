@@ -392,6 +392,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           person,items:(Array.isArray(items)?items:[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,quantity:x.qty,location:x.location||'held'}))})).filter(x=>x.items.length),
         onGround:(p.worldItems||[]).filter(x=>x?.qty>0).slice(0,25).map(x=>({name:x.name,quantity:x.qty}))},
       history:(p.history||[]).slice(-12),recentDecisions:(p.path||[]).slice(-8),
+      recentLocations:(p.path||[]).slice(-12).map(step=>String(p.aiScenes?.[step.to]?.label||w.scenes?.[step.to]?.label||'').slice(0,85)).filter(Boolean),
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
       audience:typeof tlsAudience==='function'?tlsAudience():{},
@@ -521,10 +522,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     finally{clearTimeout(timeout);pendingControllers.delete(controller)}
   }
+  function inferredActionMode(action,chosenMode){
+    if(chosenMode!=='Say')return chosenMode;
+    const phrase=String(action||'').trim();
+    // *roleplay gestures* and third-person stage directions are physical
+    // actions even if the previous turn left the composer on "Say".
+    const starred=/^\*[^*\n]{2,480}\*$/.test(phrase);
+    const physical=/^(?:(?:I|Ana|she|he|my character)\s+)?(?:aims?|aiming|raises?|raising|draws?|drawing|holds?|holding|grabs?|grabbing|fires?|firing|shoots?|shooting|reloads?|reloading|runs?|running|moves?|moving|dodges?|dodging|slashes?|slashing|stabs?|stabbing|attacks?|attacking|takes?\s+aim|picks?\s+up|reaches?|reaching|sneaks?|sneaking|crouches?|crouching|starts?\s+crying|cries|crying)\b/i.test(phrase.replace(/^\*+|\*+$/g,'').trim());
+    return starred||physical?'Do':chosenMode;
+  }
   async function actionTurn(action,chosenMode='Do',choiceMeta=null){
     if(busy||!active()||!world()||!progress()||!current())return;
     action=String(action||'').trim().slice(0,500);
     if(!action)return showStatus('Type an action or choose a story option.',true);
+    const actualMode=inferredActionMode(action,chosenMode);
+    if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
     if(chosenMode==='Direct'){
       p.nfDirectorNote=action;try{saveProgress()}catch(_){}
@@ -538,11 +550,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const originalScene=p.scene,previous=current();
     const nextId='nf-ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const actionStartedAt=performance.now();
-    let visualPlan=immediateVisualPlan(action,chosenMode,previous);
-    // Fire the one budgeted, genuine scene image at TAP TIME. Story generation
-    // runs concurrently and is explicitly bound to the same visual moment.
-    // The old streamed-plan path remains for ambiguous automatic continuations.
-    if(visualPlan)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:visualPlan,action,actionStartedAt});
+    // Wait for the story model's first committed visual plan (usually about a
+    // second), then start art. A tap-time guess produced fast pictures of the
+    // WRONG characters/actions because the actual NPC reaction was unknown.
+    let visualPlan='';
     let roll=null;
     if(fateOn){const die=1+Math.floor(Math.random()*20);roll={die,dc:11,outcome:die>=11?'success':'setback'};}
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
