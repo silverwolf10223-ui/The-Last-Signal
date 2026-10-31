@@ -180,14 +180,27 @@ function storyGenerationRequest(body={}) {
   const lastDirections=previousChoices.slice(-3).join(' ');
   const quietRequested=/\b(?:stay quiet|keep quiet|be quiet|remain silent|not even (?:one|1) word|don't (?:say|speak|talk)|do not (?:say|speak|talk)|no talking)\b/i.test(lastSpeech+' '+lastDirections);
   const aimingOnly=actionMode!=='Say'&&/\b(?:aim|aiming|take aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(latestAction)&&!/\b(?:shoots?|shot|fired?|firing|squeez(?:e|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(latestAction);
-  const previousWeaponWarning=Array.isArray(recentMemory)&&recentMemory.slice(-8).some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line);
+  const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
+  const previousWeaponWarning=recentTurns.some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line);
+  const stalledBeats=recentTurns.slice(-5).filter(m=>{
+    const t=clean(m?.result,330).toLowerCase();
+    return /\b(?:closer|approach|loom|tense|tension|hesitat|breath|wait|watch|shadow|footsteps|shift|warning|wavering|dread)\b/.test(t)&&
+      !/\b(?:struck|attacked|lunged|escaped|opened|closed|fell|collapsed|broke|grabbed|knocked|fired|ran|discovered)\b/.test(t);
+  }).length;
+  const actionTerms=(latestAction.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(x=>!['with','the','then','into','from','this','that','takes','starts','preparing'].includes(x));
+  const repeatingAction=actionTerms.length>=2&&recentTurns.some(m=>{
+    const old=clean(m?.action,230).toLowerCase();
+    return actionTerms.filter(term=>old.includes(term)).length>=Math.min(2,actionTerms.length);
+  });
+  const needsBreakthrough=stalledBeats>=2||repeatingAction;
   const actionContract=[
+    needsBreakthrough?'THIS STORY IS LOOPING: the player has already attempted a similar action or recent beats stalled in the same danger. Resolve the attempt in a concrete way NOW and force a consequential new event; do not reset to a warning or another static suspense description. The first narrative sentence MUST contain an NPC, enemy or environment action that materially changes the physical situation.':'',
     previousWeaponWarning?'An NPC has ALREADY issued a warning about firing. That topic is closed: no more warnings, no more discussions of plans or risk. Advance with a silent choice, new physical action or novel discovery instead.':'',
     aimingOnly?'The player is ONLY AIMING OR PREPARING. No gunshot, muzzle flash, recoil, discharged bullet, triggered alarm, or killed target occurs yet. Other actors and the target still react physically to the threat.':'',
     quietRequested?'The player recently demanded silence. Other characters communicate silently with eye contact, small gestures or a brief whisper if absolutely necessary; they do not loudly lecture or shout.':'',
     'Treat the latest action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
     'If a character has already warned the player about something, do not repeat the warning in different words; make that character act, choose, hesitate visibly, help, obstruct or change position.',
-    'Advance the world through a concrete independent action or change of tactical situation. A closer shadow, louder footsteps, held breath, or rising tension alone does NOT count as plot progress.',
+    'Advance the world through a concrete independent action or change of tactical situation. Nodding, flinching, staring, shifting weight, revealing a little more dust, a closer shadow, louder footsteps, held breath, or rising tension alone do NOT count as plot progress.',
     'Respect real causality and the senses of the cast. A weapon being aimed is not a shot; a fire alarm only sounds if activated, and a monster learns information only if it can perceive it.'
   ].filter(Boolean).join(' ');
   const naturalContinuation=/^(?:let the next story beat happen naturally|continue(?: the story)?|next scene)/i.test(latestAction);
