@@ -198,6 +198,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
   // for the legacy, final-only low-resolution route.
   const allowance=await reserveImage(req,3);
   const started=Date.now();
+  let usedOpenAIFallback=false;
   if (process.env.RUNWARE_API_KEY) {
     const fastModel=QUICK_MODELS[options?.probeModel]||{id:FAST_MODEL,steps:4};
     // Request one JPEG directly, avoiding an additional image-host round trip.
@@ -225,7 +226,9 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
         const reasons=items.slice(0,2).map(x=>({code:String(x?.code||x?.errorCode||'unknown').slice(0,45),
           message:String(x?.message||x?.detail||x?.error||'').slice(0,220)}));
         console.warn('NightFall provider rejected model',fastModel.id,response.status,reasons);
-        throw Error('Runware HTTP '+response.status);
+        const rejection=Error('Runware HTTP '+response.status);
+        rejection.code=reasons.some(x=>x.code==='insufficientCredits')?'insufficientCredits':null;
+        throw rejection;
       }
       const packet=await response.json();
       if(packet.error)throw Error('Runware image task failed');
@@ -243,7 +246,14 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
       return {generationMs,firstPreviewMs:generationMs};
     } catch(error) {
       console.error('NightFall fast image provider error',String(error?.message||error).slice(0,130));
-      throw Object.assign(Error('Fast artwork unavailable. A capped request was reserved.'),{status:502});
+      // Insufficient Runware credits is a definite no-image/no-charge error.
+      // Keep users' saved story art working with their already-configured
+      // OpenAI provider until they fund Runware; reuse the SAME capped budget
+      // reservation and do not try any other Runware model automatically.
+      if(error?.code==='insufficientCredits'&&process.env.OPENAI_API_KEY){
+        usedOpenAIFallback=true;
+        console.warn('NightFall fast provider has no credits; using capped legacy streaming artwork');
+      }else throw Object.assign(Error('Fast artwork unavailable. A capped request was reserved.'),{status:502});
     }
   }
   let response;
@@ -287,7 +297,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     buffer+=decoder.decode();
     if(buffer.trim())await processEvent(buffer);
     if(!finalImage)throw Error('Provider finished without a final image');
-    console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started});
+    console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started,runwareInsufficientCredits:usedOpenAIFallback});
     return {generationMs:Date.now()-started,firstPreviewMs};
   }catch(error){
     console.error('NightFall streamed image provider error',error?.status||'',String(error?.code||''));
