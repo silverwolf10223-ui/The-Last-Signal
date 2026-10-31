@@ -350,14 +350,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return (chosenMode==='Say'?'PLAYER SPOKE THESE EXACT WORDS: ':'PLAYER ATTEMPTED THIS EXACT ACTION: ')+raw;
   }
   function playerActionAnchor(action,chosenMode){
-    const words=String(action||'').trim().replace(/^\*+|\*+$/g,'').trim();
-    const raw=words.replace(/[.!?]+$/,'');
+    const raw=String(action||'').trim();
     if(!raw)return '';
-    if(chosenMode==='Say')return 'You say, “'+words.replace(/^["“]|["”]$/g,'')+'”';
-    let act=raw.replace(/^I\s+/i,'').replace(/^starts?\s+/i,'start ').replace(/^begins?\s+/i,'begin ');
-    if(/^[a-z]+ing\b/i.test(act))act='begin '+act;
-    if(/^(you|my character|the player)\s+/i.test(raw))return raw.charAt(0).toUpperCase()+raw.slice(1)+'.';
-    return 'You '+act.charAt(0).toLowerCase()+act.slice(1)+'.';
+    // The player owns these words and stage directions. Never recast *actions*
+    // as awkward third-person prose or strip asterisks from mixed roleplay.
+    // A mixed Do turn can contain speech between action markers.
+    if(/\*[^*\n]+\*/.test(raw))return 'You: '+raw;
+    return (chosenMode==='Say'?'You said: ':'You did: ')+raw;
   }
   function actionMatchesText(action,reply){
     const words=String(action).toLowerCase().replace(/^\*|\*$/g,'').match(/[a-z]{4,}/g)||[];
@@ -574,9 +573,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!replies.length&&spoken)replies.push({speaker:String(data.speaker||previous?.speaker||'Character').slice(0,60),text:spoken.slice(0,240),emotion:''});
       // Even if an older server forgets to mention an unusual roleplay action,
       // the chosen attempt cannot disappear from the new visible scene.
-      const acknowledgement=playerActionAnchor(action,chosenMode);
-      const matched=actionMatchesText(action,generated+' '+spoken+' '+replies.map(d=>d.text).join(' '));
-      const narrative=(matched?generated:acknowledgement+'\n\n'+generated).slice(0,1800);
+      // The exact player turn already has its own on-screen echo. Appending
+      // another paraphrased echo to narration made actions appear twice.
+      const narrative=generated.slice(0,1800);
       if(narrative.length<35)throw Error('The AI did not create a full next scene. Your current scene is unchanged.');
       if(generated===String(previous?.text||'').trim())throw Error('The AI repeated the old scene. Retry this turn.');
       // After an intentional choice, allow a couple of natural story beats
