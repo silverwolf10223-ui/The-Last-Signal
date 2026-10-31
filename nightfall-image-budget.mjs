@@ -194,13 +194,22 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400});
   if(!imageReady())throw Object.assign(Error('Capped image server is not configured.'),{status:503});
   if(typeof onImage!=='function')throw Error('Image stream receiver required');
+  // Image references are provided only by the signed-in app from its own
+  // per-save scene cache. Validate before reserving paid inference.
+  const incomingReference=req?.body?.imageReference;
+  if(incomingReference!=null&&incomingReference!==''&&
+    (typeof incomingReference!=='string'||incomingReference.length>900000||
+    !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(incomingReference)))
+    throw Object.assign(Error('Invalid saved monster reference.'),{status:400});
+  const reference=typeof incomingReference==='string'&&incomingReference.length>100?incomingReference:null;
   // One partial image costs extra output tokens; reserve slightly more than
   // for the legacy, final-only low-resolution route.
   const allowance=await reserveImage(req,3);
   const started=Date.now();
   let usedOpenAIFallback=false;
   if (process.env.RUNWARE_API_KEY) {
-    const fastModel=QUICK_MODELS[options?.probeModel]||{id:FAST_MODEL,steps:4};
+    const fastModel=reference?{id:'runware:400@2',steps:4}:
+      (QUICK_MODELS[options?.probeModel]||{id:FAST_MODEL,steps:4});
     // Request one JPEG directly, avoiding an additional image-host round trip.
     // No duplicate OpenAI generation or uncapped automatic retries.
     try {
@@ -213,7 +222,11 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
           taskType:'imageInference',taskUUID:randomUUID(),model:fastModel.id,
           // 384x576 is a phone-portrait first-frame: half the latent work of
           // 512x768, with no additional upscale job or second paid image.
-          positivePrompt:prompt.replace(/\s+/g,' ').trim().slice(0,2900),width:384,height:576,steps:fastModel.steps,
+          positivePrompt:((reference?
+            'REFERENCE IMAGE = SAME MONSTER FROM THIS EXACT PLAYTHROUGH. Preserve the identical species, head shape, eye color, teeth, skin, body proportions, scars and unique markings; do NOT redesign the creature. New location, actor positions, expressions and action must follow this text. Reference image is visual identity only, not a frame to copy. ':'')+
+            prompt).replace(/\s+/g,' ').trim().slice(0,2900),
+          width:384,height:576,steps:fastModel.steps,
+          ...(reference?{inputs:{referenceImages:[reference]}}:{}),
           numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,
           ...(Number.isInteger(Number(req?.body?.imageIdentitySeed))&&Number(req.body.imageIdentitySeed)>0&&Number(req.body.imageIdentitySeed)<=4294967295?{seed:Number(req.body.imageIdentitySeed)}:{}),
           includeCost:true
