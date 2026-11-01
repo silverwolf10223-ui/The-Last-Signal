@@ -348,7 +348,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function playerActionLabel(action,chosenMode){
     const raw=String(action||'').trim().replace(/^\*+|\*+$/g,'').trim();
     if(chosenMode==='Direct')return 'OUT-OF-STORY DIRECTOR CHANGE (never spoken or performed by the player): '+raw;
-    return (chosenMode==='Say'?'PLAYER SPOKE THESE EXACT WORDS: ':'PLAYER ATTEMPTED THIS EXACT ACTION: ')+raw;
+    const npcOrder=/\b(?:tell|told|ask|asked|order|ordered|instruct|instructed|signal|signaled|shout|shouted|yell|yelled)\s+(?:the\s+|my\s+)?(?:her|him|them|[A-Za-z][A-Za-z'-]+)\s+to\b/i.test(raw)||
+      /^\s*(?:hey\s+)?[A-Z][A-Za-z'-]{1,40}\s*[,!:]\s*(?:shoot|fire|unload|reload|aim|cover|drive|run|move|follow|attack|help|stop)\b/i.test(raw);
+    return (chosenMode==='Say'?'PLAYER SPOKE THESE EXACT WORDS: ':npcOrder?'PLAYER ACTION AND SPOKEN ORDER TO AN NPC (the NPC owns the ordered act): ':'PLAYER ATTEMPTED THIS EXACT ACTION: ')+raw;
   }
   function playerActionAnchor(action,chosenMode){
     if(chosenMode==='Direct')return '';
@@ -382,6 +384,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const directed=new RegExp('\\b(?:tell|ask|order|instruct|warn|signal|call to|shout to)\\s+(?:the\\s+)?'+n+'\\s+(?:to|that|about|whether)\\b','i');
       if(opening.test(first)||address.test(first)||directed.test(phrase)){target=name;explicit=true;break;}
     }
+    // "I told her to shoot" addresses an NPC even when the composer was
+    // left on Do. A third-person pronoun must never resolve to the player.
+    if(!target){
+      const pronoun=phrase.match(/\b(?:tell|told|ask|asked|order|ordered|instruct|instructed|signal|signaled|shout|shouted|yell|yelled)\s+(her|him|them)\s+to\b/i);
+      if(pronoun){
+        const prior=nameOf(scene?.speaker);
+        target=prior&&prior.toLowerCase()!==hero.toLowerCase()&&!/^(?:narrator|player|you)$/i.test(prior)
+          ?prior:({her:'the woman addressed',him:'the man addressed',them:'the people addressed'}[pronoun[1].toLowerCase()]);
+        explicit=true;
+      }
+    }
     if(!target&&chosenMode==='Say')target=nameOf(scene?.speaker);
     const mentioned=candidates.filter(name=>new RegExp('\\b'+escaped(name)+'\\b','i').test(phrase)).slice(0,7);
     const questions=(phrase.match(/[^?!.]{3,}\?/g)||[]).map(s=>s.trim()).slice(0,3);
@@ -390,8 +403,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       replies:(t.responses||[]).slice(0,3).map(r=>String(r.speaker||'')+': '+String(r.text||'').slice(0,170))
     }));
     const voiceExamples=prior.flatMap(t=>t.replies).slice(-7);
+    const npcOrder=/\b(?:tell|told|ask|asked|order|ordered|instruct|instructed|signal|signaled|shout|shouted|yell|yelled)\s+(?:the\s+|my\s+)?(?:her|him|them|[A-Za-z][A-Za-z'-]+)\s+to\b/i.test(phrase)||
+      /^\s*(?:hey\s+)?[A-Z][A-Za-z'-]{1,40}\s*[,!:]\s*(?:shoot|fire|unload|reload|aim|cover|drive|run|move|follow|attack|help|stop)\b/i.test(phrase);
     return {target,explicit,mentioned,questions,prior,voiceExamples,
-      playerMeaning:chosenMode==='Say'?'These are the player’s actual spoken words, including any claims or accusations. A player claim is not automatically an established fact.':'This is the player’s attempted action, not an instruction for a different person to perform it.'};
+      playerMeaning:chosenMode==='Say'?'These are the player’s actual spoken words, including any claims or accusations. A player claim is not automatically an established fact.':npcOrder?'The player is directing a spoken ORDER to '+target+'. If the player also drives or moves, only that physical action belongs to the player. The requested NPC action belongs to '+target+', never to the protagonist.':'This is the player’s attempted action, not an instruction for a different person to perform it.'};
   }
   function actionMatchesText(action,reply){
     const words=String(action).toLowerCase().replace(/^\*|\*$/g,'').match(/[a-z]{4,}/g)||[];
@@ -574,13 +589,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     finally{clearTimeout(timeout);pendingControllers.delete(controller)}
   }
   function inferredActionMode(action,chosenMode){
-    if(chosenMode!=='Say')return chosenMode;
+    if(chosenMode==='Direct')return chosenMode;
     const phrase=String(action||'').trim();
-    // *roleplay gestures* and third-person stage directions are physical
-    // actions even if the previous turn left the composer on "Say".
+    // A direct instruction to another character is spoken, even if the last
+    // turn left the composer on Do. Mixed physical+spoken turns remain Do.
+    const npcOrder=/\b(?:tell|told|ask|asked|order|ordered|instruct|instructed)\s+(?:the\s+|my\s+)?(?:her|him|them|[A-Za-z][A-Za-z'-]+)\s+to\b/i.test(phrase);
+    const namedOrder=/^\s*(?:hey\s+)?[A-Z][A-Za-z'-]{1,40}\s*[,!:]\s*(?:shoot|fire|unload|reload|aim|cover|drive|run|move|follow|attack|help|stop)\b/i.test(phrase);
+    const physicalBefore=/^\s*(?:I\s+)?(?:(?:was|am|keep|kept|continue|continued)\s+)?(?:driv(?:e|es|ing)|steer(?:s|ing)?|run(?:s|ning)?|aim(?:s|ing)?|hold(?:s|ing)?|fight(?:s|ing)?)\b/i.test(phrase);
+    if(chosenMode==='Do'&&(npcOrder||namedOrder)&&!physicalBefore&&!/^\*/.test(phrase))return 'Say';
+    if(chosenMode!=='Say')return chosenMode;
+    // Respect explicit Say selection. "Shoot!" is a spoken command, not
+    // the player firing. Fully starred *actions* remain physical roleplay.
     const starred=/^\*[^*\n]{2,480}\*$/.test(phrase);
-    const physical=/^(?:(?:I|Ana|she|he|my character)\s+)?(?:aims?|aiming|raises?|raising|draws?|drawing|holds?|holding|grabs?|grabbing|fires?|firing|shoots?|shooting|reloads?|reloading|runs?|running|moves?|moving|dodges?|dodging|slashes?|slashing|stabs?|stabbing|attacks?|attacking|takes?\s+aim|picks?\s+up|reaches?|reaching|sneaks?|sneaking|crouches?|crouching|starts?\s+crying|cries|crying)\b/i.test(phrase.replace(/^\*+|\*+$/g,'').trim());
-    return starred||physical?'Do':chosenMode;
+    const mixedNpcOrder=npcOrder&&physicalBefore;
+    return starred||mixedNpcOrder?'Do':chosenMode;
   }
   async function actionTurn(action,chosenMode='Do',choiceMeta=null){
     if(busy||!active()||!world()||!progress()||!current())return;
