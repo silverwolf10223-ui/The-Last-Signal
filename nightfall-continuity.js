@@ -328,6 +328,9 @@
   }
   function inventoryPanel(area) {
     const ctx=context();if(!ctx)return;
+    // The legacy renderer and the DOM observer may both request this section.
+    // Replace the previous NPC subsection instead of stacking duplicates.
+    for(const previous of area.querySelectorAll(':scope > .nf-items-locations'))previous.remove();
     const panel=node('section','nf-items-locations');
     panel.append(node('h3','','Other characters’ belongings'));
     const held=Object.entries(ctx.run.npcInventory||{}).filter(([,bag])=>Array.isArray(bag)&&bag.some(i=>Number(i.qty)>0));

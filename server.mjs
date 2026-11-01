@@ -46,7 +46,7 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '8.3.1-full-android',
+    version: (()=>{try{return JSON.parse(fs.readFileSync(path.join(__dirname,'releases','latest.json'),'utf8')).versionName}catch(_){return 'unpublished'}})(),
     storyGenerationRoute: true,
     streamingStoryRoute: true,
     sceneImageRoute: true,

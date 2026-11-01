@@ -71,6 +71,9 @@ jobs:
           }
           Path("updates").mkdir(exist_ok=True)
           output = Path("updates") / ("NightFall-v" + version + "-Cumulative-Web-Update.zip")
+          for previous in Path("updates").glob("NightFall-v*-Cumulative-Web-Update.zip"):
+              if previous != output:
+                  previous.unlink()
           with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
               archive.writestr("nightfall-update.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
               for name, data in sorted(payload.items()):
@@ -92,7 +95,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add updates/NightFall-v*-Cumulative-Web-Update.zip
+          git add -A updates/
           if git diff --cached --quiet; then
             echo 'The current cumulative ZIP is already published.'
             exit 0
