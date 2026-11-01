@@ -9,6 +9,11 @@
   if (!panel || !topbar || !nav) return;
   const byId = id => document.getElementById(id);
   const clean = (value, length = 900) => String(value ?? '').trim().slice(0, length);
+  const conciseReply = value => {
+    const raw=clean(value,900).replace(/\s+/g,' ').trim();
+    const sentences=raw.match(/[^.!?]+[.!?]+(?:[”"'](?=\s|$))?|[^.!?]+$/g)||[raw];
+    return sentences.slice(0,2).join(' ').trim().slice(0,300);
+  };
   const node = (tag, className, value) => {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -19,7 +24,7 @@
   const safeWorld = () => typeof selected !== 'undefined' && selected?.scenes ? selected : null;
   const currentScene = () => {
     const w = safeWorld(), s = safeState();
-    return w ? (w.scenes[s?.scene] || w.scenes[w.start] || Object.values(w.scenes)[0] || {}) : {};
+    return w ? (s?.aiScenes?.[s?.scene] || w.scenes[s?.scene] || w.scenes[w.start] || Object.values(w.scenes)[0] || {}) : {};
   };
   const getTurns = () => {
     const s = safeState();
@@ -197,7 +202,19 @@
     const slot = typeof activeSlotId !== 'undefined' ? activeSlotId : null;
     const previous = getTurns().filter(t => t?.speaker === target).slice(-12)
       .map(t => ({role:t.role, text:clean(t.text)}));
-    const charHistory = previous.map(t => (t.role === 'user' ? 'Player: ' : target + ': ') + t.text).join('\n');
+    // Private story dialogue and chat share a single conversational reality.
+    // Do not give another NPC the player's lines, or treat an accusation as a
+    // confirmed world fact. Keep only turns in which this person participated.
+    const storyTurns = (s.nfDialogueTurns || []).filter(t =>
+      (t.responses || []).some(r => clean(r.speaker,70).toLowerCase() === target.toLowerCase())).slice(-6);
+    const storyHistory = storyTurns.flatMap(t => [
+      {role:'user',text:clean(t.player,500)},
+      ...t.responses.filter(r => clean(r.speaker,70).toLowerCase() === target.toLowerCase())
+        .map(r => ({role:'assistant',text:clean(r.text,400)}))
+    ]).slice(-12);
+    const fullHistory = [...storyHistory,...previous].slice(-20);
+    const charHistory = fullHistory.map(t => (t.role === 'user' ? 'Player: ' : target + ': ') + t.text).join('\n');
+    const voiceSamples = storyHistory.filter(t=>t.role==='assistant').slice(-4).map(t=>t.text);
     const relationship = (s.relationships || []).find(p => p?.name === target);
     rememberTurn(s, 'user', message, target);
     saveProgress();
@@ -212,9 +229,13 @@
         const response = await fetch(tlsApiPath('/api/conversation-generator'), {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({
-            character:{name:target, genre:w.genre, personality:'Original story character; keep the established personality and events consistent.', relationship:relationship?.conversations ? 'You have spoken before.' : 'New acquaintance', setting:clean(scene.label, 180)},
-            storyContext:{title:w.title, genre:w.genre, hero:w.hero, scene:clean(s.scene, 100), speaker:clean(scene.speaker, 70), narrative:clean(scene.text, 1000), lastLine:clean(scene.line, 300), recentEvents:(s.history || []).slice(0,8).reverse(), inventory:(s.inventory || []).slice(0,15)},
-            history:previous, message, audience:tlsAudience()
+            character:{name:target, genre:w.genre,
+              personality:'Remain the SAME character from the story. Answer the exact player words in 1–2 natural sentences. React without taking extra actions on the player’s behalf, resolving other scenes, repeating, generic teasing or changing the subject. Past lines: '+clean(voiceSamples.join(' | '),700),
+              relationship:relationship?('Status: '+clean(relationship.status,55)+'; trust '+(Number(relationship.trust)||0)+'; friendship '+(Number(relationship.friendship)||0)+'; romance '+(Number(relationship.romance)||0)):'New acquaintance',
+              setting:clean(scene.label, 180)},
+            storyContext:{title:w.title, genre:w.genre, hero:s.character?.name||s.playerName||w.hero, scene:clean(s.scene, 100), speaker:clean(scene.speaker, 70), narrative:clean(scene.text, 1000), lastLine:clean(scene.line, 300), recentEvents:(s.history || []).slice(-8), inventory:(s.inventory || []).slice(0,15),
+              speakingTo:target,storyDialogue:storyHistory,playerClaimsAreUnverified:true},
+            history:fullHistory, message, audience:tlsAudience()
           })
         });
         result = await response.json().catch(() => ({}));
@@ -222,17 +243,17 @@
       } else {
         if (!window.TLSOfflineAI?.generate) throw Error('Offline AI is not available on this device.');
         const ageGuide = tlsAudience()?.age < 18 ? 'Use age-appropriate, non-explicit language.' : 'Keep all responses non-explicit.';
-        const system = 'You are ' + target + ' in an original anime story. Reply AS this person in 2–5 natural sentences. React to the latest player message, remember actual conversations, and never invent completed plot events. ' + ageGuide;
+        const system = 'You are ' + target + ' in an original anime story, with the SAME personality as earlier scenes. Reply in 1–2 natural sentences. Address the latest question, accusation or request specifically. Do not take extra actions, complete an entire sequence, invent events, accept claims without proof, tease generically or change the subject. ' + ageGuide;
         const context = 'World: ' + w.title + '\nGenre: ' + w.genre + '\nSetting: ' + clean(scene.label, 130) +
           '\nCurrent story: ' + clean(scene.text, 900) + '\nPrevious dialogue: ' + clean(scene.line, 220) +
           '\nKnown conversations: ' + clean(charHistory, 2000) + '\nPlayer: ' + message + '\n' + target + ':';
-        const generated = tlsParseGeneratedText(await TLSOfflineAI.generate(tlsLocalChatPrompt(system, context), 210));
+        const generated = tlsParseGeneratedText(await TLSOfflineAI.generate(tlsLocalChatPrompt(system, context), 110));
         if (!clean(generated)) throw Error('The local model returned an empty reply.');
         result = {reply:generated};
       }
       // A delayed response must never be inserted into another save slot.
       if (safeState() !== s || (typeof activeSlotId !== 'undefined' && activeSlotId !== slot)) return;
-      const reply = clean(result.reply);
+      const reply = conciseReply(result.reply);
       rememberTurn(s, 'assistant', reply, target);
       trackPerson(s, target, reply);
       saveProgress();

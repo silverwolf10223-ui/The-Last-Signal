@@ -113,7 +113,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   let head,toolbar,composer,input,send,status,modeButton,rollButton,readerSheet,readerCopy,readerTitle,readerPlay;
   let legacyPanel=null,legacyField=null,legacyContinue=null,legacyGrow=null,growButton=null;
   let lastScene='',attached=false;
-  try{fateOn=localStorage.getItem('nf_cinema_fate_v1')==='true'}catch(_){}
+  // Optional RPG dice are no longer part of story generation.
 
   function showStatus(message,isError=false){
     if(!status)return;status.textContent=message||'';status.classList.toggle('nf-error',!!isError);
@@ -293,7 +293,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function setMode(next){
     mode=next;modeButton.textContent=mode+' ▾';
-    input.placeholder=mode==='Do'?'What do you do next?':mode==='Say'?'What do you say?':'Guide how the narrator tells this story…';
+    input.placeholder=mode==='Do'?'What do you do next?':mode==='Say'?'What do you say?':'Change the world or move the plot forward…';
     input.setAttribute('aria-label',input.placeholder);
   }
   function choicesFor(text,raw,sceneHint=null){
@@ -340,16 +340,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const input=String(value||'').replace(/\s+/g,' ').trim();
     const parts=input.match(/[^.!?]+[.!?]+(?:[”"'](?=\s|$))?|[^.!?]+$/g)||[input];
     let result='';for(const sentence of parts){
-      if(result&&((result+' '+sentence).length>610||result.split(/[.!?]+/).length>4))break;
+      if(result&&((result+' '+sentence).length>390||result.split(/[.!?]+/).length>2))break;
       result+=(result?' ':'')+sentence.trim();
     }
-    return (result||input).slice(0,630);
+    return (result||input).slice(0,430);
   }
   function playerActionLabel(action,chosenMode){
     const raw=String(action||'').trim().replace(/^\*+|\*+$/g,'').trim();
+    if(chosenMode==='Direct')return 'OUT-OF-STORY DIRECTOR CHANGE (never spoken or performed by the player): '+raw;
     return (chosenMode==='Say'?'PLAYER SPOKE THESE EXACT WORDS: ':'PLAYER ATTEMPTED THIS EXACT ACTION: ')+raw;
   }
   function playerActionAnchor(action,chosenMode){
+    if(chosenMode==='Direct')return '';
     const raw=String(action||'').trim();
     if(!raw)return '';
     // The player owns these words and stage directions. Never recast *actions*
@@ -357,6 +359,39 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // A mixed Do turn can contain speech between action markers.
     if(/\*[^*\n]+\*/.test(raw))return 'You: '+raw;
     return (chosenMode==='Say'?'You said: ':'You did: ')+raw;
+  }
+  function dialoguePlan(action,chosenMode,scene,run){
+    if(chosenMode==='Direct')return {target:'',explicit:false,mentioned:[],questions:[],prior:[],voiceExamples:[],
+      playerMeaning:'This is a director-level world change, not the protagonist speaking or moving.'};
+    // A person mentioned in a sentence is not necessarily the person being
+    // addressed. In particular, "Teacher, Claire is lying" is TO the teacher.
+    const phrase=String(action||'').trim().slice(0,500);
+    const nameOf=value=>String(value||'').split(/\s+[·|—]\s+/)[0].replace(/^(?:Mr\.?|Mrs\.?|Ms\.?)\s+/i,'').trim().slice(0,48);
+    const all=[scene?.speaker,...(scene?.dialogue||[]).map(d=>d?.speaker),
+      ...(run?.relationships||[]).map(p=>p?.name),...(run?.nfDialogueTurns||[]).slice(-8).flatMap(t=>(t.responses||[]).map(r=>r.speaker)),
+      'Teacher','Classmate'];
+    const hero=nameOf(run?.character?.name||run?.playerName);
+    const candidates=[...new Set(all.map(nameOf).filter(x=>x.length>1&&x.toLowerCase()!==hero.toLowerCase()&&!/^(?:narrator|player|you|unknown|story character)$/i.test(x)))];
+    const escaped=name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const first=phrase.split(/[.!?](?:\s|$)/)[0].slice(0,220);
+    let target='',explicit=false;
+    for(const name of candidates){
+      const n=escaped(name);
+      const opening=new RegExp('^(?:(?:hey|listen|please|excuse me)\\s+)?'+n+'\\s*[,!?:]','i');
+      const address=new RegExp('\\b(?:hey|listen|please|excuse me|to|at|me|you)\\s*,?\\s*'+n+'\\b','i');
+      const directed=new RegExp('\\b(?:tell|ask|order|instruct|warn|signal|call to|shout to)\\s+(?:the\\s+)?'+n+'\\s+(?:to|that|about|whether)\\b','i');
+      if(opening.test(first)||address.test(first)||directed.test(phrase)){target=name;explicit=true;break;}
+    }
+    if(!target&&chosenMode==='Say')target=nameOf(scene?.speaker);
+    const mentioned=candidates.filter(name=>new RegExp('\\b'+escaped(name)+'\\b','i').test(phrase)).slice(0,7);
+    const questions=(phrase.match(/[^?!.]{3,}\?/g)||[]).map(s=>s.trim()).slice(0,3);
+    const prior=(run?.nfDialogueTurns||[]).slice(-9).map(t=>({
+      to:String(t.target||'').slice(0,48),player:String(t.player||'').slice(0,240),
+      replies:(t.responses||[]).slice(0,3).map(r=>String(r.speaker||'')+': '+String(r.text||'').slice(0,170))
+    }));
+    const voiceExamples=prior.flatMap(t=>t.replies).slice(-7);
+    return {target,explicit,mentioned,questions,prior,voiceExamples,
+      playerMeaning:chosenMode==='Say'?'These are the player’s actual spoken words, including any claims or accusations. A player claim is not automatically an established fact.':'This is the player’s attempted action, not an instruction for a different person to perform it.'};
   }
   function actionMatchesText(action,reply){
     const words=String(action).toLowerCase().replace(/^\*|\*$/g,'').match(/[a-z]{4,}/g)||[];
@@ -378,8 +413,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
-    const personalized=w.id==='nightfall-my-life'||String(w.id||'').startsWith('custom-');
-    const heroName=personalized&&p.character?.name?p.character.name:w.hero;
+    const conversation=dialoguePlan(action,chosenMode,s,p);
+    const heroName=p.character?.name||p.playerName||w.hero;
     const continuity=p.nfContinuity||{};
     const storyPremise=String(p.nfStoryPremise||p.storyOpening?.direction||w.storyIdea||w.desc||'').slice(0,800);
     const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
@@ -399,7 +434,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       audience:typeof tlsAudience==='function'?tlsAudience():{},
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
+      conversationIntent:{target:conversation.target,explicit:conversation.explicit,mentioned:conversation.mentioned,questions:conversation.questions},
+      recentConversations:conversation.prior.slice(-7),
       direction:String(p.nfDirectorNote||'').slice(0,500),
+      directorFacts:(p.nfDirectorFacts||[]).slice(-12).map(x=>String(x).slice(0,210)),
       recentMemory:(p.nfMemories||[]).slice(-12),roll,
       choiceMeta:choiceMeta&&typeof choiceMeta==='object'?choiceMeta:null,
       castBible:(()=>{try{return window.NightFallCharacter?.bible?.({world:w,scene:s,state:p})||''}catch(_){return ''}})()
@@ -421,6 +459,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null,visualPlan=''){
     const c=contextFor(action,chosenMode,roll,choiceMeta);
+    const dialogue=dialoguePlan(action,chosenMode,c.current,progress());
     const generateOffline=async()=>{
       if(!window.TLSOfflineAI?.generate)throw Error('The offline story model is not installed. Install it in Settings, or choose online text AI.');
       const model=window.TLSOfflineAI.modelStatus?.();
@@ -431,15 +470,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT beat of an original emotionally gripping anime story, never its introduction or a repeat. The hero actually ATTEMPTS their latest action NOW; another character reacts with a distinctive voice, desire and believable agency. Let tense scenes have friction and quiet scenes have personal subtext, not generic reassurance. Keep setting, ages, scars, relationships, belongings and small promises consistent. No filler or summary. Output SPEAKER:, LINE:, NARRATIVE: (2-3 punchy sensory sentences), DIALOGUE1: Name | vivid natural words. Add DIALOGUE2 only if it truly helps. Do not dictate player speech or invent completed past events. No explicit content.';
+      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
       const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
-        action:c.action,mode:c.actionMode,direction:c.direction,
+        action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
+        addressed:dialogue.target,explicitAddressee:dialogue.explicit,questions:dialogue.questions,
+        mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
         decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
-      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1600)):(system+'\n'+JSON.stringify(compact).slice(0,1600));
+      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1900)):(system+'\n'+JSON.stringify(compact).slice(0,1900));
       const started=performance.now();
-      const raw=await window.TLSOfflineAI.generate(prompt,155);
+      const raw=await window.TLSOfflineAI.generate(prompt,115);
       const ms=Math.round(performance.now()-started);
       console.info('AI OFFLINE STORY:',ms+'ms');
       window.dispatchEvent(new CustomEvent('nightfall:offline-performance',{detail:{kind:'story scene',ms}}));
@@ -454,27 +495,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actionLabel=playerActionLabel(action,chosenMode);
     const future=choiceMeta?.nextSceneContext||null;
     const sceneContext=[
-      'NON-NEGOTIABLE NEW PLAYER INPUT: '+actionLabel,
-      'Show this action being attempted NOW. The next scene must react directly to it, with an observable character response. Do not restart, rewrite the introduction, substitute a different player action, or jump ahead.',
-      chosenMode==='Say'?'The other person must ANSWER what the player actually said. Show spontaneous, distinct personality and conversational timing.':'Characters should visibly REACT to what the player did; allow interruption, comfort, resistance or independent action as fits their personalities.',
+      'NON-NEGOTIABLE INPUT: '+actionLabel,
+      chosenMode==='Direct'?'DIRECTOR PRIORITY: Alter the canon of this save immediately. Show the resulting shift in THIS next beat, including practical consequences. Do not ask the player to fight through the old obstacle, add replacement forces, or narrate the director text as spoken dialogue.':'PLAYER SPEAKER: '+c.hero+'. '+dialogue.playerMeaning,
+      chosenMode==='Say'?'PERSON BEING ADDRESSED: '+(dialogue.target||'not explicitly named')+(dialogue.explicit?' (explicitly addressed, not merely mentioned)':' (inferred from the present speaker; correct only if the words indicate otherwise)'):'',
+      chosenMode!=='Say'&&dialogue.explicit?'PLAYER IS DIRECTING AN ORDER, REQUEST OR COMMUNICATION TO '+dialogue.target+'. The player communicates it; '+dialogue.target+' decides how to respond and whether to obey. NEVER make the player perform the requested NPC action.':'',
+      dialogue.mentioned.length?'OTHER PEOPLE MENTIONED IN THE INPUT: '+dialogue.mentioned.join(', ')+'. Being mentioned does NOT make them the recipient of an instruction.':'',
+      dialogue.questions.length?'QUESTIONS THAT REQUIRE A DIRECT CHARACTER REACTION: '+JSON.stringify(dialogue.questions):'',
+      dialogue.prior.length?'REAL PRIOR PLAYER WORDS AND CHARACTER REPLIES (remember what each person actually heard): '+JSON.stringify(dialogue.prior.slice(-5)).slice(0,1100):'',
+      dialogue.voiceExamples.length?'ESTABLISHED CHARACTER VOICE EXAMPLES (preserve their distinct style; do not simply repeat): '+JSON.stringify(dialogue.voiceExamples.slice(-3)):'',
+      chosenMode==='Direct'?'The change is now part of the world. Characters notice its consequences and the plot moves on.':'Show this action being attempted NOW and let the other characters react. Do not take extra steps for the player, resolve unrelated tasks, rewrite the introduction, or jump ahead.',
+      chosenMode==='Say'?'Give the addressed person the FIRST meaningful answer. Address a concrete claim or question in the player’s words: they can disagree, explain, challenge, or show uncertainty. Then let others react to the exchange. Do not reply with off-topic banter or generic authority scolding. Do not present an unverified player claim as historical truth.':'Characters should visibly REACT to what the player did; allow interruption, comfort, resistance or independent action as fits their personalities.',
       c.storyAge!==null?'PROTAGONIST CURRENT STORY AGE: '+c.storyAge+'. Never change age or time period unless the player explicitly grows older.':'',
       c.direction?'OUT-OF-CHARACTER STORY DIRECTION (not spoken): '+c.direction:'',
+      c.directorFacts.length?'PERMANENT STORY FACTS ESTABLISHED BY PREVIOUS DIRECTOR CHANGES (do not reverse): '+JSON.stringify(c.directorFacts):'',
       future?'INTENDED AUTHORED BRANCH (hidden from player): '+JSON.stringify(future).slice(0,750):'',
       choiceMeta?.consequence?'AUTHOR-DEFINED CONSEQUENCE TO RESPECT: '+String(choiceMeta.consequence).slice(0,350):'',
-      'Keep the same time, setting, people and physical situation unless the actual player action moves us. Give each present character a distinct voice, goal and believable reaction. Use 2–4 punchy sensory narration sentences plus a brief spoken exchange. Let tension rise or relationships deepen from specific choices, not hollow narration. Choices should fit this scene and never reveal their outcomes. Do not treat age/chapter labels as locations.',
+      'Each beat: 1–2 concise narration sentences, 1 specific NPC reaction (2 only if necessary), then a meaningful change in circumstance. Never pad a single attack, chase, standoff or argument across endless scenes: by the third beat, resolve it or materially change the stakes. Do not restock defeated enemies without explicit story justification. Respect the player’s exact action scope and ownership. Preserve established character identities and facts. Options must fit the scene and never spoil outcomes.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
     const context={...c,visualPlan,
       priorScene:{label:String(c.current?.label||'').slice(0,100),
         text:String(c.current?.text||'').slice(-850),line:String(c.current?.line||'').slice(0,310),
         speaker:String(c.current?.speaker||'').slice(0,75)},
-      current:{speaker:c.current?.speaker||'Narrator',title:'Immediately after: '+action.slice(0,95),
+      current:{speaker:c.current?.speaker||'Narrator',title:chosenMode==='Direct'?'World changes by story direction':'Immediately after: '+action.slice(0,95),
       label:String(c.current?.location||c.current?.label||'Current scene').slice(0,95),
       line:actionLabel,
       text:sceneContext},
       // Only recent continuity summaries and player decisions are sent to online AI;
       // the full private IndexedDB memory archive remains on the device.
       history:[...c.history.slice(-6),actionLabel],recentMemory:c.recentMemory.slice(-6),
+      recentConversations:dialogue.prior.slice(-7),conversationIntent:c.conversationIntent,
       recentDecisions:c.recentDecisions.slice(-6).concat([{from:c.scene,choice:chosenMode+': '+action}])};
     const streamPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story-stream'):'/api/story-stream';
     const legacyPath=typeof tlsApiPath==='function'?tlsApiPath('/api/story'):'/api/story';
@@ -539,10 +589,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
-    if(chosenMode==='Direct'){
-      p.nfDirectorNote=action;try{saveProgress()}catch(_){}
-      showStatus('Director instruction saved for the next story turn.');return;
-    }
+    if(chosenMode==='Direct')p.nfDirectorNote=action;
     // The Life Story age engine still handles its dedicated Grow button.
     // Regular Do/Say actions use the faster cloud-first one-scene engine so
     // a simple action never waits on the old lengthy introduction generator.
@@ -556,7 +603,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // WRONG characters/actions because the actual NPC reaction was unknown.
     let visualPlan='';
     let roll=null;
-    if(fateOn){const die=1+Math.floor(Math.random()*20);roll={die,dc:11,outcome:die>=11?'success':'setback'};}
+    // Story outcomes come from the action and scene, not optional dice.
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
@@ -570,8 +617,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
-      const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,4):[];
-      const replies=rawDialogue.map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,240),emotion:String(d.emotion||'').slice(0,50)}));
+      const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,2):[];
+      const replies=rawDialogue.map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,190),emotion:String(d.emotion||'').slice(0,50)}));
       if(!replies.length&&spoken)replies.push({speaker:String(data.speaker||previous?.speaker||'Character').slice(0,60),text:spoken.slice(0,240),emotion:''});
       // Even if an older server forgets to mention an unusual roleplay action,
       // the chosen attempt cannot disappear from the new visible scene.
@@ -588,7 +635,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
         title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
-        line:spoken.slice(0,300),text:narrative,playerAction:action,playerActionMode:chosenMode,
+        line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
+        directorInstruction:chosenMode==='Direct'?action:'',
         visualPrompt:visualPlan||String(data.visualPrompt||'').slice(0,430)||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
@@ -601,7 +649,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           location:String(e?.location||'').slice(0,25)})):[],
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
+      // Persistent, per-save dialogue history. Claims remain the PLAYER'S
+      // claims, not verified world facts; speakers are never reassigned.
+      const intent=dialoguePlan(action,chosenMode,previous,p);
+      p.nfDialogueTurns=Array.isArray(p.nfDialogueTurns)?p.nfDialogueTurns:[];
+      p.nfDialogueTurns.push({scene:nextId,at:Date.now(),mode:chosenMode,target:intent.target,
+        explicit:intent.explicit,player:action,
+        responses:replies.slice(0,4).map(r=>({speaker:r.speaker,text:r.text}))});
+      p.nfDialogueTurns=p.nfDialogueTurns.slice(-65);
       p.nfQuietBeats=showChoices?0:quietBeats;
+      if(chosenMode==='Direct'){
+        p.nfDirectorFacts=Array.isArray(p.nfDirectorFacts)?p.nfDirectorFacts:[];
+        if(!p.nfDirectorFacts.includes(action))p.nfDirectorFacts.push(action);
+        p.nfDirectorFacts=p.nfDirectorFacts.slice(-40);
+        p.nfDirectorNote='';
+      }
       p.aiScenes=p.aiScenes||{};p.aiScenes[nextId]=nextScene;
       p.path=Array.isArray(p.path)?p.path:[];
       p.path.push({from:originalScene,to:nextId,choice:chosenMode+': '+action,authoredTarget:choiceMeta?.target||null});p.path=p.path.slice(-80);
@@ -617,8 +679,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       try{addLog(chosenMode+': '+action)}catch(_){}
       try{render()}catch(e){p.scene=originalScene;throw e}
       input.value='';toggleReader(false);
+      if(chosenMode==='Direct')setMode('Do');
       showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
-    }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);if(!active()||storyEpoch!==epoch)return;console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
+    }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
+      if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
+      if(!active()||storyEpoch!==epoch)return;
+      console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
     finally{busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');}
   }
   function makeButton(label,role,handler){const b=el('button','nf-cinema-tool',label);b.type='button';b.dataset.role=role;b.addEventListener('click',handler);return b;}
@@ -634,10 +700,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     modeButton=makeButton('Do ▾','mode',()=>{const opts=['Do','Say','Direct'];setMode(opts[(opts.indexOf(mode)+1)%opts.length])});
     input=el('input','nf-cinema-input');input.type='text';input.maxLength=500;input.autocomplete='off';input.placeholder='What do you do next?';input.setAttribute('aria-label',input.placeholder);
     input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();actionTurn(input.value,mode)}});
-    rollButton=makeButton(fateOn?'⚄ On':'⚄ Off','fate',()=>{fateOn=!fateOn;rollButton.textContent=fateOn?'⚄ On':'⚄ Off';try{localStorage.setItem('nf_cinema_fate_v1',String(fateOn))}catch(_){}showStatus(fateOn?'Fate rolls enabled for generated actions.':'Fate rolls disabled.');});
-    rollButton.setAttribute('aria-label','Toggle optional dice rolls');
     send=makeButton('➤','send',()=>actionTurn(input.value,mode));send.setAttribute('aria-label','Generate next story scene');
-    modeRow.append(modeButton,input,rollButton,send);
+    modeRow.append(modeButton,input,send);
     growButton=makeButton('⏳ Age +1','grow',()=>{
       if(findLegacyAction()&&legacyGrow&&!legacyGrow.disabled){legacyGrow.click();showStatus('One year passes in your current story…')}
     });
@@ -650,6 +714,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       makeButton('☷ Text','text',()=>toggleReader()),
       makeButton('↻ Replay','replay',playVoice),
       makeButton('♡ Chat','chat',()=>{if(window.TLSConversationGenerator?.open)window.TLSConversationGenerator.open(true);else showStatus('Character conversation is still loading.',true)}),
+      makeButton('✎ Direct','director',()=>{setMode('Direct');input.focus();showStatus('Describe the change to the world. It will happen in the next scene and remain canon.');}),
       makeButton('☰ Menu','menu',()=>$('gameMenuBtn')?.click())
     );stage.append(toolbar);
     const reveal=makeButton('Show controls','reveal',toggleImage);reveal.id='nfCinemaReveal';stage.append(reveal);

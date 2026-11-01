@@ -16,8 +16,8 @@ android {
         minSdk 29
         targetSdk 35
         ndk { abiFilters 'arm64-v8a' }
-        versionCode 31
-        versionName '3.2.19'
+        versionCode 1001
+        versionName '8.3.0'
     }
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     signingConfigs {
@@ -38,13 +38,16 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-// Keep the website and Android app using the exact same UI source and 100 fixed covers.
-// Android build copies just the offline client assets into the APK.
+// Keep every NightFall web module inside the APK; delta ZIP imports alone
+// previously left newly installed phones several versions behind.
+// Server-only .mjs files and GitHub release archives are not app assets.
 tasks.register('syncGameAssets', Copy) {
     from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'age-story-packs.js', 'manifest.webmanifest', 'sw.js', 'admin-workspace.js', 'admin-workspace.css', 'update-center.js', 'tls-v26.js', 'tls-v26.css', 'tls-v27.js', 'tls-v27.css', 'tls-v28.js', 'tls-v28.css', 'tls-v28-shared.js', 'tls-v30.js', 'tls-v30.css', 'tls-v31.js', 'tls-v31.css', 'conversation-generator.js', 'conversation-generator.css', 'content/live-pack.json'
-        include 'admin-content.html', 'admin-content.js', 'web-publisher-client.js', 'covers/**', 'scene-art/**', 'icons/**', 'art/**'
+        include '*.html', '*.js', '*.css', '*.webmanifest'
+        include 'content/**', 'covers/**', 'scene-art/**', 'icons/**', 'art/**', 'artwork/**', 'story-art/**'
+        exclude 'updates/**', 'releases/**', '*.zip', '*.apk'
     }
     into('src/main/assets/www')
 }
 tasks.named('preBuild') { dependsOn('syncGameAssets') }
+

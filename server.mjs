@@ -127,7 +127,7 @@ app.post('/api/conversation-generator', async(req,res)=>{
   const guide=!adult?'Keep content suitable for an under-18 audience with no sexual content or graphic violence.':mature?'Adult emotional themes are fine, but exclude explicit sexual content and extreme gore.':'Keep the conversation non-explicit.';
   const output=await client.responses.create({
    model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
-   instructions:'You create vivid, unpredictable yet emotionally believable ORIGINAL anime character conversations. Speak AS the named character, never as the player. Give this person their OWN immediate desire, conflict, insecurity, humor, secret, or boundary as appropriate to their established personality and this exact scene. Respond concretely to what the player just said or did in 2–6 natural spoken sentences. Vary rhythm: sharp interruptions, meaningful pauses, specific teasing, defensive reactions, genuine tenderness, or unsettling observations as earned. Let disagreement, chemistry and a story-specific question propel the exchange. Avoid generic encouragement, repeated reassurances, empty admiration, lecture-like monologues and interchangeable personalities. Never invent already-completed events, reveal unearned secrets or force romance. Relationships and decisions must matter. Do not impersonate copyrighted characters. '+guide+' Return only JSON with reply (string) and suggestedReplies (2–3 short distinct player responses, array of strings).',
+   instructions:'You create emotionally believable ORIGINAL anime character conversations. Speak AS the named character, never as the player. Give the character a specific immediate reaction rooted in their established personality and this scene. Respond to the latest player words in 1–2 short spoken sentences. Do not carry out extra actions, advance several plot steps, invent completed events, reveal unearned secrets or force romance. No generic teasing, praise, reassurance, monologues or repeated dialogue. Disagreement and character boundaries are welcome. Do not impersonate copyrighted characters. '+guide+' Return only JSON with reply (string) and suggestedReplies (0–2 short distinct player responses, array of strings).',
    input:'Conversation state JSON: '+JSON.stringify({character,storyContext,history,latestPlayerMessage:message})+'\nOutput valid JSON only.',
    text:{format:{type:'json_object'}}
   });
@@ -150,7 +150,7 @@ app.post("/api/dialogue", async (req,res) => {
   const prompt={story:String(story||"").slice(0,130),genre:String(genre||"").slice(0,100),hero:String(hero||"").slice(0,120),scene:String(scene||"").slice(0,85),currentSpeaker:String(speaker||"").slice(0,110),previousDialogue:String(dialogue||"").slice(0,800),narrative:String(narrative||"").slice(0,1400),playerMessage:message.trim(),recentEvents:Array.isArray(history)?history.slice(0,12).map(x=>String(x).slice(0,180)):[],inventory:Array.isArray(inventory)?inventory.slice(0,35):[],relationships:Array.isArray(relationships)?relationships.slice(0,12):[]};
   const response=await client.responses.create({
    model:process.env.OPENAI_STORY_MODEL||"gpt-4.1-mini",
-   instructions:'You are an ORIGINAL fictional character with your own goals, emotional blind spots, temperament and an active reason to be in this anime story scene. Answer the exact player message in 2–6 distinctive natural spoken sentences, grounded in the current location, stakes, relationships, past choices, items and promises. React with genuine agency: you may challenge, tease, deflect, interrupt, resist, confess uncertainty, ask an urgent specific question or show earned warmth. Change your conversational rhythm with the moment; do not repeatedly reassure, praise the player, summarize the plot or speak like a generic assistant. When appropriate, imply a real consequence or tension without falsely declaring an unearned future event has already happened. Never dictate the player’s reply, invent completed past events, or casually change a character’s core personality. Return a JSON object with exactly speaker (string), reply (string), and memory (string, optional concise consequential fact). Follow this audience guidance: '+audienceGuide,
+   instructions:'You are an ORIGINAL fictional character with established goals and personality. Answer the player’s exact message in 1–2 natural spoken sentences grounded in the current story. React without taking extra actions for the player, finishing multiple story beats or inventing completed past events. No repeated reassurance, generic teasing, plot summary or forced romance. Keep the character’s personality consistent. Return JSON with speaker (string), reply (string), and memory (string, optional consequential fact). Follow audience guidance: '+audienceGuide,
    input:'Respond with valid JSON only. Conversation context JSON: '+JSON.stringify(prompt),
    text:{format:{type:'json_object'}}
   });
@@ -174,8 +174,9 @@ function storyGenerationRequest(body={}) {
   const {story,genre,hero,scene,current,history,inventory,power,focus,availableScenes,audience,recentDecisions,recentLocations,continuity,storyAge,opening,castBible,storyPremise,action,actionMode,playerTurn,direction,recentMemory,choiceMeta,roll,priorScene}=body;
   const bindingVisualPlan=clean(body.visualPlan,430);
   const latestAction=clean(action,500);
+  const isDirectorTurn=String(actionMode||'').toLowerCase()==='direct';
   const protagonist=clean(continuity?.playerName||hero||'The protagonist',80);
-  const declaredSpeech=String(actionMode||'').toLowerCase()==='say';
+  const declaredSpeech=!isDirectorTurn&&String(actionMode||'').toLowerCase()==='say';
   const performedStages=[...latestAction.matchAll(/\*([^*\n]{2,300})\*/g)].map(m=>m[1].trim());
   const spokenBetweenStages=latestAction.replace(/\*[^*\n]{2,300}\*/g,' ').trim();
   const mixedRoleplay=performedStages.length>0&&spokenBetweenStages.length>0;
@@ -215,8 +216,9 @@ function storyGenerationRequest(body={}) {
   const places=Array.isArray(recentLocations)?recentLocations.slice(-12).map(x=>clean(x,85).toLowerCase()):[];
   const place=clean(current?.label,85).toLowerCase();
   const stalledLocation=place&&places.filter(x=>x===place).length>=4&&/monster|attack|gun|shot|alarm|chase|danger|collapse|panic/i.test(String(current?.text||''));
-  const needsBreakthrough=stalledBeats>=2||repeatingAction||stalledLocation;
+  const needsBreakthrough=isDirectorTurn||stalledBeats>=2||repeatingAction||stalledLocation;
   const actionContract=[
+    isDirectorTurn?'HIGHEST PRIORITY DIRECTOR CONTROL: The latest input is an OUT-OF-STORY permanent world edit, not player speech or a physical action. Establish the specified change immediately in the very next scene. If enemy forces run out, there are no hidden reserve troops or renewed waves. Characters must respond to the changed facts and the plot must move past the old repetitive conflict. Never assign the director instruction to the protagonist.':'',
     mixedRoleplay?'MIXED ROLEPLAY: the player entered starred PHYSICAL ACTIONS and unstarred SPOKEN WORDS in one turn. Physical actions, in order: '+performedStages.join(' THEN ')+'. Exact player speech: '+spokenBetweenStages+'. Treat both types separately without changing actors; speech does not cancel actions. Never rewrite player words as NPC dialogue.':'',
     reloadingOnly?'The player physically attempts to RELOAD their own weapon now. Show whether the available ammunition permits it, and account for expended ammunition without inventing extra bullets. Reloading never means the weapon fired.':'',
     isSpokenTurn?'SPEECH TURN ROLE LOCK: '+protagonist+' is ONLY SAYING these words aloud, not performing any action contained in them. The requested actor is '+spokenRecipient+'. An imperative is an ORDER to that other person, never a description of '+protagonist+' doing it. The addressee may comply if able, resist, hesitate for a concrete reason, or be interrupted. Never give the addressee action to the player; never assign the commanded physical action to '+protagonist+' merely because they told someone else to. The recipient decides whether they can comply, resist, or ask for clarification.':'',
@@ -225,7 +227,7 @@ function storyGenerationRequest(body={}) {
     previousWeaponWarning?'An NPC has ALREADY issued a warning about firing. That topic is closed: no more warnings, no more discussions of plans or risk. Advance with a silent choice, new physical action or novel discovery instead.':'',
     aimingOnly?'The player is ONLY AIMING OR PREPARING. No gunshot, muzzle flash, recoil, discharged bullet, triggered alarm, or killed target occurs yet. Other actors and the target still react physically to the threat.':'',
     quietRequested?'The player recently demanded silence. Other characters communicate silently with eye contact, small gestures or a brief whisper if absolutely necessary; they do not loudly lecture or shout.':'',
-    isSpokenTurn?'The only player action on this turn is speaking. The next observable consequence must come from the addressee or another independent actor.':'Treat the latest physical action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
+    isDirectorTurn?'The protagonist performs NO unrequested action; the instructed world change is the observable event.':isSpokenTurn?'The only player action on this turn is speaking. The next observable consequence must come from the addressee or another independent actor.':'Treat the latest physical action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
     'If a character has already warned the player about something, do not repeat the warning in different words; make that character act, choose, hesitate visibly, help, obstruct or change position.',
     'Advance the world through a concrete independent action or change of tactical situation. Nodding, flinching, staring, shifting weight, revealing a little more dust, a closer shadow, louder footsteps, held breath, or rising tension alone do NOT count as plot progress.',
     'Respect real causality and the senses of the cast. A weapon being aimed is not a shot; a fire alarm only sounds if activated, and a monster learns information only if it can perceive it.'
@@ -250,7 +252,7 @@ function storyGenerationRequest(body={}) {
   const carried=Array.isArray(continuity?.carried)?continuity.carried.slice(0,35).map(i=>({name:clean(i?.name,100),quantity:Math.max(1,Math.min(999,Number(i?.quantity)||1)),location:clean(i?.location,30)})):[];
   const npcHeld=Array.isArray(continuity?.npcHeld)?continuity.npcHeld.slice(0,25).map(h=>({person:clean(h?.person,65),items:Array.isArray(h?.items)?h.items.slice(0,25).map(i=>({name:clean(i?.name,100),quantity:Math.max(1,Math.min(999,Number(i?.quantity)||1)),location:clean(i?.location,30)})).filter(i=>i.name):[]})).filter(h=>h.person&&h.items.length):[];
   const onGround=Array.isArray(continuity?.onGround)?continuity.onGround.slice(0,25).map(i=>({name:clean(i?.name,100),quantity:Math.max(1,Math.min(999,Number(i?.quantity)||1))})).filter(i=>i.name):[];
-  const itemContract='ITEM OWNERSHIP IS CANON: the player owns exactly the items in carried, including anything in hand, pocket, bag or worn. NPCs own exactly the items in npcHeld; items on the floor are in onGround. Never put an NPC item back into the player inventory merely because the scene describes it. Never have a character wield, shoot, drop or give an item owned by someone else without a depicted transfer. Equipment stays in the same inventory when used; only explicitly consumed supplies are spent. Every completed pickup, gift, handoff, theft, drop or removal must appear in itemEvents as {type:"transfer",item:"exact object name",from:"player|world|character name",to:"player|world|character name",quantity:1,location:"hand|pocket|bag|worn|stored"}; do this for ANY object, not a limited item catalog. Use player for '+protagonist+' and the actual NPC name (e.g. Classmate) for other people; world means unowned or left on the ground. A character holding their own item DOES NOT create a transfer; use {type:"move",item,from:"player",to:"player",location:"hand"} only if carry location changes. For orders spoken by the player, an item transfers only if the addressed NPC actually acts. Never report a hypothetical, failed, pending or merely requested transfer as completed. Return itemEvents:[] when nothing changes.';
+  const itemContract='ITEM OWNERSHIP IS CANON: the player has ONE inventory: carried. NPCs own the objects in npcHeld; ground objects appear in onGround. Holding or using an object does not remove it from inventory. PEOPLE, body parts and gestures such as holding hands are NEVER inventory items. Do not duplicate an item merely because it is mentioned twice. An object transfers only when a completed pickup, gift, theft or drop actually occurs; then return itemEvents with type, exact item name, from and to owner, quantity. Never assign the player an NPC-held item without a depicted handoff. Spoken orders alone do not transfer objects. Return itemEvents:[] when nothing changes.';
   const allowed=(Array.isArray(availableScenes)?availableScenes:[]).filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,50}$/.test(id)).slice(0,50);
   const openingMode=['classic','slow','action','connection','custom'].includes(opening?.mode)?opening.mode:null;
   const openingDirection=clean(opening?.direction,350);
@@ -273,7 +275,7 @@ function storyGenerationRequest(body={}) {
   const questionContract=whoQuestion?
     'The latest question is WHO? The immediate reply must directly address the identity of the person or thing referred to in the last scene. If no character knows, have them explicitly say they do not know and describe observable evidence. Never substitute a reply about a weapon, an old command or a different question.':
     isDirectQuestion?'The latest spoken question must receive a relevant direct answer or an honest admission of uncertainty. Do not answer an older question instead.':'';
-  return {
+  const request={
     allowed,current:sceneState,previousWeaponWarning,isSpokenTurn,aimingOnly,whoQuestion,protagonist,spokenRecipient,latestAction,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
@@ -287,16 +289,29 @@ function storyGenerationRequest(body={}) {
       text:{format:{type:'json_object'}}
     }
   };
+  // An older client still provides Director notes in direction; newer clients
+  // additionally send actionMode=Direct and permanent facts per save.
+  const canon=Array.isArray(body.directorFacts)?body.directorFacts.slice(-20).map(x=>clean(x,210)):[];
+  if(canon.length)request.payload.input+='\nCANONICAL DIRECTOR WORLD FACTS, NEVER REVERSE: '+JSON.stringify(canon);
+  if(isDirectorTurn){
+    request.payload.instructions='DIRECTOR MODE IS NOT A PLAYER ACTION. Apply the exact world change in the very next beat and make the scenario move forward. No additional steps, substitute enemies or artificial conflict extension. Use 1–2 short action-forward narrative sentences and no more than two concise NPC reactions. '+request.payload.instructions;
+    request.payload.input='\nDIRECTOR COMMAND, IMMEDIATE AND PERMANENT: '+latestAction+
+      '\nAny prior wording about a physical player attempt is inapplicable to this director turn.\n'+request.payload.input
+        .replace(/"playerMode":"PHYSICAL ATTEMPT"/g,'"playerMode":"DIRECTOR CHANGE"')
+        .replace(/"actionMode":"Do"/g,'"actionMode":"Direct"')
+        .replace(/"latestMode":"Do"/g,'"latestMode":"Direct"');
+  }else request.payload.instructions='Keep the beat tight: at most two short sensory/action sentences plus one concrete NPC reaction. Do not carry out extra unrequested player actions or stretch one confrontation into many scenes. '+request.payload.instructions;
+  return request;
 }
 function normalizeStory(raw,source){
   const result=JSON.parse(raw);
   if(!result||typeof result!=='object')throw Error('No story object in response');
   const choices=Array.isArray(result.choices)?result.choices.filter(x=>x&&typeof x.label==='string'&&source.allowed.includes(x.next)).slice(0,6):[];
-  const narrative=String(result.narrative||'').slice(0,3200);
+  const narrative=String(result.narrative||'').slice(0,650);
   if(narrative.trim().length<35)throw Error('AI did not create a full next scene');
   let dialogue=Array.isArray(result.dialogue)?result.dialogue
     .filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string')
-    .slice(0,3).map(d=>({speaker:clean(d.speaker,65),text:clean(d.text,300),
+    .slice(0,2).map(d=>({speaker:clean(d.speaker,65),text:clean(d.text,200),
       emotion:clean(d.emotion,40)})).filter(d=>d.speaker&&d.text):[];
   if(source.previousWeaponWarning){
     dialogue=dialogue.map(d=>({...d,text:isWeaponWarning(d.text)?removeRepeatedWeaponWarning(d.text):d.text})).filter(d=>d.text);
@@ -763,3 +778,4 @@ app.listen(port, () => {
   if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
     console.error('NightFall Klein model benchmark startup',String(error?.message||error).slice(0,100))),2100);
 });
+
