@@ -219,9 +219,9 @@ function storyGenerationRequest(body={}) {
   const lastSpeech=previousChoices.filter(d=>/^(?:say|said|you said)\s*:/i.test(d)).slice(-1)[0]||'';
   const lastDirections=previousChoices.slice(-3).join(' ');
   const quietRequested=/\b(?:stay quiet|keep quiet|be quiet|remain silent|not even (?:one|1) word|don't (?:say|speak|talk)|do not (?:say|speak|talk)|no talking)\b/i.test(lastSpeech+' '+lastDirections);
-  const aimingOnly=!isSpokenTurn&&/\b(?:aims?|aimed|aiming|takes?\s+aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(playerPhysicalText)&&
+  const aimingOnly=!commandOwnerLocked&&/\b(?:aims?|aimed|aiming|takes?\s+aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(playerPhysicalText)&&
     !/\b(?:shoots|shooting|shot|fired|firing|fires|squeez(?:e|es|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(playerPhysicalText);
-  const reloadingOnly=!isSpokenTurn&&/\breload(?:s|ed|ing)?\b/i.test(playerPhysicalText);
+  const reloadingOnly=!commandOwnerLocked&&/\breload(?:s|ed|ing)?\b/i.test(playerPhysicalText);
   const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
   const previousWeaponWarning=!isDirectQuestion&&(recentTurns.some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line));
   const stalledBeats=recentTurns.slice(-5).filter(m=>{
@@ -250,7 +250,7 @@ function storyGenerationRequest(body={}) {
     previousWeaponWarning?'An NPC has ALREADY issued a warning about firing. That topic is closed: no more warnings, no more discussions of plans or risk. Advance with a silent choice, new physical action or novel discovery instead.':'',
     aimingOnly?'The player is ONLY AIMING OR PREPARING. No gunshot, muzzle flash, recoil, discharged bullet, triggered alarm, or killed target occurs yet. Other actors and the target still react physically to the threat.':'',
     quietRequested?'The player recently demanded silence. Other characters communicate silently with eye contact, small gestures or a brief whisper if absolutely necessary; they do not loudly lecture or shout.':'',
-    isDirectorTurn?'The protagonist performs NO unrequested action; the instructed world change is the observable event.':isSpokenTurn?'The only player action on this turn is speaking. The next observable consequence must come from the addressee or another independent actor.':'Treat the latest physical action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
+    isDirectorTurn?'The protagonist performs NO unrequested action; the instructed world change is the observable event.':isSpokenTurn?'The only player action on this turn is speaking. The next observable consequence must come from the addressee or another independent actor.':delegatedCommand?'Carry out only the physical action explicitly performed by the player; the requested NPC action belongs exclusively to its addressee.':'Treat the latest physical action as an attempt with exact timing. Never substitute advice, a delay, or a different player action for its immediate physical effect.',
     'If a character has already warned the player about something, do not repeat the warning in different words; make that character act, choose, hesitate visibly, help, obstruct or change position.',
     'Advance the world through a concrete independent action or change of tactical situation. Nodding, flinching, staring, shifting weight, revealing a little more dust, a closer shadow, louder footsteps, held breath, or rising tension alone do NOT count as plot progress.',
     'Respect real causality and the senses of the cast. A weapon being aimed is not a shot; a fire alarm only sounds if activated, and a monster learns information only if it can perceive it.'
@@ -394,7 +394,7 @@ async function enforceCommandOwnership(result,source,options){
  console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
  const correction=driverError?'CRITICAL CORRECTION: '+source.roleDriver+' is still driving. A passenger cannot accelerate, steer, brake, or take the wheel without an explicit handoff. Keep every occupant in their established role and let the ordered NPC act independently.':topicError?
    'CRITICAL CORRECTION: The player just asked WHO? The NPC must answer that question directly, or plainly admit uncertainty and cite sensory evidence. A reply about having or not having a gun does NOT answer the question. Do not recycle any weapon dialogue.':speechError?
-   'CRITICAL CORRECTION: A prior draft wrongly made the player '+source.protagonist+' do the command. The player ONLY SPOKE. The addressee '+source.spokenRecipient+' acts independently; never assign the commanded physical action to the player.':
+   'CRITICAL CORRECTION: A prior draft wrongly gave the requested NPC action to '+source.protagonist+'. The addressee '+source.spokenRecipient+' acts independently; never assign the commanded action to the player. Preserve any separate driving or other action explicitly performed by the player.':
    'CRITICAL CORRECTION: The player '+source.protagonist+' AIMED OR PREPARED ONLY. The player DID NOT pull the trigger. No player gunshot, fired bullet, muzzle flash or recoil is permitted. Another actor or the monster may make a consequential move. Show the exact aiming posture, do not substitute firing.';
  const retry=await client.responses.create({
    ...source.payload,
