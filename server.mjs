@@ -46,7 +46,7 @@ app.get('/api/image-status', (_req, res) => {
   res.json({
     service: 'NightFall',
     online: true,
-    version: '7.8.1-action-reactions-scene-art',
+    version: '8.3.1-full-android',
     storyGenerationRoute: true,
     streamingStoryRoute: true,
     sceneImageRoute: true,
