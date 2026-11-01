@@ -1,4 +1,4 @@
-/* NightFall · continuity 7.0
+/* NightFall · continuity 8.3
  * Existing playthroughs are migrated in-place, never reset.
  * Kept separate so Android ZIP updates can replace this file independently.
  */
@@ -27,7 +27,7 @@
   const validPerson = value => {
     const name = clip(value, 65).split(/\s+[·|—]\s+/)[0].replace(/^(?:Mr\.?|Mrs\.?|Ms\.?)\s+/,'');
     return /^(?:[A-Z][a-z'-]{1,24})(?:\s+[A-Z][a-z'-]{1,24}){0,2}$/.test(name) &&
-      !/^(?:Narrator|You|Your|Player|Unknown|System|Someone|Everyone|Voice|Story|Character|Classmate|Teacher)$/i.test(name)
+      !/^(?:Narrator|You|Your|Player|Unknown|System|Someone|Everyone|Voice|Story|Character)$/i.test(name)
       ? name : '';
   };
   function ensure(ctx) {
@@ -39,7 +39,7 @@
     const c = s.nfContinuity;
     for (const field of ['seen','memories','forks','chatSeen'])
       if (!Array.isArray(c[field])) c[field] = [];
-    c.version = 2;
+    c.version = 3;
     s.character ||= {};
     const name = clip(player()?.name, 40);
     if (name && personalWorld(ctx.world)) {
@@ -53,20 +53,58 @@
     if (!Array.isArray(s.relationships)) s.relationships = [];
     return c;
   }
-  // One per-save ownership ledger. "In hand" describes where a player's item
-  // is carried; it NEVER removes that item from the player's inventory.
+  // One per-save ownership ledger. Holding an object never creates a second
+  // inventory or an extra object. Body parts and people are not equipment.
   const itemKey = value => clip(value,100).toLowerCase().replace(/^(?:the|a|an)\s+/,'').replace(/\s+/g,' ');
+  function invalidItem(s,name) {
+    const value=clip(name,100),canonical=itemKey(value);
+    if (!canonical || /^(?:someone|everybody|nobody|him|her|them|me|you|myself|yourself|intruder leader|intruder\s*\d*|teacher|principal|classmate|tied man)$/i.test(canonical)) return true;
+    if (/\b(?:his|her|their|[a-z]+['’]s)\s+(?:hand|hands|arm|arms|face|shoulder|head|hair|waist|body)\b/i.test(value)) return true;
+    if (/^(?:holding|hugging|kissing|touching|following)\b/i.test(value)) return true;
+    const known=[...(s.relationships||[]).map(p=>p?.name),...Object.keys(s.npcInventory||{})];
+    return known.some(person=>person&&itemKey(person)===canonical);
+  }
+  function cleanList(s,list) {
+    if(!Array.isArray(list))return [];
+    const unique=new Map();
+    for(const item of list){
+      if(!item||Number(item.qty)<=0||invalidItem(s,item.name))continue;
+      const key=itemKey(item.name),old=unique.get(key);
+      if(old){
+        // A repeated model extraction is not a second physical object.
+        old.qty=Math.max(Number(old.qty)||0,Number(item.qty)||0);
+        if(!old.description&&item.description)old.description=item.description;
+      }else unique.set(key,{...item,qty:Math.min(999,Math.max(1,Number(item.qty)||1))});
+    }
+    return [...unique.values()];
+  }
   function actorKey(s, value) {
     const raw=clip(value,65).replace(/^(?:the|my|our)\s+/i,'').trim();
     if (!raw || /^(?:world|ground|floor|environment|unowned|scene|discarded|nowhere)$/i.test(raw)) return 'world';
     const hero=clip(s.character?.name||s.playerName,65);
-    if (/^(?:player|protagonist|hero|you|me|myself|i)$/i.test(raw) || (hero&&raw.toLowerCase()===hero.toLowerCase())) return 'player';
+    if (/^(?:player|protagonist|hero|you|me|myself|i|hand|pocket|bag|worn|stored|inventory)$/i.test(raw) || (hero&&raw.toLowerCase()===hero.toLowerCase())) return 'player';
     return raw.toLowerCase();
   }
   function ensureLedger(s) {
     if (!Array.isArray(s.items)) s.items=[];
     if (!s.npcInventory || typeof s.npcInventory!=='object' || Array.isArray(s.npcInventory)) s.npcInventory={};
     if (!Array.isArray(s.worldItems)) s.worldItems=[];
+    if(!s.nfInventoryMigrated83){
+      // Earlier generators accidentally used "Pocket" and "Hand" as NPCs.
+      for(const key of Object.keys(s.npcInventory)){
+        if(/^(?:hand|pocket|bag|worn|stored|inventory)$/i.test(key)){
+          s.items.push(...(Array.isArray(s.npcInventory[key])?s.npcInventory[key]:[]));
+          delete s.npcInventory[key];
+        }
+      }
+      s.nfInventoryMigrated83=true;
+    }
+    s.items.splice(0,s.items.length,...cleanList(s,s.items));
+    s.worldItems.splice(0,s.worldItems.length,...cleanList(s,s.worldItems));
+    for(const [person,bag] of Object.entries(s.npcInventory)){
+      if(Array.isArray(bag))bag.splice(0,bag.length,...cleanList(s,bag));
+      else s.npcInventory[person]=[];
+    }
   }
   function ownerList(s, owner) {
     ensureLedger(s);
@@ -79,12 +117,13 @@
     return list.find(x=>x&&Number(x.qty)>0&&itemKey(x.name)===itemKey(name));
   }
   function refreshItems(s) {
+    ensureLedger(s);
     s.inventory=s.items.filter(x=>x&&Number(x.qty)>0).map(x=>x.name);
   }
   function transferItem(s, rawEvent) {
     if (!rawEvent || typeof rawEvent!=='object') return false;
     const name=clip(rawEvent.item,100),amount=Math.min(99,Math.max(1,Math.floor(Number(rawEvent.quantity)||1)));
-    if (name.length<2 || !/[a-z0-9]/i.test(name)) return false;
+    if (name.length<2 || !/[a-z0-9]/i.test(name) || invalidItem(s,name)) return false;
     const from=actorKey(s,rawEvent.from),to=actorKey(s,rawEvent.to);
     if (from===to && from==='world') return false;
     const source=ownerList(s,from);
@@ -97,8 +136,7 @@
     }
     let count=owned?Math.min(amount,Number(owned.qty)):amount;
     if (!count) return false;
-    const location=/^(?:hand|pocket|bag|worn|stored)$/i.test(String(rawEvent.location||''))
-      ? String(rawEvent.location).toLowerCase() : (to==='player'?'hand':'held');
+    const location=to==='player'?'inventory':to==='world'?'ground':'held';
     if (from===to) {
       if (!owned) return false;
       owned.location=location;refreshItems(s);return true;
@@ -143,13 +181,14 @@
       if (match && !/\b(?:aim|breath|cover|shelter|look|chance|shot|time)\b/i.test(match[1])) {
         const name=clip(match[1].replace(/\s+(?:from|off|out of|with|while|and|then|before|after|to)\b.*$/i,'').trim(),100);
         if (name.length>1 && !/\b(?:fail|couldn't|cannot|unable|slips? away|out of reach)\b/i.test(narrative)) {
-          if (!itemIn(s.items,name)) transferItem(s,{type:'pickup',item:name,from:'world',to:'player',location:'hand'});
+      if (!itemIn(s.items,name)) transferItem(s,{type:'pickup',item:name,from:'world',to:'player'});
         }
       }
     }
     refreshItems(s);
   }
   function statusFor(p) {
+    if (p.anger >= 55) return 'Angry';
     if (p.trust <= 23) return 'Wary';
     if (p.romance >= 60) return 'Romance';
     if (p.romance >= 25) return 'Growing feelings';
@@ -158,28 +197,45 @@
     if (p.trust >= 72) return 'Trusted ally';
     return 'Acquaintance';
   }
-  function changeRelation(s, rawName, action, reply, eventKey) {
+  function revealedBySpeech(value) {
+    const said=clip(value,400).toLowerCase();
+    const terms=[];
+    if(/\b(?:we(?:'re| are) friends|you(?:'re| are) my friend|my (?:best |close )?friend|our friendship|consider you a friend)\b/.test(said))terms.push('friendship');
+    if(/\b(?:i (?:trust|believe in) you|you(?:'ve| have) earned my trust|i can count on you|i don't trust you)\b/.test(said))terms.push('trust');
+    if(/\b(?:i (?:love|have feelings for) you|we(?:'re| are) dating|you(?:'re| are) my (?:partner|girlfriend|boyfriend)|our relationship|i want to be with you|i have a crush on you)\b/.test(said))terms.push('romance');
+    if(/\b(?:i(?:'m| am) (?:angry|furious|mad) (?:at|with) you|you make me (?:angry|furious)|i hate you|i(?:'ll| will) never forgive you)\b/.test(said))terms.push('anger');
+    return terms;
+  }
+  function changeRelation(s, rawName, action, reply, eventKey,spokenByCharacter='') {
     const name=validPerson(rawName);
     if (!name) return;
     let row=s.relationships.find(p=>p?.name?.toLowerCase()===name.toLowerCase());
     if (!row) {
-      row={name,trust:50,friendship:0,romance:0,status:'Acquaintance',conversations:0,history:[]};
+      row={name,trust:50,friendship:0,romance:0,anger:0,status:'Acquaintance',conversations:0,history:[],revealedTerms:[]};
       s.relationships.push(row);
     }
     row.trust=Number.isFinite(Number(row.trust))?clamp(row.trust):50;
     row.friendship=clamp(row.friendship);
     row.romance=clamp(row.romance);
+    row.anger=clamp(row.anger);
+    row.revealedTerms=Array.isArray(row.revealedTerms)?row.revealedTerms:[];
     row.history=Array.isArray(row.history)?row.history:[];
     if (row.history.some(e=>e.key===eventKey)) return;
-    const words=(action+' '+reply).toLowerCase();
-    const hostile=/\b(?:betray|threaten|attack|insult|abandon|mock|lie to|hurt)\b/.test(words);
+    const addressed=(s.nfDialogueTurns||[]).at(-1)?.target?.toLowerCase()===name.toLowerCase();
+    const namedInAction=String(action).toLowerCase().includes(name.toLowerCase());
+    const words=((addressed||namedInAction?action:'')+' '+spokenByCharacter).toLowerCase();
+    const hostile=/\b(?:betray|threaten|attack|insult|abandon|mock|lie to|hurt|hate|furious|angry)\b/.test(words);
     const caring=/\b(?:help|protect|save|comfort|support|apologize|promise|defend|care for|trust)\b/.test(words);
     const romantic=/\b(?:flirt|blush|kiss|crush|date|romantic|confess feelings|hold hands|fall in love)\b/.test(words);
-    row.trust=clamp(row.trust+(hostile?-7:caring?5:1));
-    row.friendship=clamp(row.friendship+(hostile?-3:caring?6:2));
-    row.romance=clamp(row.romance+(hostile?-4:romantic?9:0));
+    // A neutral appearance in the scene must not award automatic friendship.
+    const delta=hostile||caring||romantic;
+    row.trust=clamp(row.trust+(hostile?-7:caring?5:0));
+    row.friendship=clamp(row.friendship+(hostile?-4:caring?5:0));
+    row.romance=clamp(row.romance+(hostile?-4:romantic?8:0));
+    row.anger=clamp(row.anger+(hostile?11:caring?-5:0));
+    for(const term of revealedBySpeech(spokenByCharacter))if(!row.revealedTerms.includes(term))row.revealedTerms.push(term);
     row.status=statusFor(row);
-    row.history.unshift({key:eventKey,at:Date.now(),note:clip(action||reply,140)});
+    row.history.unshift({key:eventKey,at:Date.now(),note:clip(action||reply,140),changed:!!delta});
     row.history=row.history.slice(0,35);
     if (s.rpg55?.npcs?.[name.toLowerCase()]) {
       const npc=s.rpg55.npcs[name.toLowerCase()];
@@ -200,10 +256,14 @@
     c.memories.unshift(row);c.memories=c.memories.slice(0,120);
     trackInventory(s,action,narrative,scene);
     const actor=validPerson(scene.speaker);
-    if (actor) changeRelation(s,actor,action,narrative,key);
+    if (actor){
+      const utterances=[scene.line,...(Array.isArray(scene.dialogue)?scene.dialogue:[])
+        .filter(d=>validPerson(d?.speaker)===actor).map(d=>d.text)];
+      changeRelation(s,actor,action,narrative,key,utterances.join(' '));
+    }
     if (Array.isArray(scene.dialogue)) for (const d of scene.dialogue.slice(0,4))
       if (validPerson(d?.speaker) && validPerson(d.speaker)!==actor)
-        changeRelation(s,d.speaker,action,d.text||'',key);
+        changeRelation(s,d.speaker,action,d.text||'',key,d.text||'');
   }
   function chatEvents(ctx,c) {
     const s=ctx.run;
@@ -214,7 +274,7 @@
       c.chatSeen.push(key);c.chatSeen=c.chatSeen.slice(-120);
       const turns=(s.chatTurns||[]).filter(t=>t.speaker===chat.speaker&&t.at<=chat.at);
       const said=turns.slice().reverse().find(t=>t.role==='user')?.text||'';
-      changeRelation(s,chat.speaker,said,chat.text,key);
+      changeRelation(s,chat.speaker,said,chat.text,key,chat.text);
       const note=clip(chat.speaker+': '+chat.text,350);
       c.memories.unshift({key,at:chat.at,title:'Conversation with '+chat.speaker,action:clip(said,140),narrative:note});
       c.memories=c.memories.slice(0,120);
@@ -240,13 +300,22 @@
   function peoplePanel(area) {
     const ctx=context();if(!ctx)return;
     area.replaceChildren();
-    area.append(node('h3','','People & Relationships'),node('p','tls-section-note','Friendship, trust and romantic feelings change after your actions and conversations.'));
+    area.append(node('h3','','People & Relationships'),node('p','tls-section-note','Relationship titles stay private until the characters reveal them through their words and actions.'));
     const people=(ctx.run.relationships||[]).filter(p=>p&&validPerson(p.name));
     if(!people.length)area.append(node('p','tls-card','Meet a named character to begin a relationship.'));
     for(const p of people) {
       const card=node('article','nf-person-card');
-      card.append(node('strong','',p.name),node('span','nf-status',p.status||statusFor(p)));
-      card.append(node('p','',`Friendship ${clamp(p.friendship)} · Trust ${clamp(p.trust ?? 50)} · Romance ${clamp(p.romance)}`));
+      card.append(node('strong','',p.name));
+      const known=Array.isArray(p.revealedTerms)?p.revealedTerms:[];
+      const titles={friendship:clamp(p.friendship)>=60?'Close friend':'Friendship',
+        trust:clamp(p.trust)>=72?'Trusted ally':'Trust',romance:clamp(p.romance)>=60?'Relationship':'Romantic feelings',
+        anger:clamp(p.anger)>=55?'Hostility':'Anger'};
+      if(!known.length)card.append(node('span','nf-status nf-status-hidden','Relationship not yet revealed'));
+      else{
+        card.append(node('span','nf-status',known.map(t=>titles[t]).filter(Boolean).join(' · ')));
+        const values=known.map(t=>({friendship:'Bond',trust:'Trust',romance:'Romance',anger:'Anger'}[t]||t)+' '+clamp(t==='friendship'?p.friendship:t==='trust'?p.trust:t==='romance'?p.romance:p.anger));
+        card.append(node('p','',values.join(' · ')));
+      }
       if(p.history?.[0])card.append(node('small','',p.history[0].note));
       const btn=node('button','btn','Chat');
       btn.type='button';btn.onclick=()=>{
@@ -259,35 +328,21 @@
   }
   function inventoryPanel(area) {
     const ctx=context();if(!ctx)return;
-    const items=ctx.run.items||[];
     const panel=node('section','nf-items-locations');
-    panel.append(node('h3','','Where you are carrying things'),node('p','tls-section-note','Move items between your hand, pocket and bag. The location is remembered in story prompts.'));
-    for(const item of items.filter(x=>x?.qty>0).slice(0,65)) {
-      const line=node('div','nf-item-line');
-      line.append(node('strong','',item.name));
-      const dropdown=node('select','');
-      dropdown.setAttribute('aria-label','Where is '+item.name+'?');
-      for(const [value,label] of [['hand','In hand'],['pocket','In pocket'],['bag','In bag'],['worn','Wearing'],['stored','Stored elsewhere']]) {
-        const opt=node('option','',label);opt.value=value;dropdown.append(opt);
-      }
-      dropdown.value=item.location||'bag';
-      dropdown.addEventListener('change',()=>{
-        item.location=dropdown.value;ctx.run.inventory=items.filter(i=>i.qty>0).map(i=>i.name);
-        if(typeof saveProgress==='function')saveProgress();
-      });
-      line.append(dropdown);panel.append(line);
-    }
-    if (!items.some(x=>x?.qty>0))panel.append(node('p','tls-section-note','Nothing collected yet. Your inventory starts empty.'));
+    panel.append(node('h3','','Other characters’ belongings'));
     const held=Object.entries(ctx.run.npcInventory||{}).filter(([,bag])=>Array.isArray(bag)&&bag.some(i=>Number(i.qty)>0));
     if (held.length) {
-      panel.append(node('h3','','Held by other characters'));
-      panel.append(node('p','tls-section-note','These belongings stay with those characters, not in your inventory.'));
+      panel.append(node('p','tls-section-note','Items given to someone else stay with that character until transferred.'));
       for (const [person,bag] of held) {
         const label=person.replace(/\b\w/g,m=>m.toUpperCase());
-        panel.append(node('strong','',label+': '+bag.filter(i=>Number(i.qty)>0).map(i=>i.name+(i.qty>1?' ×'+i.qty:'')).join(', ')));
+        const card=node('div','nf-item-owner');
+        card.append(node('strong','',label));
+        for(const item of bag.filter(i=>Number(i.qty)>0))
+          card.append(node('span','',item.name+(item.qty>1?' ×'+item.qty:'')));
+        panel.append(card);
       }
-    }
-    area.prepend(panel);
+    }else panel.append(node('p','tls-section-note','No belongings currently assigned to other characters.'));
+    area.append(panel);
   }
   function branchPanel(area) {
     const ctx=context();if(!ctx)return;
@@ -339,6 +394,11 @@
       .nf-item-line strong{font-size:13px;flex:1}
       .nf-item-line select{color:#fff;background:#1b3157;border:1px solid #89a5e2;
         border-radius:8px;padding:8px;max-width:53%;font-size:13px}
+      .nf-item-owner{display:grid;gap:5px;margin:9px 0;padding:10px;border:1px solid #94b3ff2a;border-radius:9px}
+      .nf-item-owner span{font-size:13px;color:#cbdcff}
+      #tls55Quick,#tls55HUD,#tls55StorySetup,#tls55Modal,.tls55-open{display:none!important}
+      #nfCinemaToolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+      #nfCinemaToolbar [data-role="director"]{border-color:#af89e8;color:#f2dbff}
       .nf-branch-route{position:relative;padding-left:28px}
       .nf-branch-route:before{content:'';position:absolute;left:12px;top:20px;bottom:34px;
         width:2px;background:linear-gradient(#5cc1ff,#a17fff,#ffc5d9);border-radius:3px}
@@ -351,6 +411,20 @@
     `;
     document.head.append(css);
     const nav=$('gameNav');
+    const pruneOldMenus=()=>{
+      const buttons=Array.from(nav?.querySelectorAll('button')||[]);
+      let gallerySeen=false;
+      for(const b of buttons){
+        const label=clip(b.textContent,100).toLowerCase();
+        if(/rpg checks|dice and skills/i.test(label)){b.remove();continue}
+        if(/\bgallery\b/i.test(label)){
+          if(gallerySeen)b.remove();
+          else gallerySeen=true;
+        }
+      }
+    };
+    pruneOldMenus();
+    if(nav)new MutationObserver(pruneOldMenus).observe(nav,{childList:true});
     if(nav&&!nav.querySelector('[data-panel="memories"]')){
       for(const [id,label] of [['memories','✦ Memories'],['branches','⌁ Branch Map']]){
         const b=node('button','btn');
@@ -385,8 +459,8 @@
       if(ctx.run.rpg55?.hero)ctx.run.rpg55.hero.name=name;
       if(typeof saveProgress==='function')saveProgress();
     });
-    sync();console.info('NightFall continuity 7.0 active');
+    sync();console.info('NightFall continuity 8.3 active');
   }
-  window.NightFallContinuity={sync,version:'7.0',validPerson,applyItemEvents,transferItem};
+  window.NightFallContinuity={sync,version:'8.3',validPerson,applyItemEvents,transferItem};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
