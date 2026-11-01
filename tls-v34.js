@@ -411,6 +411,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       .map(m=>({speaker:m[1].trim(),text:m[2].trim()})).slice(0,4);
     return {speaker:take('SPEAKER'),line:take('LINE'),narrative,dialogue,choices:choicesFor(value,null).map(label=>({label}))};
   }
+  // Physical roles stay in this save, including after an Android ZIP update.
+  // Legacy saves use the player's own actions, never inconsistent AI narration.
+  function sceneRolesFor(run,action,chosenMode,hero,scene){
+    const old=run?.nfSceneRoles&&typeof run.nfSceneRoles==='object'?run.nfSceneRoles:{};
+    let driver=String(old.driver||'').slice(0,65);
+    const physicalInput=(text,mode)=>String(mode||'').toLowerCase()!=='say'&&String(mode||'').toLowerCase()!=='direct'&&
+      !/\b(?:tell|told|ask|asked|order|ordered|instruct|signal|shout|yell)\b.{0,65}\b(?:drive|steer|wheel)\b/i.test(text);
+    const playerDrives=text=>/\b(?:i|my character|you)\s+(?:(?:am|was|keep|continue|start|begin|take over|still)\s+){0,3}(?:driv(?:e|ing)|drove|steer(?:ing)?|tak(?:e|ing)\s+(?:the\s+)?wheel|grab(?:bing)?\s+(?:the\s+)?wheel)\b/i.test(text)||
+      /\b(?:i|my character|you)\s+(?:get|got|climb|slide|jump)\s+(?:in|into|behind)\s+(?:the\s+)?driver'?s?\s+seat\b/i.test(text);
+    if(!driver){
+      for(const m of (run?.nfMemories||[]).slice(-30).slice().reverse()){
+        const oldAction=String(m?.action||''),oldMode=oldAction.split(':')[0];
+        if(physicalInput(oldAction,oldMode)&&playerDrives(oldAction)){driver=hero;break;}
+      }
+    }
+    const phrase=String(action||'').slice(0,500);
+    if(physicalInput(phrase,chosenMode)&&playerDrives(phrase))driver=hero;
+    if(chosenMode==='Direct'&&/\bClaire\s+(?:is\s+)?(?:driv(?:e|ing)|at\s+the\s+wheel)\b/i.test(phrase))
+      driver=String((run?.relationships||[]).find(p=>p?.name?.toLowerCase()==='claire')?.name||'Claire');
+    if(physicalInput(phrase,chosenMode)&&/\b(?:i|we)\s+(?:get|got|climb|step|jump)\s+out\s+of\s+(?:the|our|my)?\s*(?:car|truck|van|vehicle)\b/i.test(phrase))driver='';
+    const context=String(scene?.label||'')+' '+String(scene?.text||'').slice(-450)+' '+phrase;
+    if(driver&&!/\b(?:car|vehicle|truck|van|bus|road|street|wheel|steer|accelerat(?:e|es|ed|ing)|brak(?:e|es|ed|ing)|driver|passenger|driv(?:e|es|ing)|drove)\b/i.test(context))driver='';
+    return {driver};
+  }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
     const conversation=dialoguePlan(action,chosenMode,s,p);
@@ -434,6 +458,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       audience:typeof tlsAudience==='function'?tlsAudience():{},
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
+       roleState:sceneRolesFor(p,action,chosenMode,heroName,s),
       conversationIntent:{target:conversation.target,explicit:conversation.explicit,mentioned:conversation.mentioned,questions:conversation.questions},
       recentConversations:conversation.prior.slice(-7),
       direction:String(p.nfDirectorNote||'').slice(0,500),
@@ -658,6 +683,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         responses:replies.slice(0,4).map(r=>({speaker:r.speaker,text:r.text}))});
       p.nfDialogueTurns=p.nfDialogueTurns.slice(-65);
       p.nfQuietBeats=showChoices?0:quietBeats;
+       p.nfSceneRoles=sceneRolesFor(p,action,chosenMode,p.character?.name||p.playerName||world().hero,previous);
+       // Transfer the wheel only after the generated scene confirms a handoff.
+       const handoff=/\b(?:let|allow|pass|hand|give|switch)\b.{0,65}\b(?:drive|driving|wheel|controls|steering)\b/i.test(action);
+       if(handoff){
+         const newDriver=String(narrative).match(/\b([A-Z][a-z'-]{2,30})\s+(?:takes?\s+(?:the\s+)?wheel|drives?\s+(?:the\s+)?car|slides?\s+(?:into|behind)\s+(?:the\s+)?driver'?s?\s+seat)\b/);
+         if(newDriver)p.nfSceneRoles.driver=newDriver[1];
+       }
       if(chosenMode==='Direct'){
         p.nfDirectorFacts=Array.isArray(p.nfDirectorFacts)?p.nfDirectorFacts:[];
         if(!p.nfDirectorFacts.includes(action))p.nfDirectorFacts.push(action);
