@@ -1,0 +1,111 @@
+name: Publish NightFall Cumulative ZIP Update
+on:
+  push:
+    branches: [main]
+    paths:
+      - releases/latest.json
+      - .github/workflows/nightfall-cumulative-update.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightfall-cumulative-zip-publish
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out current published release
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Build and verify full cumulative web update
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import re
+          import zipfile
+          from pathlib import Path
+
+          published = json.loads(Path("releases/latest.json").read_text(encoding="utf-8"))
+          version = published["versionName"]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+              raise SystemExit("Invalid published version name")
+          gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
+          match = re.search(r"versionName\s+['\"]([^'\"]+)['\"]", gradle)
+          if not match or match.group(1) != version:
+              raise SystemExit("APK version and cumulative ZIP version disagree")
+
+          files = [Path("index.html")]
+          files += sorted(Path(".").glob("*.js"))
+          files += sorted(Path(".").glob("*.css"))
+          if not 1 < len(files) <= 99 or not all(p.is_file() for p in files):
+              raise SystemExit("Missing or excessive web assets")
+          assets = {}
+          payload = {}
+          total = 0
+          for path in files:
+              if not re.fullmatch(r"(?:index\.html|[A-Za-z0-9_-]+\.(?:js|css))", path.name):
+                  raise SystemExit("Unsafe web filename: " + path.name)
+              data = path.read_bytes()
+              total += len(data)
+              if len(data) > 4_000_000 or total > 32_000_000:
+                  raise SystemExit("Update exceeds Android safe ZIP limits")
+              assets[path.name] = hashlib.sha256(data).hexdigest()
+              payload[path.name] = data
+
+          manifest = {
+              "format": "nightfall-web-update-v1",
+              "version": version,
+              "description": "Complete current NightFall web story, character, dialogue, menu, and artwork-script content. Saved adventures are not changed.",
+              "assets": assets,
+          }
+          Path("updates").mkdir(exist_ok=True)
+          output = Path("updates") / ("NightFall-v" + version + "-Cumulative-Web-Update.zip")
+          for previous in Path("updates").glob("NightFall-v*-Cumulative-Web-Update.zip"):
+              if previous != output:
+                  previous.unlink()
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+              archive.writestr("nightfall-update.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+              for name, data in sorted(payload.items()):
+                  archive.writestr(name, data)
+          with zipfile.ZipFile(output) as archive:
+              if set(archive.namelist()) != set(assets) | {"nightfall-update.json"}:
+                  raise SystemExit("Incomplete ZIP output")
+              for name, expected in assets.items():
+                  if hashlib.sha256(archive.read(name)).hexdigest() != expected:
+                      raise SystemExit("Bad ZIP hash: " + name)
+              if archive.testzip() is not None:
+                  raise SystemExit("ZIP archive integrity check failed")
+          print(f"Verified {output}: {len(assets)} files, {total} uncompressed bytes, {output.stat().st_size} ZIP bytes")
+          PY
+
+      - name: Publish verified ZIP to NightFall public server
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A updates/
+          if git diff --cached --quiet; then
+            echo 'The current cumulative ZIP is already published.'
+            exit 0
+          fi
+          git commit -m 'Publish current NightFall cumulative save-preserving ZIP'
+          git push origin HEAD:main
+
+      - name: Retain downloadable ZIP in Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightfall-cumulative-web-update
+          path: updates/NightFall-v*-Cumulative-Web-Update.zip
+          if-no-files-found: error
