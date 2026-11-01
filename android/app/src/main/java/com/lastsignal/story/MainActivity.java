@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
  private volatile String liveVersion="Bundled v3.1";
  private static final int FILE_PICKER=41;
  private static final int MODEL_PICKER=42;
+ private static final int ZIP_PICKER=43;
  private WebView webView;
  private TextToSpeech localTts;
  private boolean localTtsReady=false;
@@ -125,7 +126,7 @@ public final class MainActivity extends Activity {
     String name=keys.next();
     if(!name.matches("(?:index\\.html|[a-zA-Z0-9_-]+\\.(?:js|css))"))throw new Exception("Unsafe cached path");
     byte[] bytes=Files.readAllBytes(new File(base,name).toPath());sum+=bytes.length;
-    if(sum>8000000||!validHash(bytes,hashes.getString(name)))throw new Exception("Cached file changed");
+    if(sum>32000000||!validHash(bytes,hashes.getString(name)))throw new Exception("Cached file changed");
     cached.put("/"+name,bytes);
    }
    if(cached.containsKey("/index.html")){liveAssets=cached;liveVersion=m.optString("version","Cached web update");}
@@ -168,6 +169,96 @@ public final class MainActivity extends Activity {
    }catch(Exception err){Log.w("LastSignal","Keeping last working web UI: "+err.getMessage());}
   }
  }
+
+ // An offline cumulative ZIP updates web content only. It never touches
+ // WebView localStorage, save slots, Android permissions or native code.
+ private void zipStatus(String phase,String message){
+  sendToGame("window.TLSLatestContent&&window.TLSLatestContent.receive("+
+    JSONObject.quote(phase)+","+JSONObject.quote(message)+")");
+ }
+ private void importWebZip(Uri selectedZip){
+  zipStatus("checking","Opening NightFall update ZIP…");
+  try{
+   HashMap<String,byte[]> verified=new HashMap<>();
+   JSONObject manifest=null;
+   int total=0,entries=0;
+   try(InputStream input=getContentResolver().openInputStream(selectedZip)){
+    if(input==null)throw new Exception("The selected ZIP could not be opened");
+    try(java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(input)){
+     java.util.zip.ZipEntry entry;
+     while((entry=zip.getNextEntry())!=null){
+      if(entry.isDirectory())throw new Exception("Folders are not allowed in update ZIPs");
+      String name=entry.getName();
+      if(!"nightfall-update.json".equals(name)&&
+         !name.matches("(?:index\\.html|[a-zA-Z0-9_-]+\\.(?:js|css))"))
+       throw new Exception("Unsupported ZIP path: "+name);
+      if(++entries>100)throw new Exception("Update contains too many files");
+      if(entry.getSize()>4_000_000)throw new Exception("Update file is too large");
+      ByteArrayOutputStream out=new ByteArrayOutputStream();
+      byte[] chunk=new byte[8192];int count;
+      while((count=zip.read(chunk))!=-1){
+       if(out.size()+count>4_000_000||total+count>32_000_000)
+        throw new Exception("Update exceeds the safe content limit");
+       out.write(chunk,0,count);total+=count;
+      }
+      byte[] bytes=out.toByteArray();
+      if("nightfall-update.json".equals(name)){
+       if(manifest!=null||bytes.length>150_000)throw new Exception("Invalid update manifest");
+       manifest=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+      }else if(verified.put("/"+name,bytes)!=null){
+       throw new Exception("Duplicate ZIP file: "+name);
+      }
+      zip.closeEntry();
+     }
+    }
+   }
+   if(manifest==null||!"nightfall-web-update-v1".equals(manifest.optString("format")))
+    throw new Exception("This is not a NightFall cumulative update ZIP");
+   String version=manifest.optString("version","");
+   if(!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+"))
+    throw new Exception("Update version is invalid");
+   JSONObject hashes=manifest.getJSONObject("assets");
+   if(!verified.containsKey("/index.html")||hashes.length()!=verified.size())
+    throw new Exception("The ZIP is missing required content files");
+   for(Map.Entry<String,byte[]> item:verified.entrySet()){
+    String filename=item.getKey().substring(1);
+    String expected=hashes.optString(filename,"");
+    if(!expected.matches("[a-f0-9]{64}")||!validHash(item.getValue(),expected))
+     throw new Exception("Content verification failed: "+filename);
+   }
+   zipStatus("installing","Verified "+verified.size()+" files. Saving the complete update…");
+   synchronized(webLock){
+    saveCachedWebAssets(manifest,verified);
+    File saved=new File(webCache(),"manifest.json");
+    if(!saved.isFile()||
+       !new String(Files.readAllBytes(saved.toPath()),StandardCharsets.UTF_8)
+          .equals(manifest.toString()))
+     throw new Exception("Could not persist the update; original game is unchanged");
+    liveAssets=verified;
+    liveVersion="NightFall "+version+" (ZIP)";
+   }
+   zipStatus("complete","NightFall "+version+" installed. Your saves and settings were kept.");
+   runOnUiThread(()->{if(webView!=null)webView.reload();});
+  }catch(Exception error){
+   Log.w("LastSignal","ZIP update refused: "+error.getMessage());
+   zipStatus("error","ZIP update failed: "+error.getMessage()+". Your saved adventures are unchanged.");
+  }
+ }
+ private final class LocalZipBridge {
+  @JavascriptInterface public String status(){return liveVersion;}
+  @JavascriptInterface public void importZip(){
+   runOnUiThread(()->{
+    try{
+     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+     intent.addCategory(Intent.CATEGORY_OPENABLE);
+     intent.setType("application/zip");
+     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     startActivityForResult(intent,ZIP_PICKER);
+    }catch(Exception error){zipStatus("error","Cannot open the ZIP picker: "+error.getMessage());}
+   });
+  }
+ }
+
  @Override public void onCreate(Bundle savedInstanceState){
   super.onCreate(savedInstanceState);
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -185,6 +276,7 @@ public final class MainActivity extends Activity {
   webView.addJavascriptInterface(offlineBridge,"TLSOfflineNative");
   webView.addJavascriptInterface(new VoiceBridge(),"TLSVoiceNative");
   webView.addJavascriptInterface(new UpdateBridge(this,webView),"TLSUpdateNative");
+  webView.addJavascriptInterface(new LocalZipBridge(),"TLSLocalUpdateNative");
   webView.addJavascriptInterface(new Object(){
    @JavascriptInterface public void refresh(){
     aiWorker.execute(()->{refreshLiveWebAssets();runOnUiThread(()->{if(webView!=null)webView.reload();});});
@@ -243,6 +335,12 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int code,int resultCode,Intent data){
   super.onActivityResult(code,resultCode,data);
+  if(code==ZIP_PICKER){
+   if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+    Uri zipFile=data.getData();aiWorker.execute(()->importWebZip(zipFile));
+   }
+   return;
+  }
   if(code==MODEL_PICKER){
    if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
     Uri selected=data.getData();

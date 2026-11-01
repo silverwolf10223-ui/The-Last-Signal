@@ -417,7 +417,12 @@
       for(const b of buttons){
         const label=clip(b.textContent,100).toLowerCase();
         if(/rpg checks|dice and skills/i.test(label)){b.remove();continue}
-        if(/\bgallery\b/i.test(label)){
+        // Keep the new full Branch Map and Gallery panels, removing the
+        // duplicate shortcuts contributed by the legacy menu extension.
+        if(b.classList.contains('tls26-nav-item')&&/branch map|gallery/i.test(label)){
+          b.remove();continue;
+        }
+        if(/gallery/i.test(label)){
           if(gallerySeen)b.remove();
           else gallerySeen=true;
         }
@@ -452,6 +457,26 @@
       else if(activeDrawerPanel==='relationships')peoplePanel(area);
       else if(activeDrawerPanel==='inventory')inventoryPanel(area);
     };
+    // Legacy menu handlers sometimes retain their original renderer instead
+    // of calling window.renderDrawer. Enhance the rendered DOM as the final
+    // step, so the obsolete Trust/Bond and hand/pocket screens cannot persist.
+    const drawerArea=$('drawerBody');
+    const enhancePanel=()=>{
+      if(!drawerArea||!nav)return;
+      const panel=nav.querySelector('button.active[data-panel]')?.dataset.panel;
+      const renderers={memories:memoryPanel,branches:branchPanel,
+        relationships:peoplePanel,inventory:inventoryPanel};
+      const draw=renderers[panel];
+      if(!draw||drawerArea.querySelector('[data-nf-enhanced="'+panel+'"]'))return;
+      draw(drawerArea);
+      const marker=node('span');marker.hidden=true;marker.dataset.nfEnhanced=panel;
+      drawerArea.append(marker);
+    };
+    if(drawerArea){
+      new MutationObserver(enhancePanel).observe(drawerArea,{childList:true});
+      nav?.addEventListener('click',()=>queueMicrotask(enhancePanel));
+      enhancePanel();
+    }
     window.addEventListener('nightfall:character-ready',()=>{
       const ctx=context();if(!ctx||!personalWorld(ctx.world))return;
       const name=clip(player()?.name,40);if(!name)return;
