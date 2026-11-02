@@ -134,6 +134,28 @@ test('a lore note can describe a gun but cannot create a gun in inventory',()=>{
   assert.equal(sim.hasItem(s,'Claire','handgun'),false);
   assert.match(sim.context(s,life,'Claire').rules,/cannot appear in hands/);
 });
+test('Living World memory editor renders and saves user-entered plot facts',()=>{
+  const fake=(tag,text='')=>({tag,textContent:text,children:[],style:{},listeners:{},
+    append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=[...nodes]},
+    addEventListener(event,fn){this.listeners[event]=fn},setAttribute(name,value){this[name]=value},focus(){}});
+  const previous=global.document;
+  global.document={createElement:tag=>fake(tag),createTextNode:text=>fake('#text',text)};
+  try{
+    const s=fresh(),area=fake('div');sim.renderDashboard(area,s,life);
+    const nodes=node=>[node,...node.children.flatMap(nodes)];
+    const plot=nodes(area).find(n=>n.tag==='textarea');
+    const save=nodes(area).find(n=>n.tag==='button'&&n.textContent==='Save Plot Essentials');
+    assert.ok(plot&&save);
+    plot.value='My neighbor is Claire. She remembers the car accident.';save.listeners.click();
+    assert.match(s.nfSim.plotEssentials,/car accident/);
+    const title=nodes(area).find(n=>n.tag==='input'&&/Name/.test(n.placeholder||''));
+    const body=nodes(area).find(n=>n.tag==='textarea'&&/Established facts/.test(n.placeholder||''));
+    const add=nodes(area).find(n=>n.tag==='button'&&n.textContent==='Add Story Card');
+    title.value='Claire';body.value='Claire is an experienced paramedic.';add.listeners.click();
+    assert.equal(s.nfSim.storyCards.length,1);
+    assert.equal(s.nfSim.storyCards[0].title,'Claire');
+  }finally{global.document=previous;}
+});
 test('dungeon rolls stats and sword swings use agility only',()=>{
   const s=fresh();const sheet=dungeon.ensure(s,dg,()=>0.5);
   assert.equal(Object.keys(sheet.stats).length,6);
