@@ -82,7 +82,10 @@ function boot(){document.head.append(style);document.body.append(root);
   $('tlsUpdateAdminFields').hidden=true;
   status.textContent='Import a ZIP offline, or check the official NightFall server for a content update. Your saves remain on this phone.';
  }
- version();webBtn.hidden=!isAndroid();if(auto.checked)setTimeout(()=>isAndroid()?checkRemote():check(),1300);
+ version();webBtn.hidden=!isAndroid();
+ // Do not run an Android content refresh at startup: the native bridge
+ // unconditionally reloads the WebView, causing an infinite refresh loop.
+ if(auto.checked&&!isAndroid())setTimeout(check,1300);
  }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
