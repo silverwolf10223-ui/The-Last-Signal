@@ -43,7 +43,10 @@ const resumed=E.ensure(saved,'The Hollow Vault');
 assert.equal(resumed.hero.skills.blade_training,true);
 assert.equal(resumed.dungeon.floor,0);
 assert.equal(E.descendDungeon(resumed),1);
-assert.equal(resumed.dungeon.visited.includes('Hollow Vault · Floor 1'),true);
+assert.match(resumed.dungeon.currentRoom.name,/Hollow Vault · Floor 1/);
+assert.ok(resumed.dungeon.currentRoom.hazard);
+assert.ok(resumed.dungeon.currentRoom.enemy);
+assert.equal(E.ensure(JSON.parse(JSON.stringify(resumed))).dungeon.currentRoom.enemy,resumed.dungeon.currentRoom.enemy,'monster identity survives reload');
 assert.equal(b.dungeon,undefined,'no cross-story contamination');
 
 
@@ -82,5 +85,6 @@ const sideLine=life.match(/const SIDE_IDS = ([^\n]+)/)?.[1]||'';
 assert.equal((sideLine.match(/silk-and-starlight|velvet-roommates/g)||[]).length,1,'only one ecchi side story remains listed');
 assert.match(client,/engine\.resolveAttempt\(rpg,action/,'real story input must roll');
 assert.match(client,/verifiedRoll:c\.roll/,'offline model must receive check');
+assert.match(client,/DUNGEON STATE VERIFIED BY GAME ENGINE/,'AI receives saved dungeon world state');
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
 console.log('NightFall dungeon skill-tree regression tests passed');
