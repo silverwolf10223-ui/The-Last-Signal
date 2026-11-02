@@ -144,6 +144,7 @@
    heading(area,'The Hollow Vault',`Floor ${a.dungeon.floor} · ${a.dungeon.visited.length} discovered locations`);
    paragraph(area,'Your Guild Academy supplies stay in the same saved inventory used by the story. Risky actions use dice checks; failed checks must have consequences.');
    row(area,'Current floor',a.dungeon.floor?'Floor '+a.dungeon.floor:'Guild Academy · vault entrance');
+   if(a.dungeon.currentRoom)row(area,a.dungeon.currentRoom.name,'Threat: '+a.dungeon.currentRoom.enemy+' · Hazard: '+a.dungeon.currentRoom.hazard);
    area.append(button('Descend to the next floor',action(()=>{const floor=E.descendDungeon(a);done('Entered floor '+floor+'. Describe your next action in the story.');}),'btn primary full'));
    heading(area,'Explored places');a.dungeon.visited.slice(-20).forEach(place=>row(area,place));
   }
