@@ -3,11 +3,14 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const source=fs.existsSync('server.mjs')?'server.mjs':'nightfall-release/web/server.mjs';
 const code=fs.readFileSync(source,'utf8');
+const helpersStart=code.indexOf('function inferPlayerSpace(');
+const helpersEnd=code.indexOf('// Built-in Conversation Generator',helpersStart);
+assert.ok(helpersStart>0&&helpersEnd>helpersStart,'server physical state helpers present');
 const start=code.indexOf('function isWeaponWarning(');
 const end=code.indexOf('function normalizeStory(',start);
 assert.ok(start>0&&end>start,'server story request block not found');
 const scope={process:{env:{}},clean:(value,n)=>typeof value==='string'?value.trim().slice(0,n):'',console};
-vm.runInNewContext(code.slice(start,end)+'\nthis.generate=storyGenerationRequest;',scope);
+vm.runInNewContext(code.slice(helpersStart,helpersEnd)+'\n'+code.slice(start,end)+'\nthis.generate=storyGenerationRequest;',scope);
 const base={story:'NightFall',genre:'Apocalypse',hero:'Ana',scene:'wave-70',
   current:{text:'Intruders keep calling in reinforcements.',speaker:'Claire',label:'School hall'},
   continuity:{playerName:'Ana',carried:[{name:'silver handgun',quantity:1}],npcHeld:[]},recentMemory:[]};
