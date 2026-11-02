@@ -461,8 +461,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return result;
   }
   function ongoingEncounterPressure(p,w){
-    // An encounter may run for dozens of scenes; the server sees only a
-    // handful of recent lines. Summarize the actual save's scene history.
+    // Long encounters may occupy dozens of scenes while the server sees only
+    // a few recent turns. Carry forward their real history and resolution.
     const groups={
       intruders:/\b(?:intruders?|attackers?|raiders?)\b/i,
       monsters:/\b(?:monsters?|creatures?)\b/i,
@@ -484,13 +484,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if(end.test(t))mentions=0;
         if(re.test(t)){mentions++;lastMention=i;}
       }
-      if(mentions>=4&&lastMention>=0)result[name]={
-        mentions:Math.min(70,mentions),lastMentionAgo:scenes.length-1-lastMention};
+      if(mentions>=4&&lastMention>=0)result[name]={mentions:Math.min(70,mentions),lastMentionAgo:scenes.length-1-lastMention};
     }
     return result;
   }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
+    window.NightFallSimulation?.recoverPriorEquipment?.(p,w,s);
+    const simulation=window.NightFallSimulation?.context?.(p,w,action)||null;
     const conversation=dialoguePlan(action,chosenMode,s,p);
     const heroName=p.character?.name||p.playerName||w.hero;
     const continuity=p.nfContinuity||{};
@@ -500,7 +501,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
       playerSpace:physicalTableau(p,s),
       resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
-       ongoingEncounters:ongoingEncounterPressure(p,w),
+      ongoingEncounters:ongoingEncounterPressure(p,w),
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
@@ -521,6 +522,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       directorFacts:(p.nfDirectorFacts||[]).slice(-12).map(x=>String(x).slice(0,210)),
       recentMemory:(p.nfMemories||[]).slice(-12),roll,
       choiceMeta:choiceMeta&&typeof choiceMeta==='object'?choiceMeta:null,
+      simulation,
       castBible:(()=>{try{return window.NightFallCharacter?.bible?.({world:w,scene:s,state:p})||''}catch(_){return ''}})()
     };
   }
@@ -551,11 +553,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
-      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
+      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. No character may pull an item from nowhere: use ONLY the saved owner inventory, explicitly witnessed pickup, or a declared world object. Life mode has realistic physics, time, injuries and social consequences; NO fantasy mechanics or dice in life mode. Dungeon mode uses the EXACT supplied dice result, never rewrite a miss as a hit. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
+      const compact={action:c.action,mode:c.actionMode,lockedRoll:roll?.instruction||null,
+        simulation:c.simulation?{mode:c.simulation.mode,location:c.simulation.location,clock:c.simulation.clock,
+          dungeon:c.simulation.dungeon?{class:c.simulation.dungeon.class,stats:c.simulation.dungeon.stats,
+            hp:c.simulation.dungeon.hp,mana:c.simulation.dungeon.mana,equipment:c.simulation.dungeon.equipment,
+            room:c.simulation.dungeon.room,enemy:c.simulation.dungeon.enemy,party:c.simulation.dungeon.party}:null,
+          playerItems:c.simulation.playerItems,characters:c.simulation.characters.slice(0,4)}:null,
+        story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
-        action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
+        direction:c.direction,directorFacts:c.directorFacts,
         addressed:dialogue.target,explicitAddressee:dialogue.explicit,questions:dialogue.questions,
         mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
         decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
@@ -578,6 +586,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const future=choiceMeta?.nextSceneContext||null;
     const sceneContext=[
       'NON-NEGOTIABLE INPUT: '+actionLabel,
+      roll?.instruction||'',
+      c.simulation?'PERSISTENT WORLD STATE — AUTHORITATIVE, NOT SUGGESTIONS: '+JSON.stringify(c.simulation).slice(0,5200):'',
+      c.simulation?.rules||'',
       chosenMode==='Direct'?'DIRECTOR PRIORITY: Alter the canon of this save immediately. Show the resulting shift in THIS next beat, including practical consequences. Do not ask the player to fight through the old obstacle, add replacement forces, or narrate the director text as spoken dialogue.':'PLAYER SPEAKER: '+c.hero+'. '+dialogue.playerMeaning,
       chosenMode==='Say'?'PERSON BEING ADDRESSED: '+(dialogue.target||'not explicitly named')+(dialogue.explicit?' (explicitly addressed, not merely mentioned)':' (inferred from the present speaker; correct only if the words indicate otherwise)'):'',
       chosenMode!=='Say'&&dialogue.explicit?'PLAYER IS DIRECTING AN ORDER, REQUEST OR COMMUNICATION TO '+dialogue.target+'. The player communicates it; '+dialogue.target+' decides how to respond and whether to obey. NEVER make the player perform the requested NPC action.':'',
@@ -598,7 +609,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       'Each beat: 1–2 concise narration sentences, 1 specific NPC reaction (2 only if necessary), then a meaningful change in circumstance. Never pad a single attack, chase, standoff or argument across endless scenes: by the third beat, resolve it or materially change the stakes. Do not restock defeated enemies without explicit story justification. Respect the player’s exact action scope and ownership. Preserve established character identities and facts. Options must fit the scene and never spoil outcomes.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
-    const context={...c,visualPlan,
+    const context={...c,visualPlan,dungeonRoll:roll||null,
       priorScene:{label:String(c.current?.label||'').slice(0,100),
         text:String(c.current?.text||'').slice(-850),line:String(c.current?.line||'').slice(0,310),
         speaker:String(c.current?.speaker||'').slice(0,75)},
@@ -686,6 +697,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
+    const allowed=window.NightFallDungeon?.validateAction?.(p,world(),action,chosenMode);
+    if(allowed?.ok===false)return showStatus(allowed.reason||'This action is unavailable with your current equipment.',true);
     if(chosenMode==='Direct')p.nfDirectorNote=action;
     // The Life Story age engine still handles its dedicated Grow button.
     // Regular Do/Say actions use the faster cloud-first one-scene engine so
@@ -698,16 +711,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // Use only the final validated story image plan. Early drafts sometimes
     // disagreed with the eventual scene and spent a picture on the wrong pose.
     let visualPlan='';
-    let roll=null;
-    // Story outcomes come from the action and scene, not optional dice.
+    // Only the dungeon story uses dice. Every other story stays a free-form
+    // life/story simulation without mandatory rolls.
+    let roll=window.NightFallDungeon?.prepare?.(p,world(),action,chosenMode)||null;
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
-    showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
+    showStatus(roll?(roll.type==='consumable'?'Using owned '+roll.consumed+'…':
+      roll.label+': d20 '+roll.die+(roll.bonus>=0?'+':'')+roll.bonus+' = '+roll.total+' vs '+roll.difficulty+' · '+(roll.success?'SUCCESS':'MISS / FAIL')):
+      (cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
       const data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
-      const generated=shortNarration(data.narrative||data.text);
-      const spoken=String(data.line||'').trim();
+      const grounded=window.NightFallSimulation?.guardScene?.(p,world(),previous,
+        {speaker:data.speaker,narrative:data.narrative||data.text,visualPrompt:data.visualPrompt},
+        {action,mode:chosenMode})||null;
+      if(grounded?.corrections?.length)console.warn('NIGHTFALL SIMULATION: repaired unowned equipment claims',grounded.corrections);
+      const generated=shortNarration(grounded?.narrative||data.narrative||data.text);
+      let spoken=String(data.line||'').trim();
       const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,2):[];
       const replies=rawDialogue.map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,190),emotion:String(d.emotion||'').slice(0,50)}));
       if(!replies.length&&spoken)replies.push({speaker:String(data.speaker||previous?.speaker||'Character').slice(0,60),text:spoken.slice(0,240),emotion:''});
@@ -715,16 +735,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // the chosen attempt cannot disappear from the new visible scene.
       // The exact player turn already has its own on-screen echo. Appending
       // another paraphrased echo to narration made actions appear twice.
-      const narrative=generated.slice(0,1800);
+      let narrative=generated.slice(0,1800);
       if(narrative.length<35)throw Error('The AI did not create a full next scene. Your current scene is unchanged.');
       if(generated===String(previous?.text||'').trim())throw Error('The AI repeated the old scene. Retry this turn.');
+      // The deterministic dungeon referee outranks prose generation.
+      const checked=window.NightFallDungeon?.checkResult?.(roll,narrative+' '+spoken+' '+replies.map(r=>r.text).join(' '));
+      if(checked?.ok===false){
+        narrative=roll.type==='attack'
+          ?(roll.success?'Your weapon finds its mark. The opponent recoils from the '+roll.damage+'-point blow and must react to the opening.':'You attempt the strike, but the weapon misses the opponent. You remain in the same confrontation and must decide your next move.')
+          :(roll.success?'The attempt succeeds against the challenge, changing what you can do next.':'The attempt fails; the obstacle remains, and the world reacts to the unsuccessful effort.');
+        spoken=roll.success?'The attempt worked. Stay alert.':'That missed. Keep your balance.';
+        replies.length=0;
+        replies.push({speaker:String(previous?.speaker||'Narrator').slice(0,60),text:spoken,emotion:'alert'});
+        console.warn('DUNGEON: contradicted AI outcome replaced by locked roll',checked.reason);
+      }
       // After an intentional choice, allow a couple of natural story beats
       // before another four-way decision. Continue is not itself a decision.
       const urgentDecision=data.decisionPoint===true||/^(yes|true)$/i.test(String(data.decisionPoint||''));
       const {quietBeats,showChoices}=decisionCadence(action,p.nfQuietBeats,urgentDecision);
       const labels=showChoices?choicesFor(narrative,data,{text:narrative,line:spoken,speaker:data.speaker||previous?.speaker}):[];
       const stableSpace=mergePhysicalTableau(physicalTableau(p,previous),data.playerSpace);
-      visualPlan=String(data.visualPrompt||'').slice(0,430);
+      visualPlan=String(grounded?.visualPrompt||data.visualPrompt||'').slice(0,430);
+      if(roll?.type==='attack'){
+        const weapon=roll.label==='Ranged attack'?'projectile':'melee weapon';
+        visualPlan=(roll.success
+          ?'Locked successful attack: the '+weapon+' contacts the established enemy; depict only the recorded damage. '
+          :'Locked failed attack: the '+weapon+' MISSES the enemy, with NO wound and NO contact. ')+
+          'Same exact dungeon corridor, established opponents, and current positions. '+String(previous?.text||'').slice(-150);
+        visualPlan=visualPlan.slice(0,430);
+      }
       const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
         title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
@@ -741,6 +780,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           to:String(e?.to||'world').slice(0,65),
           quantity:Math.max(1,Math.min(99,Number(e?.quantity)||1)),
           location:String(e?.location||'').slice(0,25)})):[],
+        worldEvents:Array.isArray(data.worldEvents)?data.worldEvents.slice(0,12).map(e=>({
+          type:String(e?.type||'').slice(0,32),name:String(e?.name||e?.location||'').slice(0,100),
+          actor:String(e?.actor||'').slice(0,65),metric:String(e?.metric||'').slice(0,25),
+          activity:String(e?.activity||'').slice(0,110),hour:Number(e?.hour),
+          amount:Number(e?.amount)||0,
+          hourlyRate:Number(e?.hourlyRate)||0,hours:Number(e?.hours)||0,
+          employer:String(e?.employer||'').slice(0,90),severity:String(e?.severity||'').slice(0,25)})):[],
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
       if(visualPlan&&cloud)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,
@@ -778,11 +824,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.aiHistory.push({scene:nextId,at:Date.now(),line:nextScene.line});p.aiHistory=p.aiHistory.slice(-35);
       p.lastDecision={from:originalScene,to:nextId,choice:action,at:Date.now()};p.lastTransition='';
       p.scene=nextId;p.count=(Number(p.count)||0)+1;
+      // Commit state exactly once before render() persists the save. The AI
+      // supplies possible item events, but the simulation verifies sources.
+      const npcNames=replies.map(r=>r.speaker).concat(nextScene.speaker).filter(x=>x&&!/^(?:narrator|you|player)$/i.test(x));
+      const simResult=window.NightFallSimulation?.advance?.(p,world(),{
+        action,narrative,peopleInScene:npcNames,events:nextScene.itemEvents,worldEvents:nextScene.worldEvents,
+        mode:chosenMode,minutes:roll?1:5});
+      if(simResult){nextScene.nfSimApplied=true;nextScene.appliedItemEvents=simResult.items;}
+      if(roll){
+        window.NightFallDungeon?.commit?.(p,world(),roll);
+        nextScene.dungeonRoll={stat:roll.stat,die:roll.die,bonus:roll.bonus,difficulty:roll.difficulty,total:roll.total,success:roll.success,damage:roll.damage};
+      }
       try{addLog(chosenMode+': '+action)}catch(_){}
       try{render()}catch(e){p.scene=originalScene;throw e}
       input.value='';toggleReader(false);
       if(chosenMode==='Direct')setMode('Do');
-      showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
+      showStatus(roll?roll.label+': '+roll.total+' vs '+roll.difficulty+' · '+(roll.success?'SUCCESS':'FAILURE'):'');
     }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
       if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
       if(!active()||storyEpoch!==epoch)return;

@@ -1,0 +1,53 @@
+name: NightFall v8.4 Simulation WIP Checks
+on:
+  push:
+    branches: [nightfall-v84-simulation-wip]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'nightfall-simulation.js'
+      - 'nightfall-dungeon.js'
+      - 'nightfall-life-mode.js'
+      - 'tls-v34.js'
+      - 'tls-v35-visuals.js'
+      - 'nightfall-continuity.js'
+      - 'server.mjs'
+      - 'web-publisher.mjs'
+      - 'android/app/src/main/java/com/lastsignal/story/MainActivity.java'
+      - 'tests/nightfall-v84-*.cjs'
+      - '.github/workflows/nightfall-v84-simulation-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify JavaScript syntax
+        run: |
+          node --check server.mjs
+          node --check web-publisher.mjs
+          node --check nightfall-dungeon.js
+          node --check nightfall-simulation.js
+          node --check nightfall-life-mode.js
+          node --check tls-v34.js
+          node --check tls-v35-visuals.js
+      - name: Simulated life, dungeon, Android asset, and server tests
+        run: |
+          node tests/nightfall-v84-gameplay.test.cjs
+          node tests/nightfall-v84-integrity.test.cjs
+          node tests/nightfall-v84-server.test.cjs
+          node tests/nightfall-v84-updater.test.cjs
+      - name: Existing story regression tests
+        run: |
+          node tests/nightfall-actor-ownership.test.cjs
+          node tests/nightfall-v83-director.cjs
+          node tests/nightfall-v83-continuity.cjs
+          node tests/nightfall-continuity.test.cjs

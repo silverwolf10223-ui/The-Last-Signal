@@ -265,6 +265,7 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
  if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
  if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
  const previousScene=s.scene;
+ const worldState=window.NightFallSimulation?.context?.(s,w,visualPrompt)||null;
  const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,promise:null,
   actionStartedAt:Number.isFinite(actionStartedAt)?actionStartedAt:performance.now(),firstArtLogged:false};
  prefetchedActions.set(sceneId,record);
@@ -276,9 +277,10 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
    choice:String(action||'').slice(0,220),beat:(s.count||0)+1,
    audience:typeof tlsAudience==='function'?tlsAudience():{},
    castBible:window.NightFallCharacter?.bible?.({world:w,scene:{...scene,text:visualPrompt,nfNow:visualPrompt},state:s})||'',
+   worldState:worldState?{location:worldState.location,characters:worldState.characters.slice(0,10),playerItems:worldState.playerItems,groundItems:worldState.groundItems}:null,
    imageIdentitySeed:monsterIdentitySeed(visualPrompt,s),
    visualDirection:'Depict THIS visual scene plan exactly: '+visualPrompt.slice(0,430)+
-     '. Same ongoing story and exact recurring character appearances. One expressive cinematic anime frame; no text or reused cover.'
+     '. The provided worldState controls who owns and visibly holds every object; never paint unknown equipment, change furniture or move an unconscious person. Same ongoing story and exact recurring character appearances. One expressive cinematic anime frame; no text or reused cover.'
  };
  const canShow=()=>!record.cancelled&&activeWorld()?.id===w.id&&activeState()===s&&
    (s.scene===previousScene||s.scene===sceneId);
@@ -426,8 +428,9 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
+    worldState:(()=>{const x=window.NightFallSimulation?.context?.(s,w,scene.text||'');return x?{location:x.location,characters:x.characters.slice(0,12),playerItems:x.playerItems,groundItems:x.groundItems}:null})(),
     imageIdentitySeed:reference?undefined:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
-    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. The attached worldState is authoritative: every visible possession must belong to the depicted person, no unexpected weapons or teleportation. Preserve exact room, furniture, posture, blankets, injuries and locked cast appearance; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
   },preview=>{
     if(token!==visualToken)return;
     if(firstPreviewVisibleMs===null)firstPreviewVisibleMs=Math.round(performance.now()-requestStart);

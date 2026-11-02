@@ -170,6 +170,10 @@
   }
   function trackInventory(s, action, narrative, scene) {
     ensureLedger(s);
+    // NightFallSimulation has already atomically checked this scene against
+    // its owner ledger. Replaying the old heuristic would duplicate or invent
+    // items and break NPC ownership, especially after a save is reopened.
+    if(scene?.nfSimApplied){refreshItems(s);return;}
     const events=Array.isArray(scene?.itemEvents)?scene.itemEvents:[];
     const applied=applyItemEvents(s,events);
     // Offline/older generators can omit structured inventory updates. Cover
@@ -400,6 +404,7 @@
       .nf-item-owner{display:grid;gap:5px;margin:9px 0;padding:10px;border:1px solid #94b3ff2a;border-radius:9px}
       .nf-item-owner span{font-size:13px;color:#cbdcff}
       #tls55Quick,#tls55HUD,#tls55StorySetup,#tls55Modal,.tls55-open{display:none!important}
+      #gameNav button[data-panel][hidden]{display:none!important}
       #nfCinemaToolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
       #nfCinemaToolbar [data-role="director"]{border-color:#af89e8;color:#f2dbff}
       .nf-branch-route{position:relative;padding-left:28px}
@@ -434,31 +439,43 @@
     pruneOldMenus();
     if(nav)new MutationObserver(pruneOldMenus).observe(nav,{childList:true});
     if(nav&&!nav.querySelector('[data-panel="memories"]')){
-      for(const [id,label] of [['memories','✦ Memories'],['branches','⌁ Branch Map']]){
+      for(const [id,label] of [['memories','✦ Memories'],['branches','⌁ Branch Map'],
+        ['lifesim','◷ Living World'],['dungeonstats','⚄ Dungeon Stats']]){
         const b=node('button','btn');
-        b.append(node('span','tls-nav-icon',id==='memories'?'✦':'⌁'),
+        b.append(node('span','tls-nav-icon',id==='memories'?'✦':id==='branches'?'⌁':id==='lifesim'?'◷':'⚄'),
           node('span','',label.replace(/^[^ ]+ /,'')));
-        b.querySelector('span:last-child').append(node('small','',id==='memories'?'Saved story events':'Visual decisions & paths'));
+        b.querySelector('span:last-child').append(node('small','',
+          id==='memories'?'Saved story events':id==='branches'?'Visual decisions & paths':id==='lifesim'?'Time, people and belongings':'Stats, enemies and dice rolls'));
         b.type='button';b.dataset.panel=id;
         b.addEventListener('click',()=>{if(typeof openDrawer==='function')openDrawer(id)});
         nav.append(b);
       }
     }
+    const modeNav=()=>{
+      const id=context()?.world?.id||'';
+      const life=nav?.querySelector('[data-panel="lifesim"]');
+      const dungeon=nav?.querySelector('[data-panel="dungeonstats"]');
+      if(life)life.hidden=id!=='nightfall-my-life';
+      if(dungeon)dungeon.hidden=id!=='nightfall-dungeon';
+    };
+    modeNav();
     const formerSave=window.saveProgress;
     if(typeof formerSave==='function')window.saveProgress=function(...args){sync();return formerSave.apply(this,args)};
     const formerRender=window.render;
     if(typeof formerRender==='function')window.render=function(...args){
-      const result=formerRender.apply(this,args);sync();return result;
+      const result=formerRender.apply(this,args);sync();modeNav();return result;
     };
     const formerDrawer=window.renderDrawer;
     if(typeof formerDrawer==='function')window.renderDrawer=function(...args){
       formerDrawer.apply(this,args);
-      const area=$('drawerBody');
+      const area=$('drawerBody'),ctx=context();
       if(!area)return;
       if(activeDrawerPanel==='memories')memoryPanel(area);
       else if(activeDrawerPanel==='branches')branchPanel(area);
       else if(activeDrawerPanel==='relationships')peoplePanel(area);
       else if(activeDrawerPanel==='inventory')inventoryPanel(area);
+      else if(activeDrawerPanel==='lifesim'&&ctx)window.NightFallSimulation?.renderDashboard?.(area,ctx.run,ctx.world);
+      else if(activeDrawerPanel==='dungeonstats'&&ctx)window.NightFallDungeon?.renderPanel?.(area,ctx.run,ctx.world);
     };
     // Legacy menu handlers sometimes retain their original renderer instead
     // of calling window.renderDrawer. Enhance the rendered DOM as the final
@@ -468,7 +485,9 @@
       if(!drawerArea||!nav)return;
       const panel=nav.querySelector('button.active[data-panel]')?.dataset.panel;
       const renderers={memories:memoryPanel,branches:branchPanel,
-        relationships:peoplePanel,inventory:inventoryPanel};
+        relationships:peoplePanel,inventory:inventoryPanel,
+        lifesim:area=>{const ctx=context();if(ctx)window.NightFallSimulation?.renderDashboard?.(area,ctx.run,ctx.world);},
+        dungeonstats:area=>{const ctx=context();if(ctx)window.NightFallDungeon?.renderPanel?.(area,ctx.run,ctx.world);}};
       const draw=renderers[panel];
       if(!draw||drawerArea.querySelector('[data-nf-enhanced="'+panel+'"]'))return;
       draw(drawerArea);

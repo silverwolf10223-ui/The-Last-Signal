@@ -151,15 +151,17 @@ public final class MainActivity extends Activity {
     byte[] bytes=getHttpsBytes("/api/web-manifest",220000);
     JSONObject manifest=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
     JSONObject hashes=manifest.getJSONObject("assets");
-    if(!hashes.has("index.html")||hashes.length()>70)throw new Exception("Invalid web manifest");
+    // The current cumulative web release already exceeds 70 modules and 8 MB.
+    // Match the validated ZIP path/size limits so remote updates can actually apply.
+    if(!hashes.has("index.html")||hashes.length()>100)throw new Exception("Invalid web manifest");
     HashMap<String,byte[]> next=new HashMap<>();int total=0;
     java.util.Iterator<String> it=hashes.keys();
     while(it.hasNext()){
      String file=it.next();
      if(!file.matches("(?:index\\.html|[a-zA-Z0-9_-]+\\.(?:js|css))"))throw new Exception("Invalid asset path");
      String expected=hashes.getString(file);if(!expected.matches("[0-9a-f]{64}"))throw new Exception("Invalid asset checksum");
-     byte[] content=getHttpsBytes("/"+file,1800000);total+=content.length;
-     if(total>8000000||!validHash(content,expected))throw new Exception("Web update checksum mismatch");
+     byte[] content=getHttpsBytes("/"+file,4_000_000);total+=content.length;
+     if(total>32_000_000||!validHash(content,expected))throw new Exception("Web update checksum mismatch");
      next.put("/"+file,content);
     }
     if(!next.containsKey("/index.html"))throw new Exception("Release missing index.html");
@@ -190,7 +192,7 @@ public final class MainActivity extends Activity {
       if(entry.isDirectory())throw new Exception("Folders are not allowed in update ZIPs");
       String name=entry.getName();
       if(!"nightfall-update.json".equals(name)&&
-         !name.matches("(?:index\\.html|[a-zA-Z0-9_-]+\\.(?:js|css))"))
+         !name.matches("(?:index\\.html|[a-zA-Z0-9_-]+\\.(?:js|css)|(?:covers|scene-art|art)/live/[a-zA-Z0-9_-]+\\.(?:png|jpe?g|webp))"))
        throw new Exception("Unsupported ZIP path: "+name);
       if(++entries>100)throw new Exception("Update contains too many files");
       if(entry.getSize()>4_000_000)throw new Exception("Update file is too large");

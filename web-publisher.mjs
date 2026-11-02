@@ -6,15 +6,15 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {inflateRawSync} from 'node:zlib';
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const MAX_ZIP=12_000_000,MAX_UNZIPPED=20_000_000,MAX_FILES=60;
+const MAX_ZIP=20_000_000,MAX_UNZIPPED=32_000_000,MAX_FILES=100;
 const safePath=name=>{
  if(typeof name!=='string'||name.length>180||name.includes('\\')||name.includes('..')||name.includes('%')||name.startsWith('/')||/[\u0000-\u001f]/.test(name))return false;
- if(/^(?:(?:index|admin-content)\.html|[A-Za-z0-9_-]+\.(?:js|css))$/.test(name))return true;
- if(/^(?:covers|scene-art|art)\/live\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|svg)$/.test(name))return true;
+ if(/^(?:index\.html|[A-Za-z0-9_-]+\.(?:js|css))$/.test(name))return true;
+ if(/^(?:covers|scene-art|art)\/live\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(name))return true;
  return false;
 };
 export function unzipSmall(buffer){
- if(buffer.length>MAX_ZIP)throw Error('ZIP exceeds 12 MB.');
+ if(buffer.length>MAX_ZIP)throw Error('ZIP exceeds 20 MB.');
  let end=-1;for(let i=buffer.length-22;i>=Math.max(0,buffer.length-65557);i--){if(buffer.readUInt32LE(i)===0x06054b50){end=i;break;}}
  if(end<0)throw Error('Invalid ZIP: missing directory.');
  const count=buffer.readUInt16LE(end+10),length=buffer.readUInt32LE(end+12),offset=buffer.readUInt32LE(end+16);
@@ -29,7 +29,7 @@ export function unzipSmall(buffer){
   const name=buffer.toString('utf8',ptr+46,ptr+46+n);ptr+=46+n+extra+comment;
   if(name.endsWith('/'))continue;
   if(!safePath(name))throw Error('Disallowed path in ZIP: '+name.slice(0,90));
-  if(flags&1||![0,8].includes(method)||comp>MAX_ZIP||uncomp>6_000_000||total+uncomp>MAX_UNZIPPED)throw Error('Encrypted, unsupported or oversized ZIP entry.');
+  if(flags&1||![0,8].includes(method)||comp>MAX_ZIP||uncomp>4_000_000||total+uncomp>MAX_UNZIPPED)throw Error('Encrypted, unsupported or oversized ZIP entry.');
   if(((attrs>>>16)&0xf000)===0xa000)throw Error('ZIP symlinks not permitted.');
   if(files.has(name))throw Error('Duplicate ZIP file: '+name);
   if(pos+30>buffer.length||buffer.readUInt32LE(pos)!==0x04034b50)throw Error('Invalid ZIP local header.');
@@ -70,7 +70,15 @@ export function installWebPublisher(app,root,auth,repo){
  app.get('/api/web-manifest',(_req,res)=>{
   try{
    const names=['index.html',...fs.readdirSync(root).filter(x=>/^[A-Za-z0-9_-]+\.(?:js|css)$/.test(x))].sort();
-   const assets={};for(const name of names){const bytes=fs.readFileSync(path.join(root,name));if(bytes.length>1800000)continue;assets[name]=hash(bytes);}
+   if(names.length>100)throw Error('Web update contains too many files');
+   const assets={};let total=0;
+   for(const name of names){
+    const bytes=fs.readFileSync(path.join(root,name));total+=bytes.length;
+    // The old 1.8 MB filter silently omitted bundled illustration/index JS.
+    // Never publish a partial manifest as if it were a complete update.
+    if(bytes.length>4_000_000||total>32_000_000)throw Error('Web update exceeds Android safe limits');
+    assets[name]=hash(bytes);
+   }
    const version=hash(Buffer.from(JSON.stringify(assets))).slice(0,16);
    res.setHeader('Cache-Control','no-store');res.json({version,assets,format:1,description:'Live website UI assets. Native app remains bundled.'});
   }catch(e){res.status(503).json({error:'Manifest unavailable: '+e.message.slice(0,100)});}
@@ -78,7 +86,7 @@ export function installWebPublisher(app,root,auth,repo){
  app.post('/api/admin/web-upload',auth,async(req,res)=>{
   try{
    const b64=req.body?.zipBase64;
-   if(typeof b64!=='string'||!b64.length||b64.length>MAX_ZIP*1.37||!/^[A-Za-z0-9+/=]+$/.test(b64))throw Error('Select a valid ZIP under 12 MB.');
+   if(typeof b64!=='string'||!b64.length||b64.length>MAX_ZIP*1.37||!/^[A-Za-z0-9+/=]+$/.test(b64))throw Error('Select a valid ZIP under 20 MB.');
    const files=unzipSmall(Buffer.from(b64,'base64'));
    if(!process.env.TLS_GITHUB_TOKEN)throw Error('TLS_GITHUB_TOKEN must be configured in Render.');
    const sha=await githubCommit(repo,process.env.TLS_GITHUB_TOKEN,files,String(req.body?.notes||'Web UI patch'));

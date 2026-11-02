@@ -167,6 +167,8 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 #nfOpeningSetup .nf-opening-actions{display:flex;gap:10px;margin-top:14px}#nfOpeningSetup .nf-opening-actions button{flex:1;min-height:46px}
 #nfOpeningSetup .nf-opening-message{min-height:18px;margin:8px 0 0;color:#ffd6e9;font-size:12px}
 </style></head><body><div id="tlsV34Splash" role="status" aria-live="polite" aria-label="Loading NightFall"><div class="tls34-splash-panel"><div class="tls34-splash-logo">NightFall</div><p class="tls34-splash-caption">Loading your story world and artwork…</p><div class="tls34-splash-track"><span class="tls34-splash-progress"></span></div></div></div><script>window.TLSV34HideSplash=function(){var e=document.getElementById('tlsV34Splash');if(!e||e.classList.contains('tls34-done'))return;e.classList.add('tls34-done');setTimeout(function(){e.remove()},650)};setTimeout(function(){window.TLSV34HideSplash()},12000);</script><main class="app">
+<script src="/nightfall-simulation.js?v=nf-sim-100"></script>
+<script src="/nightfall-dungeon.js?v=nf-dungeon-100"></script>
 <header><div class="brand">NIGHT<span>FALL</span></div><button class="live" id="animeDebugBadge" type="button" aria-label="Open admin diagnostics" aria-expanded="false">● INTERACTIVE ANIME</button></header>
 <section id="library"><h1 class="section-title">Your Anime Adventure</h1><p class="muted">Create a new adventure, choose a world, or return to your saved stories.</p>
 <section class="panel" id="playerProfile" style="margin:12px 0 18px">
@@ -382,15 +384,24 @@ function playerNameForWorld(w){
 }
 function makeDefaultState(w){
  // Every fresh playthrough begins with no possessions; saved runs retain theirs.
- return {scene:w.start||"start",power:42,focus:75,clues:0,inventory:[],items:[],
+ const fresh={scene:w.start||"start",power:42,focus:75,clues:0,inventory:[],items:[],
    npcInventory:{},worldItems:[],history:[],aiScenes:{},aiHistory:[],count:0,
    character:{name:playerNameForWorld(w),level:1,experience:0},relationships:[],flags:{}};
+ // Dungeon starting equipment is established by its opening scene. It is
+ // isolated to that save, never carried into a new life or another story.
+ if(w.id==='nightfall-dungeon'){
+  fresh.items=[{id:'dungeon-starter-sword',name:'Steel sword',qty:1,location:'equipped',category:'Weapons',equipped:true},
+    {id:'dungeon-starter-torch',name:'Torch',qty:1,location:'held',category:'Equipment',equipped:false}];
+  fresh.inventory=fresh.items.map(x=>x.name);
+ }
+ return fresh;
 }
 // A newly created Main Story starts at 17. Never inject this default when
 // hydrating an older saved run: its current age must stay exactly as saved.
 function freshStateForNewRun(w){
  const fresh=makeDefaultState(w);
  if(w.id==='nightfall-my-life')fresh.nfLife={age:17,turns:0,memories:[],timeline:[]};
+ if(w.id==='nightfall-dungeon')window.NightFallDungeon?.ensure?.(fresh,w);
  return fresh;
 }
 function hydrateState(w,data){
@@ -639,6 +650,8 @@ function renderLibrary(){
 }
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function genreInventory(world){
+ if(world?.id==='nightfall-my-life')return {title:'Personal Belongings',categories:['Personal','Clothing','Tools','Documents','Food','Medical','Other'],starters:[],descriptions:[],discoveries:[]};
+ if(world?.id==='nightfall-dungeon')return {title:'Dungeon Equipment',categories:['Weapons','Armor','Equipment','Supplies','Quest Items'],starters:[],descriptions:[],discoveries:[]};
  const genre=(String(world.tone||"")+" "+String(world.genre||"")+" "+String(world.desc||"")).toLowerCase();
  if(/romance|school|friendship|slice.of.life/.test(genre))return {title:"Keepsakes & Gifts",categories:["Keepsakes","Gifts","Letters","Everyday"],starters:["Personal journal","Lucky charm"],descriptions:["Write down important moments.","A small reminder of someone special."],discoveries:["Handwritten note","Festival photo","Friendship bracelet","Old photograph"]};
  if(/detective|mystery|noir|crime/.test(genre))return {title:"Evidence Case",categories:["Evidence","Tools","Case Files","Personal"],starters:["Case notebook","Magnifying glass"],descriptions:["Your working notes and open questions.","An instrument for finding small details."],discoveries:["Witness statement","Unmarked photograph","Encrypted recording","Strange receipt"]};
@@ -649,6 +662,9 @@ function genreInventory(world){
 }
 function syncInventory(){state.inventory=(state.items||[]).filter(x=>x.qty>0).map(x=>x.name)}
 function gainDiscovery(next,label){
+ // Modern life and the dungeon use explicit, validated world-item transfers.
+ // The legacy generic discovery table minted unrelated fantasy loot.
+ if(selected?.id==='nightfall-my-life'||selected?.id==='nightfall-dungeon')return;
  if(!state.flags||typeof state.flags!=="object")state.flags={};
  const key="discovery:"+next;
  if(state.flags[key])return;
@@ -755,6 +771,16 @@ async function tlsGenerateNextCustomScene(previous,choice){
  return sceneId;
 }
 async function choose(next,label,authoredConsequence,choiceEffect){
+ if(selected?.id==='nightfall-dungeon'){
+  // Dungeon choices are attempted actions, never static links back to the
+  // opening room. The referee must roll and commit their real consequences.
+  const run=window.NightFallCinema?.generate;
+  if(typeof run!=='function'){
+   const status=$('#status');if(status)status.textContent='Dungeon referee is still loading. Try the choice again.';
+   return;
+  }
+  return await run(label,/\b(?:call out|ask|speak|talk)\b/i.test(label)?'Say':'Do');
+ }
  const previous=tlsScene(state.scene)||selected.scenes.start;
  if(/^custom-/.test(String(selected?.id||''))&&TLSOfflineAI.available()&&TLSOfflineAI.modelStatus().ready){
   const buttons=Array.from(document.querySelectorAll('#choices button'));buttons.forEach(button=>button.disabled=true);
@@ -1207,8 +1233,17 @@ function renderInventory(area){
   const inspect=el("button","Inspect","btn");inspect.onclick=()=>{drawerNotice=item.description||("You examine "+item.name+".");renderDrawer()};actions.append(inspect);
   const equipable=/Equipment|Weapons|Armor|Cyberware|Gadgets|Tools|Survival/i.test(item.category)||/scanner|flashlight|communicator/i.test(item.name);
   if(equipable){const button=el("button",item.equipped?"Unequip":"Equip","btn");button.onclick=()=>{item.equipped=!item.equipped;drawerNotice=item.name+(item.equipped?" equipped.":" unequipped.");syncInventory();saveProgress();console.info("ITEM: equip changed",item.name);renderDrawer()};actions.append(button)}
-  const consumable=/potion|first-aid|ration|medicine|snack|battery/i.test(item.name);
-  if(consumable){const button=el("button","Use","btn");button.onclick=()=>{state.focus=Math.min(100,Number(state.focus)+12);item.qty--;drawerNotice="Used "+item.name+". Focus recovered.";syncInventory();saveProgress();addLog("Used item: "+item.name);render();renderDrawer()};actions.append(button)}
+  const consumable=/potion|first-aid|ration|medicine|snack|food|meal|water|battery/i.test(item.name);
+  if(consumable){const button=el("button","Use","btn");button.onclick=()=>{
+   if(item.qty<=0)return;
+   const dungeon=selected?.id==='nightfall-dungeon',life=selected?.id==='nightfall-my-life';
+   const isFood=/ration|snack|food|meal|water/i.test(item.name);
+   if(life&&!isFood){drawerNotice="Describe using "+item.name+" in the story so its medical effect and circumstances can be recorded.";renderDrawer();return;}
+   if(dungeon&&/potion/i.test(item.name)&&state.nfDungeon){state.nfDungeon.hp=Math.min(state.nfDungeon.maxHp,state.nfDungeon.hp+5);drawerNotice="Used "+item.name+". HP recovered by up to 5.";}
+   else if(isFood){const sim=window.NightFallSimulation?.ensure?.(state,selected);if(sim)sim.player.hunger=Math.max(0,sim.player.hunger-25);drawerNotice="Consumed "+item.name+".";}
+   else {drawerNotice="Describe how you use "+item.name+" in the story.";renderDrawer();return;}
+   item.qty--;syncInventory();saveProgress();addLog("Used item: "+item.name);render();renderDrawer();
+  };actions.append(button)}
   const putDown=el("button","Put down","btn");putDown.onclick=()=>{
    if(window.NightFallContinuity?.transferItem?.(state,{type:"drop",item:item.name,from:"player",to:"world"})){
     drawerNotice="You put down "+item.name+".";syncInventory();addLog("Put down: "+item.name);renderDrawer();
@@ -1538,5 +1573,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
 <script src="/nightfall-memory.js?v=nf-memory-reset-2"></script>
-<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-picker-800"></script><script src="/tls-v34.js?v=nf-dialogue-839"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-dialogue-839"></script><script src="/tls-v64-conversation.js?v=820"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-833"></script></body></html>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-life-840"></script><script src="/nightfall-character-creator.js?v=nf-picker-800"></script><script src="/tls-v34.js?v=nf-simulation-840"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-dialogue-839"></script><script src="/tls-v64-conversation.js?v=820"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-simulation-840"></script></body></html>
 

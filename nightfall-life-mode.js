@@ -4,9 +4,10 @@
   if (window.NightFallLifeMode) return;
 
   const LIFE_ID = 'nightfall-my-life';
-  const SIDE_IDS = ['nightfall-koneko-vain', 'silk-and-starlight', 'velvet-roommates'];
+  // One adult/ecchi story (Velvet Roommates), one non-explicit romance, one RPG.
+  const SIDE_IDS = ['nightfall-koneko-vain', 'nightfall-dungeon', 'velvet-roommates'];
   const IMAGE_MODE_KEY = 'tls_scene_source_v27';
-  const MAX_GENERATED_SCENES = 45;
+  const MAX_GENERATED_SCENES = 600;
   const $ = id => document.getElementById(id);
 
   const lifeWorld = {
@@ -60,6 +61,22 @@
       confront: {label:'CHAPTER 1 · THE DEMAND',title:'A Dangerous Bargain',speaker:'Koneko',line:'“Give it back. Right now.”',text:'Vain stops smiling. For an instant his expression betrays something almost like regret. He holds up the silver object, but does not surrender it. “Someone else is looking for this,” he says. “And I would rather have you angry at me than dead.” The distance between you has suddenly become very small.',choices:[['LISTEN','Hear him out','question'],['REACH','Try to take it back','attack']]},
       attack: {label:'CHAPTER 1 · CLASH OF POWERS',title:'The Distance Between Enemies',speaker:'Vain',line:'“You always make an entrance.”',text:'Koneko strikes. Vain catches the surge in a shield of dark-blue light, but does not strike back. The rooftop tiles fracture under the force. When the energy fades, he is still standing close enough to speak quietly. His restraint is more aggravating than a counterattack.',choices:[['QUESTION','Demand an explanation','question'],['PRESS','Refuse to let him escape','confront']]},
       question: {label:'CHAPTER 1 · THE SECRET',title:'A Truth Neither Wanted',speaker:'Vain',line:'“The person who hired you is lying.”',text:'Vain finally gives you an answer instead of another joke. A dangerous third party wants the stolen artifact, and both of you have been manipulated into colliding here. The city glows far below. Koneko still does not trust him. That might be a problem, because footsteps are gathering on the stairs behind you.',choices:[['ALLY','Form a temporary truce','confront'],['RUN','Escape over the rooftops','attack']]}
+    }
+  };
+
+  const dungeonWorld = {
+    id:'nightfall-dungeon',title:'The Hollow Keep · Dungeon Chronicle',
+    genre:'Dungeon RPG · Fantasy adventure',tone:'fantasy',audience:'all',
+    hero:'You',start:'start',stats:['HP','LEVEL','AGILITY'],
+    desc:'Explore an ancient fortress, build a hero, and let actual d20 rolls decide every risky action. Your character and loot persist in this story alone.',
+    tags:['Dungeon story','Dice and skill checks','Persistent equipment'],
+    scenes:{
+      start:{label:'THE HOLLOW KEEP · ENTRANCE',title:'The Stone Door',speaker:'Narrator',
+        line:'A scrape of steel echoes somewhere beyond the threshold.',
+        text:'Cold rain drips from the iron gate of the Hollow Keep. A weathered sword rests in its sheath at your hip and a torch illuminates old footprints on the stone. Past the archway, a cave raider patrols a narrow hall. You have time to decide whether to slip past, speak, or draw your sword. Your strength, agility and other abilities will determine what happens when you attempt something risky.',
+        choices:[['SNEAK','Slip into the shadows and try to pass','start'],['FIGHT','Draw your sword and swing at the raider','start'],['TALK','Call out and ask the raider what they want','start']],
+        visualPrompt:'Hand-painted realistic anime fantasy illustration of a rain-soaked fortress entry, traveler with sheathed steel sword and torch, distant armored raider by a stone arch, tense torchlight, no writing'
+      }
     }
   };
 
@@ -314,9 +331,10 @@
     try{remembered=await window.NightFallMemory?.recall?.({action,sceneText:previous.text,limit:5})||''}
     catch(e){console.warn('NIGHTFALL LIFE: local memory unavailable',e)}
     const system = isLife
-      ? 'Narrate the NEXT grounded life-simulation scene, never the introduction. Respect the protagonist age and newborn limitations. Family members remember small details; characters know only what they witnessed or were told. Do not age the hero unless explicitly instructed. Never sexualize minors. 2-4 concise sentences with natural dialogue, no lists. Output NARRATIVE:, SPEAKER:, LINE:.'
+      ? 'Narrate the NEXT grounded realistic life-simulation scene, never the introduction. Obey recorded equipment ownership, locations, physical states, money, health and NPC schedules. No one can conjure tools, teleport, recover from injury instantly, or know events they never witnessed. Only introduce supernatural powers if the player deliberately selected a supernatural story premise. Respect the protagonist age and newborn limitations. Family members remember small details; characters know only what they witnessed or were told. Do not age the hero unless explicitly instructed. Never sexualize minors. 2-4 concise sentences with natural dialogue, no lists. Output NARRATIVE:, SPEAKER:, LINE:.'
       : 'Narrate the NEXT slow-burn anime scene. Respect the chosen action, world, small memories and character knowledge. Use 2-4 short sentences and natural dialogue. Romance may be emotional but never explicit. Output NARRATIVE:, SPEAKER:, LINE:.';
-    const context = 'Story: ' + selected.title + '\nHero: ' + selected.hero + '\nScene: ' + previous.title + '\nRecent narration: ' + previous.text.slice(-390) + '\nPlayer action: ' + action + (isLife ? '\nCurrent age: ' + info.age + '\nAge stage: ' + ageLabel(info.age) + '\nRecent actions: ' + info.memories.slice(-3).join(' | ') : '\nRecent choices: ' + (state.path || []).slice(-3).map(p => p.choice).join(' | '))+'\nRelevant private on-device memories: '+remembered.slice(-650);
+    const simulation=window.NightFallSimulation?.context?.(state,selected,action);
+    const context = 'Story: ' + selected.title + '\nHero: ' + selected.hero + '\nScene: ' + previous.title + '\nRecent narration: ' + previous.text.slice(-390) + '\nPlayer action: ' + action + (isLife ? '\nCurrent age: ' + info.age + '\nAge stage: ' + ageLabel(info.age) + '\nRecent actions: ' + info.memories.slice(-3).join(' | ') : '\nRecent choices: ' + (state.path || []).slice(-3).map(p => p.choice).join(' | '))+'\nRelevant private on-device memories: '+remembered.slice(-650)+'\nAuthoritative world: '+JSON.stringify(simulation||{}).slice(0,1700);
     const prompt = typeof tlsLocalChatPrompt === 'function' ? tlsLocalChatPrompt(system, context) : system + '\n' + context;
     const parsed = parseModelText(await window.TLSOfflineAI.generate(prompt, 200));
     return parsed.narrative.length > 35 ? parsed : null;
@@ -359,6 +377,10 @@
       }
       if (!answer) answer = {narrative:mainSceneFallback(action, info, previous),speaker:isLife ? (info.age < 6 ? 'Mira · Your mother' : 'Narrator') : previous.speaker,line:isLife ? (info.age < 6 ? '“I’m right here.”' : '“So what happens next?”') : previous.line};
       if (isLife && advanceTime) info.age = newAge;
+      const grounded=window.NightFallSimulation?.guardScene?.(state,selected,previous,
+        {speaker:answer.speaker,narrative:answer.narrative,visualPrompt:answer.visualPrompt},
+        {action,mode:'Do'});
+      if(grounded){answer.narrative=grounded.narrative;answer.visualPrompt=grounded.visualPrompt||answer.visualPrompt;}
       const sceneId = 'generated-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7);
       const sceneNumber = (Number(state.count) || 0) + 1;
       state.aiScenes ||= {};
@@ -368,6 +390,7 @@
         speaker:answer.speaker || previous.speaker || 'Narrator',
         line:answer.line || previous.line || '“And then everything began to change.”',
         itemEvents:Array.isArray(answer.itemEvents)?answer.itemEvents.slice(0,12):[],
+        worldEvents:Array.isArray(answer.worldEvents)?answer.worldEvents.slice(0,12):[],
         text:isLife && advanceTime ?
           'DURING THE YEAR\n'+String(answer.recap||'A year passes.').trim()+
           '\n\nONE YEAR LATER\n'+String(answer.narrative||'').trim() :
@@ -420,6 +443,14 @@
           info.lastYearRecap=String(answer.recap||'').slice(0,950);
         }
         info.timeline = info.timeline.slice(-20);
+      }
+      if(advanceTime&&isLife)window.NightFallSimulation?.advanceYear?.(state,selected);
+      else {
+        const simResult=window.NightFallSimulation?.advance?.(state,selected,{
+          action,narrative:answer.narrative,peopleInScene:[answer.speaker].filter(Boolean),
+          events:state.aiScenes[sceneId].itemEvents,worldEvents:state.aiScenes[sceneId].worldEvents,
+          mode:'Do',minutes:5});
+        if(simResult){state.aiScenes[sceneId].nfSimApplied=true;state.aiScenes[sceneId].appliedItemEvents=simResult.items;}
       }
       render();
       if ($('nfActionText')) $('nfActionText').value = '';
@@ -586,11 +617,12 @@
     }
     if(!worlds.some(w=>w.id===LIFE_ID))worlds.push(lifeWorld);
     if(!worlds.some(w=>w.id===konekoWorld.id))worlds.push(konekoWorld);
+    if(!worlds.some(w=>w.id===dungeonWorld.id))worlds.push(dungeonWorld);
     style();setupSettings();addComposer();addNewLifeAction();
     const hero=$('entryOptions');if(hero){
       const first=$('createOption'),second=$('selectOption');
       if(first){first.querySelector('b').textContent='Main Story · My Life';first.querySelector('small').textContent='Start at age 17, or continue your saved life.';first.onclick=()=>startWorld(lifeWorld);}
-      if(second){second.querySelector('b').textContent='Side Stories';second.querySelector('small').textContent='Koneko & Vain and selected extra adventures.';second.onclick=openSideStories;}
+      if(second){second.querySelector('b').textContent='Side Stories';second.querySelector('small').textContent='Dungeon RPG, Koneko & Vain, and one adults-only story.';second.onclick=openSideStories;}
     }
     const intro=document.querySelector('.tls-home-hero .tls-hero-content');
     if(intro){const h=intro.querySelector('h2'),p=intro.querySelector('p');if(h)h.innerHTML='One life.<br><em>Every possibility.</em>';if(p)p.textContent='Your story begins at seventeen and grows with every decision.';}

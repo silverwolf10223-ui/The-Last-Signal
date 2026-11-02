@@ -1,7 +1,7 @@
 // The Last Signal v2.8: offline-first library data and fixed artwork.
 // NEVER cache AI responses, generated pictures, or private API output.
-const APP_CACHE = 'nightfall-v8.3.9-dialogue';
-const APP_FILES = ['/', '/index.html', '/age-story-packs.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/art/menu-duo.webp', '/tls-v26.js', '/tls-v26.css', '/tls-v27.js', '/tls-v27.css', '/tls-v28.js', '/tls-v28.css', '/tls-v28-shared.js', '/conversation-generator.js', '/conversation-generator.css', '/tls-v30.js', '/tls-v30.css', '/tls-v31.js', '/tls-v31.css', '/tls-v32.js', '/tls-v32.css', '/tls-v34.js', '/tls-v35-visuals.js', '/tls-v34.css', '/tls-v34-art-index.js', '/art/live/v34-hero.webp', '/update-center.js', '/admin-workspace.js', '/admin-workspace.css'];
+const APP_CACHE = 'nightfall-v8.4.0-simulation-test';
+const APP_FILES = ['/', '/index.html', '/age-story-packs.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/tls-v26.js', '/tls-v26.css', '/tls-v27.js', '/tls-v27.css', '/tls-v28.js', '/tls-v28.css', '/tls-v28-shared.js', '/conversation-generator.js', '/conversation-generator.css', '/tls-v30.js', '/tls-v30.css', '/tls-v31.js', '/tls-v31.css', '/tls-v32.js', '/tls-v32.css', '/tls-v34.js', '/tls-v35-visuals.js', '/tls-v34.css', '/tls-v34-art-index.js', '/nightfall-simulation.js', '/nightfall-dungeon.js', '/nightfall-life-mode.js', '/nightfall-continuity.js', '/update-center.js', '/admin-workspace.js', '/admin-workspace.css'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(APP_CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting())
 ));
