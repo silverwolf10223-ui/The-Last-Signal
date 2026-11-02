@@ -362,7 +362,13 @@ function storyGenerationRequest(body={}) {
   const place=clean(current?.label,85).toLowerCase();
   const stalledLocation=place&&places.filter(x=>x===place).length>=4&&/monster|attack|gun|shot|alarm|chase|danger|collapse|panic/i.test(String(current?.text||''));
   const needsBreakthrough=isDirectorTurn||stalledBeats>=2||repeatingAction||stalledLocation;
+  const verifiedDungeonRoll=roll&&typeof roll==='object'&&typeof roll.pass==='boolean'?{
+    skill:clean(roll.skill,22),die:Number(roll.die)||0,bonus:Number(roll.bonus)||0,
+    total:Number(roll.total)||0,dc:Number(roll.dc)||12,pass:roll.pass,
+    blocked:roll.blocked===true,reason:clean(roll.reason,120)
+  }:null;
   const actionContract=[
+    verifiedDungeonRoll?('AUTHORITATIVE DUNGEON CHECK: '+verifiedDungeonRoll.skill+' d20 '+verifiedDungeonRoll.die+' with modifier '+verifiedDungeonRoll.bonus+' gives '+verifiedDungeonRoll.total+' against DC '+verifiedDungeonRoll.dc+'. RESULT IS '+(verifiedDungeonRoll.pass?'SUCCESS':'FAILURE')+'. '+(verifiedDungeonRoll.blocked?'BLOCKED because '+verifiedDungeonRoll.reason+'. No unowned item appears or gets used.':verifiedDungeonRoll.pass?'Narrate a real, immediate success of the attempted action.':'Narrate an actual failure; a sword swing misses, a shot does not hit, and a failed trap disarm does not open the device.')+' This checked outcome overrides creative improvisation. Never contradict it in narration, dialogue, image prompt, or itemEvents.'):'',
     isDirectorTurn?'HIGHEST PRIORITY DIRECTOR CONTROL: The latest input is an OUT-OF-STORY permanent world edit, not player speech or a physical action. Establish the specified change immediately in the very next scene. If enemy forces run out, there are no hidden reserve troops or renewed waves. Characters must respond to the changed facts and the plot must move past the old repetitive conflict. Never assign the director instruction to the protagonist.':'',
     mixedRoleplay?'MIXED ROLEPLAY: the player entered starred PHYSICAL ACTIONS and unstarred SPOKEN WORDS in one turn. Physical actions, in order: '+performedStages.join(' THEN ')+'. Exact player speech: '+spokenBetweenStages+'. Treat both types separately without changing actors; speech does not cancel actions. Never rewrite player words as NPC dialogue.':'',
     reloadingOnly?'The player physically attempts to RELOAD their own weapon now. Show whether the available ammunition permits it, and account for expended ammunition without inventing extra bullets. Reloading never means the weapon fired.':'',
@@ -437,7 +443,7 @@ function storyGenerationRequest(body={}) {
         scene:String(scene||'').slice(0,90),current:sceneState,actualPreviousScene,genre:clean(genre,110),storyPremise:premise,latestAction,lastSpeech,latestMode:isSpokenTurn?'Say':isDirectorTurn?'Direct':'Do',directorNote:clean(direction,450),recentEvents,recentHistory:(history||[]).slice(-8),
         recentDecisions:(recentDecisions||[]).slice(-8),
         continuity:{memories:notes,relationships:relations,carried,npcHeld,onGround,playerName:protagonist,playerSpace,resolvedConflicts},
-        castBible:clean(castBible,1500),playerSpace,exhaustedEncounter,resolvedConflicts,bindingVisualPlan,choiceMeta:choiceMeta||null,roll:roll||null,opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
+        castBible:clean(castBible,1500),playerSpace,exhaustedEncounter,resolvedConflicts,bindingVisualPlan,choiceMeta:choiceMeta||null,roll:verifiedDungeonRoll,opening:openingMode?{mode:openingMode,direction:openingDirection}:null,
         storyAge:Number.isFinite(Number(storyAge))?Number(storyAge):null,inventory,power,focus}),
       text:{format:{type:'json_object'}}
     }
