@@ -44,3 +44,4 @@ jobs:
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
           node tests/nightfall-answer-quality.test.mjs
+          node tests/nightfall-server-answer-retry.test.cjs
