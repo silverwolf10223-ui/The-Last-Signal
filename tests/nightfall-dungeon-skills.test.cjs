@@ -136,6 +136,12 @@ assert.match(client,/TLSRPG55\?\.syncHero\?\.\(\)/,'AI story turn refreshes hero
 assert.match(client,/locked facts/,'AI prompt includes dungeon canon');
 assert.match(client,/wantsDungeonDescent/,'free-text descent enters the next floor');
 assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn restores the RPG state');
+
+const preCommit=client.slice(client.indexOf('const wantsDungeonDescent='),client.indexOf('// Story outcomes come from the authoritative roll'));
+assert.doesNotMatch(preCommit,/saveProgress\(/,'dungeon floors and dice rolls must not save before a completed AI scene');
+assert.match(client,/if\(!active\(\)\|\|storyEpoch!==epoch\)\{if\(dungeonSnapshot\)p\.rpg55=JSON\.parse\(dungeonSnapshot\);return;\}/,
+ 'switching stories during generation discards an uncommitted dungeon roll');
+
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
 assert.match(server,/enemyHp:.*Number/,'AI receives canonical enemy HP');
 
