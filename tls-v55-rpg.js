@@ -14,7 +14,11 @@
  const current=()=>{try{return typeof selected!=='undefined'&&typeof state!=='undefined'&&selected&&state?{world:selected,run:state}:null;}catch(_){return null}};
  let view='overview',modal=null,pending=null,contextMarker='',lastSeen='',lastSlot=null;
  const rpg=()=>{const c=current();if(!c)return null;if(!c.run.rpg55)c.run.rpg55=E.make(c.world.title||'New adventure');const a=E.ensure(c.run.rpg55,c.world.title);if(!a.hero.name||/^(?:you|your hero|the protagonist|traveler)$/i.test(a.hero.name))a.hero.name=safe(c.run.character?.name||c.world.hero||'Traveler',80);return a};
- const persist=()=>{try{if(typeof saveProgress==='function')saveProgress()}catch(error){console.warn('RPG55 save:',error)}};
+ const syncHero=()=>{const c=current();if(!c||c.world.id!=='nightfall-hollow-vault')return;
+  const a=rpg();if(!a)return;c.run.character=c.run.character||{};
+  c.run.character.level=a.hero.level;c.run.character.experience=a.hero.xp;
+ };
+ const persist=()=>{try{syncHero();if(typeof saveProgress==='function')saveProgress()}catch(error){console.warn('RPG55 save:',error)}};
  const done=(message,refresh=true)=>{persist();notice(message);if(refresh)renderPanel();updateHUD();};
  const field=(parent,label,value,callback,{placeholder='',multiline=false,rows=2,type='text'}={})=>{const wrap=html('label','tls55-field'),heading=html('span','',label);const input=html(multiline?'textarea':'input');if(!multiline)input.type=type;else input.rows=rows;input.value=String(value??'');input.placeholder=placeholder;input.autocomplete='off';input.maxLength=multiline?900:230;wrap.append(heading,input);parent.append(wrap);if(callback)input.addEventListener('change',()=>callback(input.value));return input;};
  const select=(parent,label,options,value,onchange)=>{const wrap=html('label','tls55-field');wrap.append(html('span','',label));const el=html('select');Object.entries(options).forEach(([value,label])=>{const opt=html('option','',label);opt.value=value;el.append(opt)});el.value=value;el.addEventListener('change',()=>onchange(el.value));wrap.append(el);parent.append(wrap);return el;};
@@ -29,7 +33,7 @@
  function onLaunch(){const c=current();if(!c||!document.body.classList.contains('playing'))return;const a=rpg();if(c.world.id==='nightfall-hollow-vault'){c.run.items=Array.isArray(c.run.items)?c.run.items:[];if(E.seedDungeon(a,c.run.items)){a.hero.className='Adventurer';if(typeof syncInventory==='function')syncInventory();}}if(pending&&(!lastSlot||lastSlot!==String(typeof activeSlotId!=='undefined'?activeSlotId:''))){a.mode=pending.mode;a.style=pending.style;pending=null;}
   lastSlot=String(typeof activeSlotId!=='undefined'?activeSlotId:'');lastSeen='';E.log(a,'session','Opened '+c.world.title);persist();updateHUD();}
  function onScene(){const c=current();if(!c||!document.body.classList.contains('playing'))return;
-  const a=rpg();if(!a)return;if(c.world.id==='nightfall-hollow-vault'&&!a.dungeonSeeded){c.run.items=Array.isArray(c.run.items)?c.run.items:[];E.seedDungeon(a,c.run.items);}const scene=typeof tlsScene==='function'?tlsScene(c.run.scene):c.world.scenes?.[c.run.scene];
+  const a=rpg();if(!a)return;if(c.world.id==='nightfall-hollow-vault'&&!a.dungeonSeeded){c.run.items=Array.isArray(c.run.items)?c.run.items:[];if(E.seedDungeon(a,c.run.items)&&typeof syncInventory==='function')syncInventory();}syncHero();const scene=typeof tlsScene==='function'?tlsScene(c.run.scene):c.world.scenes?.[c.run.scene];
   const id=c.world.id+'|'+c.run.scene;if(id!==lastSeen){lastSeen=id;const label=safe(scene?.label||scene?.title||c.run.scene,90);if(label&&!a.map.some(x=>x.name===label)){
     // Discover scenes without inventing routes; travel destinations are stored separately.
     a.map.push({id:'seen-'+c.run.scene,name:label,discovered:true,travel:1});a.map=a.map.slice(-80);
@@ -190,7 +194,7 @@
   }else{
    const b=a.combat;row(area,`⚔ ${b.enemy}`,`Level ${b.level} · Phase ${b.phase} · Enemy HP ${b.hp}/${b.maxHp} · Turn ${b.turn}`);
    const actions=[['Attack','attack'],['Special skill (10 energy)','skill'],['Defend','defend'],['Heal (1 potion)','heal'],['Negotiate','talk'],['Escape','escape']];
-   const grid=html('div','tls55-actions');actions.forEach(([title,key])=>grid.append(button(title,action(()=>{const result=E.battle(a,key,ctx.run.items||[]);done(result.text)}))));area.append(grid);
+   const grid=html('div','tls55-actions');actions.forEach(([title,key])=>grid.append(button(title,action(()=>{const result=E.battle(a,key,ctx.run.items||[]);if(typeof syncInventory==='function')syncInventory();done(result.text)}))));area.append(grid);
    b.log.slice(0,10).forEach(text=>row(area,text));
   }
   heading(area,'Last dice checks');a.checks.slice(0,9).forEach(x=>row(area,`${x.skill}: ${x.total} against DC ${x.dc}`,x.pass?'Success':'Failure'));
@@ -219,7 +223,7 @@
   const send=$('sendBtn');if(send)send.addEventListener('click',e=>{const v=$('words')?.value.trim()||'';if(v.startsWith('/')){e.preventDefault();e.stopImmediatePropagation();$('words').value='';command(v);return;}if(v)preAI()},true);
   window.addEventListener('tls-v27-chat',e=>{const d=e.detail,c=current();if(!d||!c||d.story!==String(c.world.id))return;const a=rpg();if(d.role==='character')E.rememberNPC(a,d.speaker,'Said: '+safe(d.text,190),1);if(d.role==='player')E.log(a,'chat','Player: '+safe(d.text,200));persist()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden){close();e.preventDefault()}});
-  window.TLSRPG55={version:'5.6.0',current,rpg,open,close,command,doAction,engine:E};
+  window.TLSRPG55={version:'5.6.1',current,rpg,open,close,command,doAction,engine:E,syncHero};
   if(document.body.classList.contains('playing'))onScene();console.info('The Last Signal RPG update 5.5 initialized');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
