@@ -539,16 +539,24 @@
     selected = world;
     const saved = forceNew ? null : getSlotIndex().find(row => row.worldId === world.id && !!getSlot(row.id));
     if(saved){await launchSelectedStory(saved.id);return;}
-    const config=typeof requestNewStoryOpening==="function"
+    // Preset side stories have fixed openings; only My Life gets the chooser.
+    let config=world.id===LIFE_ID&&typeof requestNewStoryOpening==="function"
       ? await requestNewStoryOpening(world.title) : {mode:"classic",direction:""};
     if(!config)return;
-    try {
-      const scene=typeof prepareWorldOpening==="function"
-        ? await prepareWorldOpening(world,config) : null;
-      await launchSelectedStory(null,{...config,scene});
-    } catch(error) {
-      console.error("NIGHTFALL LIFE: opening setup failed",error);
-      alert("Could not prepare that opening: "+error.message+"\nChoose Original beginning or try again.");
+    let scene=null;
+    if(config.mode!=="classic"&&typeof prepareWorldOpening==="function") {
+      try { scene=await prepareWorldOpening(world,config); }
+      catch(error) {
+        console.warn("NIGHTFALL LIFE: custom opening unavailable, using the playable original opening",error);
+        const info=$('storyLibraryInfo');
+        if(info)info.textContent="The custom opening could not load. Starting the normal story instead.";
+        config={mode:"classic",direction:""};
+      }
+    }
+    await launchSelectedStory(null,{...config,scene});
+    if(!document.body.classList.contains('playing')) {
+      console.error("NIGHTFALL LIFE: story did not open; showing the home screen");
+      returnHome('entryOptions');
     }
   }
 
@@ -615,10 +623,15 @@
     const originalLibrary=renderLibrary;
     renderLibrary=function(...args){if($('storySelection')&&!$('storySelection').classList.contains('hide'))return renderSideStories();return originalLibrary.apply(this,args);};
     const homeBtn=$('libraryBtn');if(homeBtn)homeBtn.onclick=()=>{stopSpeaking();returnHome('entryOptions');updateStoryUi();};
+    $('nfStartupNotice')?.remove();
     window.NightFallLifeMode={version:'1.4',startMain:()=>startWorld(lifeWorld),openSideStories,downloadImageAiAvailable:false};
     console.info('NIGHTFALL LIFE: Main life story and Side Stories installed.');
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true});
+  // The needed DOM and engine already exist because this script runs after
+  // the main HTML's inline engine. Start the home UI now instead of waiting
+  // for unrelated scene-art and conversation scripts to finish loading.
+  if($('entryOptions') && typeof launchSelectedStory==='function')setTimeout(boot,0);
+  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true});
   else setTimeout(boot,0);
 })();
