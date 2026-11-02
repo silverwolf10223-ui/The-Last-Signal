@@ -1,7 +1,7 @@
 {
-  "apkFile": "the-last-signal-8.3.3.apk",
-  "versionCode": 1004,
-  "versionName": "8.3.3",
-  "sha256": "cfcd6ad7c65fa50911156ce9ca3403d99d8cd6b39fcf642fa1aa86f51d46b8ce",
-  "notes": "NightFall v8.3.3: cumulative story, relationship, inventory, Director/Say/Do and save-preserving updates."
+  "apkFile": "the-last-signal-8.3.4.apk",
+  "versionCode": 1005,
+  "versionName": "8.3.4",
+  "sha256": "e96c0e852071ec568b4035629cfc495f145faac27fe45443ac48303a11a818e8",
+  "notes": "Signed Android update for The Last Signal."
 }
