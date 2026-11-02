@@ -117,7 +117,7 @@ const nameResolver=vm.runInNewContext(index.slice(nameStart,nameEnd)+'\nplayerNa
 });
 assert.equal(nameResolver({id:'nightfall-hollow-vault',hero:'You'}),'Koltan','dungeon must use chosen player name');
 assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','fixed-character side stories retain their cast');
-for(const asset of ['/tls-v55-engine.js?v=562','/tls-v55-rpg.js?v=562','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-dungeon-1'])
+for(const asset of ['/tls-v55-engine.js?v=562','/tls-v55-rpg.js?v=562','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-boot-2'])
  assert.ok(index.includes(asset),'cache version is updated for '+asset);
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 assert.match(serviceWorker,/nightfall-v8\.6-cumulative-rc/);
