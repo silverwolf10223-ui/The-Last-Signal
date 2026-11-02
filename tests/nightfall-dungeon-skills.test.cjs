@@ -55,6 +55,15 @@ assert.equal(E.ensure(JSON.parse(JSON.stringify(resumed))).dungeon.currentRoom.e
 assert.equal(b.dungeon,undefined,'no cross-story contamination');
 
 
+const combatRun=make(),combatGear=[];E.seedDungeon(combatRun,combatGear);E.descendDungeon(combatRun);
+assert.equal(combatRun.combat.enemy,combatRun.dungeon.currentRoom.enemy,'floor enemy remains consistent');
+const oldHP=combatRun.combat.hp;const bareGear=combatGear.filter(x=>!x.name.includes('Sword'));
+assert.equal(E.resolveAttempt(combatRun,'I swing the sword at the enemy',{mode:'Do',inventory:bareGear}).blocked,true);
+assert.equal(combatRun.combat.hp,oldHP,'unowned sword cannot inflict damage');
+combatRun.combat.hp=1;combatRun.hero.stats.agility=40;
+const winningHit=E.resolveAttempt(combatRun,'I swing the sword at the enemy',{mode:'Do',inventory:combatGear});
+assert.equal(winningHit.pass,true);assert.equal(winningHit.victory,true);
+assert.equal(combatRun.combat,null);assert.equal(combatRun.dungeon.currentRoom.cleared,true);
 const healRun=make(),healing=[{name:'Healing Potion',qty:1},{name:'Training Sword',qty:1,equipped:true}];
 E.startBattle(healRun,'Skeleton',1);
 E.battle(healRun,'heal',healing);
@@ -92,4 +101,5 @@ assert.match(client,/engine\.resolveAttempt\(rpg,action/,'real story input must 
 assert.match(client,/verifiedRoll:c\.roll/,'offline model must receive check');
 assert.match(client,/DUNGEON STATE VERIFIED BY GAME ENGINE/,'AI receives saved dungeon world state');
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
+assert.match(server,/enemyHp:.*Number/,'AI receives canonical enemy HP');
 console.log('NightFall dungeon skill-tree regression tests passed');
