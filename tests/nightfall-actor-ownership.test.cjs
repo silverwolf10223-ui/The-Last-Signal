@@ -14,7 +14,7 @@ const requestEnd=server.indexOf('function normalizeStory(',requestStart);
 assert.ok(requestStart>0&&requestEnd>requestStart,'story request functions present');
 const reqScope={process:{env:{}},console,clean:(v,n=500)=>String(v??'').trim().slice(0,n)};
 const answerQuality=fs.readFileSync('nightfall-answer-quality.mjs','utf8').replace(/^export\s+/gm,'');
-vm.runInNewContext(answerQuality+'\n'+server.slice(helperStart,helperEnd)+'\n'+server.slice(requestStart,requestEnd)+'\nthis.make=storyGenerationRequest;this.tableau=tableauDrift;',reqScope);
+vm.runInNewContext(answerQuality+'\nconst classifyStoryQuestion=questionKind;\n'+server.slice(helperStart,helperEnd)+'\n'+server.slice(requestStart,requestEnd)+'\nthis.make=storyGenerationRequest;this.tableau=tableauDrift;',reqScope);
 const base={story:'NightFall',genre:'Apocalypse',hero:'Ana',scene:'highway',
   current:{speaker:'Claire',label:'Highway',text:'Ana drives the car while Claire holds the rifle in the passenger seat. Intruders pursue behind.'},
   continuity:{playerName:'Ana',carried:[],npcHeld:[]},recentMemory:[]};
