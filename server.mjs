@@ -182,6 +182,18 @@ function tableauDrift(result,source){
   const hero=String(source.protagonist||'').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
   if(hero&&new RegExp('\\b'+hero+'\\b[^.!?]{0,55}\\b(?:sitting|seated|standing|stands|sits|upright)\\b','i').test(plan))return true;
  }
+ // A companion cuddling under the same blanket cannot inexplicably crouch
+ // beside the door or stand across the room in the very next frame.
+ if(/shared blanket|over both people|under (?:the |a )?blanket/i.test(old.covering)&&
+    /cuddl|snuggl|embrac|lying together/i.test(old.contact+' '+old.orientation)&&
+    old.companion&&old.companion!=='unknown'){
+  const partner=old.companion.replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+  if(partner){
+   const relocated=new RegExp('\\b'+partner+'\\b[^.!?;]{0,95}\\b(?:crouches?|kneels?|stands?|stood|walks?|paces?|heads? (?:to|toward)|moves? (?:to|toward)|gets? (?:up|out)|climbs? out)\\b','i');
+   const physicalTransition=/\b(?:slips? (?:out|away)|pulls? (?:the )?blanket (?:back|off|aside)|throws? (?:the )?covers? (?:back|off)|gets? (?:out of|up from) (?:the )?bed|breaks? (?:the )?embrace|uncurls? (?:from|out of))\b/i;
+   if(relocated.test(story+' '+plan)&&!physicalTransition.test(story))return true;
+  }
+ }
  return false;
 }
 
@@ -289,10 +301,15 @@ function storyGenerationRequest(body={}) {
   const playerPhysicalText=performedStages.length?performedStages.join(' '):latestAction;
   const stageDirection=performedStages.length>0||
     /^(?:(?:I|Ana|she|he|my character)\s+)?(?:aims?|aiming|takes?\s+aim|reloads?|reloading|raising|raises|draws|drawing|fires|firing|shoots|shooting|runs|running|grabs|grabbing|picks\s+up|starts\s+crying)\b/i.test(latestAction.replace(/^\*+|\*+$/g,'').trim());
+  // Older Android builds can submit a normal question in Do mode. Interpret
+  // the player's actual words so a why-question never evades answer checks.
+  const standaloneQuestion=!isDirectorTurn&&!performedStages.length&&
+    (/\?/.test(latestAction)||/^[\s'"“]*(?:who|what|where|when|why|how|which|can|could|would|will|should|do|did|does|are|is|was|were|have|has)\b/i.test(latestAction))&&
+    !/^\s*(?:I\s+)?(?:look(?:s|ed|ing)?|walk(?:s|ed|ing)?|stand(?:s|ing)?|sit(?:s|ting)?|reach(?:es|ed|ing)?|grab(?:s|bed|bing)?|drive|driving|run|running|fight(?:s|ing)?|open(?:s|ed|ing)?|move(?:s|d|ing)?)\b/i.test(latestAction);
   // An explicit Say command ("Shoot!") stays speech even if the word
   // is also a physical verb. Only starred stage directions override it.
   const isSpokenTurn=!isDirectorTurn&&
-    ((declaredSpeech&&!npcOrder?.playerPhysicalBefore&&!performedStages.length)||(!!npcOrder&&!npcOrder.playerPhysicalBefore&&!performedStages.length));
+    ((declaredSpeech&&!npcOrder?.playerPhysicalBefore&&!performedStages.length)||(!!npcOrder&&!npcOrder.playerPhysicalBefore&&!performedStages.length)||standaloneQuestion);
   const isDirectQuestion=isSpokenTurn&&(/\?/.test(latestAction)||/^(?:who|what|where|why|when|how|which)\b/i.test(latestAction));
   const whoQuestion=isDirectQuestion&&/^(?:who\b|who's\b|who is\b)/i.test(latestAction);
   const whyQuestion=isDirectQuestion&&/\bwhy\b/i.test(latestAction);
@@ -460,18 +477,28 @@ function normalizeStory(raw,source){
     .map(e=>({type:clean(e.type||'transfer',20),item:clean(e.item,100),
       from:clean(e.from,65)||'world',to:clean(e.to,65)||'world',
       quantity:Math.max(1,Math.min(99,Math.floor(Number(e.quantity)||1))),location:clean(e.location,25)})):[];
-  const seenWords=(source.recentUtterances||[]).map(x=>String(x).toLowerCase().match(/[a-z]{3,}/g)||[]);
+  const tokens=value=>String(value||'').toLowerCase().replace(/[’‘]/g,"'").replace(/\b(you|we|they|i)'re\b/g,'$1 are').match(/[a-z]{2,}/g)||[];
+  const seenWords=(source.recentUtterances||[]).map(tokens);
   const repeats=value=>{
-   const now=new Set(String(value||'').toLowerCase().match(/[a-z]{3,}/g)||[]);
+   const current=tokens(value),now=new Set(current.filter(word=>word.length>=3));
    return now.size>=3&&seenWords.some(words=>{
-    const before=new Set(words);
-    return before.size>=3&&[...now].filter(word=>before.has(word)).length/Math.min(now.size,before.size)>=0.7;
+    const before=new Set(words.filter(word=>word.length>=3));
+    const highOverlap=before.size>=3&&[...now].filter(word=>before.has(word)).length/Math.min(now.size,before.size)>=0.7;
+    // Catch recycled refrains embedded in otherwise rephrased replies:
+    // "you're stuck with me" must not be reused across scene after scene.
+    const longPhrases=new Set();
+    for(let i=0;i+3<words.length;i++)longPhrases.add(words.slice(i,i+4).join(' '));
+    const sameRefrain=current.some((_,i)=>i+3<current.length&&longPhrases.has(current.slice(i,i+4).join(' '))&&
+      current.slice(i,i+4).some(word=>word.length>=4));
+    return highOverlap||sameRefrain;
    });
   };
+  const originalDialogueCount=dialogue.length;
   dialogue=dialogue.filter(d=>!repeats(d.text)).map(d=>({...d,text:d.text.slice(0,170)}));
   const filteredLine=repeats(lineRaw)||dialogue.some(d=>d.text.trim().toLowerCase()===lineRaw.trim().toLowerCase())?'':lineRaw;
   const playerSpace=cleanPlayerSpace(result.playerSpace,source.playerSpace);
   return {speaker,line:playerEcho?'':filteredLine,narrative,dialogue,choices,itemEvents,playerSpace,
+    repeatedNpcReply:source.isSpokenTurn&&originalDialogueCount>0&&dialogue.length===0,
     resolvedConflict:source.forceEncounterEnd&&encounterEnded(narrative)?source.exhaustedEncounter:'',
     title:clean(result.title,110),label:clean(result.label,95),
     mood:clean(result.mood,60),decisionPoint:result.decisionPoint===true,
@@ -512,10 +539,17 @@ function orderedNpcTurnsWeaponOnPlayer(result,source) {
 }
 function whyResponseMissing(result,source){
  if(!source.whyQuestion)return false;
- const reply=[result.line,...(result.dialogue||[]).map(d=>d.text)].filter(Boolean)[0]||'';
+ // The visible NPC speech takes precedence over any narrator line.
+ const reply=[...(result.dialogue||[]).map(d=>d.text),result.line].filter(Boolean)[0]||'';
  const reason=/\b(?:because|since|so (?:you|I|we|that)|to (?:make|keep|watch|protect|help|check|comfort)|in order to|wanted to|needed to|had to|thought|worried|afraid|after (?:you|we)|when (?:you|we)|you (?:were|had|passed|fell)|I (?:wanted|needed|thought|chose)|I (?:couldn.t|could not|didn.t) (?:leave|sleep|want)|keeping watch|watching (?:the door|you)|I (?:like|love|care))\b/i;
  const honestUncertainty=/\b(?:don.t know|do not know|not sure|can.t explain|cannot explain|rather not say|won.t tell you)\b/i;
- return !reason.test(reply)&&!honestUncertainty.test(reply);
+ if(honestUncertainty.test(reply))return false;
+ if(!reason.test(reply))return true;
+ // Answer the actual "why are you IN BED with me" question. Generic claims
+ // of affection or "you're stuck with me" are not explanations.
+ const bedQuestion=/\b(?:in|on)\s+(?:a\s+|the\s+|my\s+|our\s+)?bed\b|\bbed with me\b/i.test(source.latestAction||'');
+ const situatedReason=/\b(?:bed|blanket|sleep|sleeping|slept|asleep|passed out|fainted|unconscious|collapsed|hurt|injured|wounded|cold|shiver|warm|comfort|watch|protect|safe|danger|alone|waking up|wake up|leave you|left you|keep you company|tired|rest|held you|hold you)\b/i;
+ return bedQuestion&&!situatedReason.test(reply);
 }
 async function enforceCommandOwnership(result,source,options){
  const spatialError=spatialDrift(result,source)||tableauDrift(result,source);
@@ -526,7 +560,8 @@ async function enforceCommandOwnership(result,source,options){
  const npcReply=[result.line,...(result.dialogue||[]).map(d=>d.text)].join(' ');
  const topicError=source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test(npcReply)&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test(npcReply);
  const whyError=whyResponseMissing(result,source);
- if(!speechError&&!aimError&&!topicError&&!whyError&&!friendlyFireError&&!spatialError&&!encounterError)return result;
+ const repetitionError=!!result.repeatedNpcReply;
+ if(!speechError&&!aimError&&!topicError&&!whyError&&!friendlyFireError&&!spatialError&&!encounterError&&!repetitionError)return result;
  console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
  const correction=spatialError?
    'CRITICAL SPATIAL CORRECTION: The established physical tableau is '+JSON.stringify(source.playerSpace)+'. The protagonist stays on the same furniture, in the same pose and orientation, touching the same companion and beneath the same blanket unless a named action physically changes those details. Only a named NPC can move an unconscious body. Correct prose, playerSpace AND visualPrompt together.':
@@ -536,16 +571,17 @@ async function enforceCommandOwnership(result,source,options){
    'CRITICAL CORRECTION: The ordered NPC '+source.spokenRecipient+' wrongly aimed a weapon at the player '+source.protagonist+'. The player ordered an NPC action, not betrayal or friendly fire. Keep any established driver driving and make the NPC aim toward the actual external threat instead.':
    topicError?
    'CRITICAL CORRECTION: The player just asked WHO? The NPC must answer that question directly, or plainly admit uncertainty and cite sensory evidence. A reply about having or not having a gun does NOT answer that question. Do not recycle weapon dialogue.':whyError?
-   'CRITICAL CORRECTION: The player just asked a WHY question. The first NPC reply MUST give a clear, situation-specific reason, or explain exactly why the NPC cannot answer. Warm reassurance or playful teasing can follow, but do not substitute them for the answer.':
+   'CRITICAL CORRECTION: The player just asked a WHY question. The first NPC reply MUST explain the actual reason and specific circumstances, especially why the NPC is sharing a bed with the player when asked. If the player passed out or needed warmth, care, safety or company, say that precisely (only if supported by established events). Generic affection, reassurance, "you are stuck with me", or teasing DOES NOT answer. Otherwise admit honest uncertainty.':
+   repetitionError?'CRITICAL DIALOGUE CORRECTION: Every proposed NPC reply was a recycled version of prior dialogue. Give a new, direct response to the player in distinctive natural speech, with a fresh fact or decision; do not repeat any four-word phrase from recent conversation.':
    speechError?'CRITICAL CORRECTION: A prior draft wrongly made the player '+source.protagonist+' do the NPC command. The addressee '+source.spokenRecipient+' owns that action independently; the player continues only physical actions explicitly named in their turn.':
    'CRITICAL CORRECTION: The player '+source.protagonist+' AIMED OR PREPARED ONLY. The player DID NOT pull the trigger. No player gunshot, fired bullet, muzzle flash or recoil is permitted. Another actor or the monster may make a consequential move. Show the exact aiming posture, do not substitute firing.';
  const retry=await client.responses.create({
    ...source.payload,
    instructions:source.payload.instructions+' '+correction,
-   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
+   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':repetitionError?'The NPC repeated prior dialogue instead of saying something new.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
  },options);
  const corrected=normalizeStory(retry.output_text||'',source);
- if((spatialDrift(corrected,source)||tableauDrift(corrected,source))||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||whyResponseMissing(corrected,source)||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
+ if((spatialDrift(corrected,source)||tableauDrift(corrected,source))||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||whyResponseMissing(corrected,source)||corrected.repeatedNpcReply||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
    throw Error('AI could not respect the requested player action');
  return corrected;
 }
@@ -935,4 +971,5 @@ app.listen(port, () => {
   if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
     console.error('NightFall Klein model benchmark startup',String(error?.message||error).slice(0,100))),2100);
 });
+
 

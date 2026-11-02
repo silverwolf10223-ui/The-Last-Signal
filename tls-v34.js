@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-dialogue-838';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-dialogue-839';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -636,6 +636,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const namedOrder=/^\s*(?:hey\s+)?[A-Z][A-Za-z'-]{1,40}\s*[,!:]\s*(?:shoot|fire|unload|reload|aim|cover|drive|run|move|follow|attack|help|stop)\b/i.test(phrase);
     const physicalBefore=/^\s*(?:I\s+)?(?:(?:was|am|keep|kept|continue|continued)\s+)?(?:driv(?:e|es|ing)|steer(?:s|ing)?|run(?:s|ning)?|aim(?:s|ing)?|hold(?:s|ing)?|fight(?:s|ing)?)\b/i.test(phrase);
     if(chosenMode==='Do'&&(npcOrder||namedOrder)&&!physicalBefore&&!/^\*/.test(phrase))return 'Say';
+    // A plain question is dialogue even if the composer remembers its prior
+    // Do selection. Do not turn mixed stage directions into spoken-only turns.
+    const plainQuestion=(/\?/.test(phrase)||/^[\s'"“]*(?:who|what|where|when|why|how|which|can|could|would|will|should|do|did|does|are|is|was|were|have|has)\b/i.test(phrase))&&
+      !/\*[^*\n]{2,300}\*/.test(phrase)&&
+      !/^\s*(?:I\s+)?(?:look(?:s|ed|ing)?|walk(?:s|ed|ing)?|stand(?:s|ing)?|sit(?:s|ting)?|reach(?:es|ed|ing)?|grab(?:s|bed|bing)?|drive|driving|run|running|fight(?:s|ing)?|open(?:s|ed|ing)?|move(?:s|d|ing)?)\b/i.test(phrase);
+    if(chosenMode==='Do'&&plainQuestion)return 'Say';
     if(chosenMode!=='Say')return chosenMode;
     // Respect explicit Say selection. "Shoot!" is a spoken command, not
     // the player firing. Fully starred *actions* remain physical roleplay.
