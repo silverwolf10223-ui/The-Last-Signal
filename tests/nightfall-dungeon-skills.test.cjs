@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const E=require('../tls-v55-engine.js');
 const make=()=>E.make('The Hollow Vault');
 
@@ -42,6 +43,30 @@ assert.equal(resumed.dungeon.floor,0);
 assert.equal(E.descendDungeon(resumed),1);
 assert.equal(resumed.dungeon.visited.includes('Hollow Vault · Floor 1'),true);
 assert.equal(b.dungeon,undefined,'no cross-story contamination');
+
+
+const healRun=make(),healing=[{name:'Healing Potion',qty:1},{name:'Training Sword',qty:1,equipped:true}];
+E.startBattle(healRun,'Skeleton',1);
+E.battle(healRun,'heal',healing);
+assert.equal(healing[0].qty,0,'healing must consume a real inventory item');
+assert.throws(()=>E.battle(healRun,'heal',healing),/No Healing Potion/);
+assert.equal(E.resolveAttempt(a,'I shoot the gun',{mode:'Do',inventory:gear}).skill,'agility');
+
+const cinematic=fs.readFileSync('tls-v34.js','utf8');
+const followStart=cinematic.indexOf('function followActionUnresolved(');
+const followEnd=cinematic.indexOf('function parseLocal(',followStart);
+assert.ok(followStart>0&&followEnd>followStart,'follow guard exists');
+const follow=vm.runInNewContext(cinematic.slice(followStart,followEnd)+
+ '\n({check:followActionUnresolved,complete:completeFollowBeat})');
+const ana={character:{name:'Ana'}};
+assert.equal(follow.check({narrative:'The Classmate tells Ana to follow her.'},'*follow classmate*','Do',ana),true);
+assert.equal(follow.check({narrative:'Ana follows the Classmate into the stairwell.'},'*follow classmate*','Do',ana),false);
+assert.equal(follow.check({narrative:'Ana tries to follow, but a collapsed wall blocks her.'},'*follow classmate*','Do',ana),false);
+const resolved=follow.complete({narrative:'The Classmate keeps telling Ana to follow'},'*follow classmate*',ana,
+ {label:'School corridor',text:'The two girls duck beneath a falling wall as the gap closes.'});
+assert.match(resolved.narrative,/Ana follows the Classmate through the narrow opening/);
+assert.match(resolved.visualPrompt,/Both characters are GIRLS/);
+assert.match(cinematic,/data=completeFollowBeat\(data,action,p,previous\)/);
 
 const ui=fs.readFileSync('tls-v55-rpg.js','utf8');
 const life=fs.readFileSync('nightfall-life-mode.js','utf8');
