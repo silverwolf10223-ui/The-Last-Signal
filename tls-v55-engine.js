@@ -41,7 +41,7 @@ function resolveAttempt(s,action,options={}){s=ensure(s);const mode=String(optio
  if(mode!=='Do')return null;const text=trim(action,500).replace(/^\*+|\*+$/g,'').trim();
  if(!/(?:\b(?:try|attempt|swing|slash|stab|strike|attack|shoot|fire|dodge|sneak|hide|climb|jump|pick|disarm|unlock|persuade|convince|cast|spell|break|smash|lift|push|force|escape|parry|block|search|investigate)\b)/i.test(text))return null;
  let stat='intellect';
- if(/\b(?:swing|slash|stab|sword|dagger|blade|dodge|sneak|hide|climb|jump|escape|parry|bow|aim)\b/i.test(text))stat='agility';
+ if(/\b(?:swing|slash|stab|sword|dagger|blade|dodge|sneak|hide|climb|jump|escape|parry|bow|aim|shoot|fire|rifle|pistol|gun)\b/i.test(text))stat='agility';
  else if(/\b(?:break|smash|lift|push|force|punch|grapple|shield|axe|hammer)\b/i.test(text))stat='strength';
  else if(/\b(?:cast|spell|magic|mana|rune|enchant)\b/i.test(text))stat='magic';
  else if(/\b(?:persuade|convince|negotiate|charm|intimidate|deceive)\b/i.test(text))stat='charisma';
@@ -107,13 +107,13 @@ function roll(s,skill='agility',difficulty=null){if(!s.hero.stats[skill])throw E
  const row={skill,die,bonus,training,total,dc,pass,at:Date.now()};s.checks.unshift(row);s.checks=s.checks.slice(0,45);log(s,'dice',`${skill} d20 ${die} ${bonus>=0?'+':''}${bonus} = ${total} / ${dc} · ${pass?'SUCCESS':'FAILURE'}`);return row;}
 function startBattle(s,name='Unknown enemy',difficulty=1,boss=false){if(s.combat)throw Error('A battle is already active');const tier=clamp(Math.round(difficulty),1,20),maxHp=(boss?75:38)+tier*16;
  s.combat={enemy:trim(name,80)||'Unknown enemy',level:tier,boss:!!boss,maxHp,hp:maxHp,phase:1,turn:1,guard:false,ended:false,log:[],at:Date.now()};log(s,'battle','Battle started against '+s.combat.enemy);return s.combat;}
-function battle(s,action){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false;
+function battle(s,action,inventory=[]){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false;
  if(action==='escape'){const r=roll(s,'agility',10+b.level);if(r.pass){s.combat=null;log(s,'battle','Escaped from '+b.enemy);return {finished:true,text:'You escaped the encounter.'}}note='Escape failed. ';}
  else if(action==='talk'){const r=roll(s,'charisma',11+b.level);if(r.pass){s.combat=null;log(s,'battle','Resolved fight peacefully with '+b.enemy);exp(s,15+b.level*4,'Negotiation');return {finished:true,text:'You resolved the encounter without violence.'}}note='Negotiation failed. ';}
- else if(action==='heal'){if(h.coins<8)throw Error('Healing supplies cost 8 coins');h.coins-=8;h.hp=clamp(h.hp+25,0,h.maxHp);note='Recovered 25 HP. ';}
+ else if(action==='heal'){const potion=inventory.find(i=>i&&Number(i.qty)>0&&/healing potion/i.test(String(i.name)));if(!potion)throw Error('No Healing Potion in inventory');potion.qty--;h.hp=clamp(h.hp+25,0,h.maxHp);note='Used a Healing Potion and recovered 25 HP. ';}
  else if(action==='defend'){b.guard=true;note='You brace for the next attack. ';}
  else if(action==='skill'){if(h.energy<10)throw Error('Not enough energy (requires 10)');h.energy-=10;const r=roll(s,'magic',11+b.level);const dmg=r.pass?Math.max(4,12+randomInt(12)+Math.floor(h.stats.magic/2)):3;b.hp=Math.max(0,b.hp-dmg);note=`Special skill inflicted ${dmg} damage. `;}
- else if(action==='attack'){const attackStat=Array.isArray(arguments[2])&&arguments[2].some(i=>i?.equipped&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
+ else if(action==='attack'){const attackStat=Array.isArray(inventory)&&inventory.some(i=>i?.equipped&&Number(i.qty)>0&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
  else throw Error('Unknown battle action');
  if(b.hp<=0){s.combat=null;won=true;const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
  else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
