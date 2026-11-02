@@ -550,7 +550,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           ', inventory '+(gear.join(', ')||'empty')+
           ', room '+(a.dungeon?.currentRoom?.name||'Guild Academy')+
           ', hazard '+(a.dungeon?.currentRoom?.hazard||'none')+
-          ', enemy '+(a.combat?.enemy||a.dungeon?.currentRoom?.enemy||'none')+'. Never invent equipment or change numeric outcomes.').slice(0,720);
+          ', enemy '+(a.combat?.enemy||a.dungeon?.currentRoom?.enemy||'none')+
+          ', enemy HP '+(a.combat?.hp??'none')+'/'+(a.combat?.maxHp??'none')+'. Never invent equipment or change numeric outcomes.').slice(0,720);
       })(),
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
@@ -837,7 +838,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       input.value='';toggleReader(false);
       if(chosenMode==='Direct')setMode('Do');
-      showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
+      showStatus(roll?(roll.blocked?'Blocked: '+roll.reason:roll.skill+' '+roll.total+'/'+roll.dc+' · '+roll.outcome+(typeof roll.damage==='number'?' · '+roll.damage+' damage':'')+(roll.enemy?' · '+roll.enemy+' HP '+roll.enemyHp+'/'+roll.enemyMaxHp:'')):'');
     }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
       if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
       if(!active()||storyEpoch!==epoch)return;
