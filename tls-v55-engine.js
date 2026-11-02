@@ -49,10 +49,11 @@ function descendDungeon(s){s=ensure(s);if(!s.dungeon)throw Error('This is not a 
  d.currentRoom=room;d.rooms=Array.isArray(d.rooms)?d.rooms:[];d.rooms.push(room);d.rooms=d.rooms.slice(-99);
  if(!d.visited.includes(room.name))d.visited.push(room.name);d.visited=d.visited.slice(-100);
  place(s,room.name,1);change(s,'Explored '+room.name+'. Hazard: '+room.hazard+'. Enemy identity: '+room.enemy+'.');
+ const enemy=startBattle(s,room.enemy,Math.min(8,Math.ceil(d.floor/6)),d.floor===99);if(!enemy.boss){enemy.maxHp=26+Math.min(70,d.floor*3);enemy.hp=enemy.maxHp;}
  return d.floor;}
 function resolveAttempt(s,action,options={}){s=ensure(s);const mode=String(options.mode||'Do');
  if(mode!=='Do')return null;const text=trim(action,500).replace(/^\*+|\*+$/g,'').trim();
- if(!/(?:\b(?:try|attempt|swing|slash|stab|strike|attack|shoot|fire|dodge|sneak|hide|climb|jump|pick|disarm|unlock|persuade|convince|cast|spell|break|smash|lift|push|force|escape|parry|block|search|investigate)\b)/i.test(text))return null;
+ if(!/(?:\b(?:try|attempt|swing|slash|stab|strike|attack|punch|kick|shoot|fire|dodge|sneak|hide|climb|jump|pick|disarm|unlock|persuade|convince|cast|spell|break|smash|lift|push|force|escape|parry|block|search|investigate)\b)/i.test(text))return null;
  let stat='intellect';
  if(/\b(?:swing|slash|stab|sword|dagger|blade|dodge|sneak|hide|climb|jump|escape|parry|bow|aim|shoot|fire|rifle|pistol|gun)\b/i.test(text))stat='agility';
  else if(/\b(?:break|smash|lift|push|force|punch|grapple|shield|axe|hammer)\b/i.test(text))stat='strength';
@@ -65,7 +66,14 @@ function resolveAttempt(s,action,options={}){s=ensure(s);const mode=String(optio
   if(!owned){const blocked={skill:stat,die:0,bonus:0,total:0,dc:clamp(options.difficulty??s.rules.difficulty,2,30),pass:false,blocked:true,reason:'No '+weapon[1]+' in inventory',outcome:'failure',action:text,at:Date.now()};
    s.checks.unshift(blocked);s.checks=s.checks.slice(0,45);log(s,'dice','Action blocked: '+blocked.reason);return blocked;}
  }
- const result=roll(s,stat,options.difficulty);result.outcome=result.pass?'success':'failure';result.action=text;
+ const combatAttack=/\b(?:swing|slash|stab|strike|attack|shoot|fire|hit|punch|kick)\b/i.test(text);
+ const result=roll(s,stat,s.combat&&combatAttack?9+s.combat.level:options.difficulty);
+ result.outcome=result.pass?'success':'failure';result.action=text;
+ if(s.dungeon&&s.combat&&combatAttack){
+   const effect=battle(s,'attack',options.inventory||[],result);
+   result.damage=effect.damage;result.counterDamage=effect.counterDamage;
+   result.enemy=effect.enemy;result.enemyHp=effect.enemyHp;result.enemyMaxHp=effect.enemyMaxHp;result.victory=effect.finished;
+ }
  return result;}
 
 const trim=(x,n=200)=>String(x??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
@@ -130,17 +138,17 @@ function roll(s,skill='agility',difficulty=null){if(!s.hero.stats[skill])throw E
  const row={skill,die,bonus,training,total,dc,pass,at:Date.now()};s.checks.unshift(row);s.checks=s.checks.slice(0,45);log(s,'dice',`${skill} d20 ${die} ${bonus>=0?'+':''}${bonus} = ${total} / ${dc} · ${pass?'SUCCESS':'FAILURE'}`);return row;}
 function startBattle(s,name='Unknown enemy',difficulty=1,boss=false){if(s.combat)throw Error('A battle is already active');const tier=clamp(Math.round(difficulty),1,20),maxHp=(boss?75:38)+tier*16;
  s.combat={enemy:trim(name,80)||'Unknown enemy',level:tier,boss:!!boss,maxHp,hp:maxHp,phase:1,turn:1,guard:false,ended:false,log:[],at:Date.now()};log(s,'battle','Battle started against '+s.combat.enemy);return s.combat;}
-function battle(s,action,inventory=[]){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false;
+function battle(s,action,inventory=[],preRolled=null){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false,playerDamage=0,counterDamage=0;
  if(action==='escape'){const r=roll(s,'agility',10+b.level);if(r.pass){s.combat=null;log(s,'battle','Escaped from '+b.enemy);return {finished:true,text:'You escaped the encounter.'}}note='Escape failed. ';}
  else if(action==='talk'){const r=roll(s,'charisma',11+b.level);if(r.pass){s.combat=null;log(s,'battle','Resolved fight peacefully with '+b.enemy);exp(s,15+b.level*4,'Negotiation');return {finished:true,text:'You resolved the encounter without violence.'}}note='Negotiation failed. ';}
  else if(action==='heal'){const potion=inventory.find(i=>i&&Number(i.qty)>0&&/healing potion/i.test(String(i.name)));if(!potion)throw Error('No Healing Potion in inventory');potion.qty--;h.hp=clamp(h.hp+25,0,h.maxHp);note='Used a Healing Potion and recovered 25 HP. ';}
  else if(action==='defend'){b.guard=true;note='You brace for the next attack. ';}
  else if(action==='skill'){if(h.energy<10)throw Error('Not enough energy (requires 10)');h.energy-=10;const r=roll(s,'magic',11+b.level);const dmg=r.pass?Math.max(4,12+randomInt(12)+Math.floor(h.stats.magic/2)):3;b.hp=Math.max(0,b.hp-dmg);note=`Special skill inflicted ${dmg} damage. `;}
- else if(action==='attack'){const attackStat=Array.isArray(inventory)&&inventory.some(i=>i?.equipped&&Number(i.qty)>0&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
+ else if(action==='attack'){const attackStat=Array.isArray(inventory)&&inventory.some(i=>i?.equipped&&Number(i.qty)>0&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=preRolled||roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);playerDamage=dmg;note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
  else throw Error('Unknown battle action');
- if(b.hp<=0){s.combat=null;won=true;const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
- else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
- log(s,'battle',note);if(s.combat){b.log.unshift(note);b.log=b.log.slice(0,LIMITS.combatLog)}return {finished:won,text:note};}
+ if(b.hp<=0){s.combat=null;won=true;if(s.dungeon?.currentRoom&&s.dungeon.currentRoom.enemy===b.enemy){s.dungeon.currentRoom.cleared=true;if(!s.dungeon.cleared.includes(s.dungeon.currentRoom.name))s.dungeon.cleared.push(s.dungeon.currentRoom.name);}const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
+ else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);counterDamage=damage;note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
+ log(s,'battle',note);if(s.combat){b.log.unshift(note);b.log=b.log.slice(0,LIMITS.combatLog)}return {finished:won,text:note,damage:playerDamage,counterDamage,enemy:b.enemy,enemyHp:b.hp,enemyMaxHp:b.maxHp};}
 function rest(s){if(s.combat)throw Error('You cannot rest during a battle');advance(s,8);s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+40);s.hero.energy=s.hero.maxEnergy;log(s,'rest','Restored HP and energy');}
 const recipes=[{name:'Healing Potion',materials:'Herbs',cost:8,type:'Consumables'},{name:'Iron Dagger',materials:'Iron Ore',cost:15,type:'Weapons'},{name:'Mana Charm',materials:'Moon Dust',cost:18,type:'Equipment'},{name:'Traveler Cloak',materials:'Cloth',cost:10,type:'Armor'}];
 function craft(s,name,inventory){const recipe=recipes.find(r=>r.name===name);if(!recipe)throw Error('Unknown recipe');const item=inventory.find(x=>x.name.toLowerCase()===recipe.materials.toLowerCase()&&x.qty>0);if(!item)throw Error('Requires '+recipe.materials);if(s.hero.coins<recipe.cost)throw Error('Requires '+recipe.cost+' coins');
