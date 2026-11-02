@@ -584,6 +584,50 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return (moment+' Continuation of the same anime scene. Location: '+location+
       '. Surroundings: '+environment+'. Same established cast, faces and clothes; no assumed outcome or text in art.').slice(0,430);
   }
+  function enforceDungeonBeat(data,roll,action,hero){
+    if(!roll||!data||typeof data!=='object')return data;
+    const contents=[data.narrative,data.visualPrompt,data.line,...(data.dialogue||[]).map(d=>d.text)].join(' ');
+    const phrase=value=>String(value||'').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+    const actor=phrase(hero)?'(?:you|'+phrase(hero)+')':'you';
+    const enemy=phrase(roll.enemy),enemyName=String(roll.enemy||'').trim();
+    const attack=/\b(?:swing|slash|stab|strike|attack|punch|kick|shoot|fire)\b/i.test(action||'');
+    let wrong=false;
+    if(roll.blocked){
+      const used=new RegExp('\\b'+actor+'\\b[^.!?]{0,35}\\b(?:swings?|slashes?|stabs?|fires?|shoots?|draws?|wields?)\\b','i');
+      const denied=/\b(?:cannot|can.t|couldn.t|unable|no (?:sword|gun|rifle|pistol|bow|weapon)|empty hands|unarmed|tries? to|attempts? to|fails? to|without a)\b/i;
+      wrong=used.test(contents)&&!denied.test(contents);
+      if((data.itemEvents||[]).some(e=>/^(?:pickup|take|equip)$/i.test(String(e.type||''))&&
+        /\b(?:sword|dagger|bow|gun|rifle|pistol|axe|spear|hammer)\b/i.test(String(e.item||''))))wrong=true;
+    }
+    if(enemy){
+      if(roll.victory){
+        const alive=new RegExp('\\b'+enemy+'\\b[^.!?]{0,90}\\b(?:still\\s+(?:stands?|fights?)|(?:continues?|keeps?)\\s+(?:fighting|attacking)|gets?\\s+back\\s+up|lunges?\\s+again|attacks?\\s+again)\\b','i');
+        if(alive.test(contents))wrong=true;
+      }else if(Number(roll.enemyHp)>0){
+        const dead=new RegExp('\\b'+enemy+'\\b[^.!?]{0,80}\\b(?:dies?|dead|lifeless|slain|is defeated|collapses? dead)\\b','i');
+        if(dead.test(contents))wrong=true;
+      }
+      if(attack&&!roll.pass){
+        const hit=new RegExp('\\b'+actor+'\\b[^.!?]{0,90}\\b(?:hits?|wounds?|injures?|pierces?|impales?|kills?|slays?)\\s+(?:the\\s+)?'+enemy+'\\b','i');
+        const damage=new RegExp('\\b'+enemy+'\\b[^.!?]{0,60}\\b(?:takes?|suffers?)\\s+\\d+\\s+(?:damage|hp)\\b','i');
+        if(hit.test(contents)||damage.test(contents))wrong=true;
+      }
+    }else if(attack&&!roll.pass&&!roll.blocked&&
+      /\b(?:blade|sword|arrow|shot|attack|strike)\b[^.!?]{0,40}\b(?:hits?|connects?|lands?|pierces?|wounds?)\b/i.test(contents))wrong=true;
+    if(!wrong)return data;
+    const name=String(hero||'You').replace(/[\r\n]/g,' ').slice(0,70);
+    let narrative='';
+    if(roll.blocked)narrative=name+' cannot use the missing equipment: '+String(roll.reason||'item not owned').slice(0,110)+'. The attempted action fails; no unowned weapon appears.';
+    else if(attack&&enemyName){
+      narrative=roll.pass?
+        name+' strikes '+enemyName+' for '+Math.max(0,Number(roll.damage)||0)+' damage. '+(roll.victory?'The enemy is defeated and can no longer fight.':enemyName+' remains active at '+roll.enemyHp+'/'+roll.enemyMaxHp+' HP.'):
+        name+' attacks '+enemyName+' but misses completely. The enemy takes no damage and remains at '+roll.enemyHp+'/'+roll.enemyMaxHp+' HP.';
+      if(Number(roll.counterDamage)>0)narrative+=' The counterattack costs '+name+' '+roll.counterDamage+' HP.';
+    }else narrative=name+' attempts the action, but the '+String(roll.skill||'attribute')+' check '+(roll.pass?'succeeds':'fails')+' ('+roll.total+' vs DC '+roll.dc+'). The immediate consequence is settled by the dice.';
+    console.warn('NightFall: replaced an offline or uncorrected AI beat that contradicted the verified dungeon result');
+    return {...data,narrative,visualPrompt:'Illustrate exactly this verified dungeon outcome: '+narrative,
+      line:'',dialogue:[],choices:[],itemEvents:[]};
+  }
   async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null,visualPlan=''){
     const c=contextFor(action,chosenMode,roll,choiceMeta);
     const dialogue=dialoguePlan(action,chosenMode,c.current,progress());
@@ -598,7 +642,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
       const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. If verifiedRoll is supplied, its pass/blocked result is FINAL: failed weapon attacks miss and no missing equipment appears; successes must actually succeed. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
-      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,dungeonContext:c.dungeonContext,scene:c.scene,
+      const critical={action:c.action,mode:c.actionMode,hero:c.hero,verifiedRoll:c.roll||null,
+        dungeonContext:String(c.dungeonContext||'').slice(0,560)};
+      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
         action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
@@ -606,13 +652,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
         decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),verifiedRoll:c.roll||null,
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
-      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1900)):(system+'\n'+JSON.stringify(compact).slice(0,1900));
+      const required='VERIFIED ACTION AND DICE (NEVER OVERRIDE): '+JSON.stringify(critical);
+      const supporting='\nSAVED STORY CONTEXT: '+JSON.stringify(compact).slice(0,Math.max(260,1900-required.length-24));
+      const localContext=required+supporting;
+      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,localContext):(system+'\n'+localContext);
       const started=performance.now();
       const raw=await window.TLSOfflineAI.generate(prompt,115);
       const ms=Math.round(performance.now()-started);
       console.info('AI OFFLINE STORY:',ms+'ms');
       window.dispatchEvent(new CustomEvent('nightfall:offline-performance',{detail:{kind:'story scene',ms}}));
-      return parseLocal(raw);
+      return enforceDungeonBeat(parseLocal(raw),c.roll,action,c.hero);
     };
     // Respect the setting. Connectivity does not grant permission to switch
     // from the selected on-device model to online text generation.
@@ -781,6 +830,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try{
       let data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
       if(chosenMode==='Do')data=completeFollowBeat(data,action,p,previous);
+      if(roll)data=enforceDungeonBeat(data,roll,action,p.character?.name||world()?.hero);
       if(!active()||storyEpoch!==epoch){if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);return;}
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
