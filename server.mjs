@@ -197,9 +197,13 @@ function tableauDrift(result,source){
  return false;
 }
 
-function encounterOverstayed(current,memory) {
- const turns=[current?.text||'',...(memory||[]).slice(-7).map(m=>m?.result||'')].map(s=>String(s).toLowerCase());
+function encounterOverstayed(current,memory,ongoing={}) {
+ const turns=[current?.text||'',...(memory||[]).slice(-12).map(m=>m?.result||'')].map(s=>String(s).toLowerCase());
  for(const [name,re] of [['intruders',/\b(?:intruders?|attackers?|raiders?)\b/],['monsters',/\b(?:monsters?|creatures?)\b/],['soldiers',/\b(?:soldiers?|gunmen|troops)\b/]]) {
+  const prior=ongoing&&typeof ongoing==='object'?ongoing[name]:null;
+  // The Android save knows about earlier beats that no longer fit in the
+  // server's short context window. End a drawn-out active confrontation.
+  if(prior&&Number(prior.mentions)>=8&&Number(prior.lastMentionAgo)<=4)return name;
   if(re.test(turns[0])&&turns.slice(1).filter(s=>re.test(s)).length>=3)return name;
  }
  return '';
@@ -336,13 +340,13 @@ function storyGenerationRequest(body={}) {
   const aimingOnly=!isSpokenTurn&&/\b(?:aims?|aimed|aiming|takes?\s+aim|point(?:s|ing)? (?:my |the )?(?:gun|weapon)|line up (?:a |the )?shot|ready (?:my |the )?(?:gun|weapon)|prepar(?:e|ing) to (?:shoot|fire|kill))\b/i.test(playerPhysicalText)&&
     !/\b(?:shoots|shooting|shot|fired|firing|fires|squeez(?:e|es|ing) (?:the )?trigger|pull(?:s|ing)? (?:the )?trigger)\b/i.test(playerPhysicalText);
   const reloadingOnly=!isSpokenTurn&&/\breload(?:s|ed|ing)?\b/i.test(playerPhysicalText);
-  const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
+  const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-12):[];
   const recentUtterances=[clean(current?.line,300),...recentTurns.flatMap(m=>String(m?.dialogue||'').split(/\s*\|\s*/).map(x=>x.replace(/^[^:]{1,70}:\s*/,'')))].filter(Boolean);
   const previousPhysicalScene=priorScene&&typeof priorScene==='object'?priorScene:current;
   const playerSpace=recoverPhysicalDetails(cleanPlayerSpace(body.playerSpace||continuity?.playerSpace,inferPlayerSpace(previousPhysicalScene?.text,previousPhysicalScene?.label)),previousPhysicalScene,recentMemory);
   const resolvedConflicts=Array.isArray(body.resolvedConflicts)?body.resolvedConflicts.slice(-15).map(x=>clean(x,60).toLowerCase()):[];
-  const exhaustedEncounter=encounterOverstayed(previousPhysicalScene,recentMemory);
-  const forceEncounterEnd=!!exhaustedEncounter&&!resolvedConflicts.includes(exhaustedEncounter);
+  const exhaustedEncounter=encounterOverstayed(previousPhysicalScene,recentMemory,body.ongoingEncounters);
+  const forceEncounterEnd=!!exhaustedEncounter&&!resolvedConflicts.includes(exhaustedEncounter)&&!isDirectQuestion;
   const previousWeaponWarning=!isDirectQuestion&&(recentTurns.some(m=>isWeaponWarning(m?.dialogue))||isWeaponWarning(current?.line));
   const stalledBeats=recentTurns.slice(-5).filter(m=>{
     const t=clean(m?.result,330).toLowerCase();
@@ -539,17 +543,26 @@ function orderedNpcTurnsWeaponOnPlayer(result,source) {
 }
 function whyResponseMissing(result,source){
  if(!source.whyQuestion)return false;
- // The visible NPC speech takes precedence over any narrator line.
+ // The first NPC reply is what the player hears first. A correct answer hidden
+ // after an unrelated warning does not make the turn responsive.
  const reply=[...(result.dialogue||[]).map(d=>d.text),result.line].filter(Boolean)[0]||'';
- const reason=/\b(?:because|since|so (?:you|I|we|that)|to (?:make|keep|watch|protect|help|check|comfort)|in order to|wanted to|needed to|had to|thought|worried|afraid|after (?:you|we)|when (?:you|we)|you (?:were|had|passed|fell)|I (?:wanted|needed|thought|chose)|I (?:couldn.t|could not|didn.t) (?:leave|sleep|want)|keeping watch|watching (?:the door|you)|I (?:like|love|care))\b/i;
+ if(!reply.trim())return true;
  const honestUncertainty=/\b(?:don.t know|do not know|not sure|can.t explain|cannot explain|rather not say|won.t tell you)\b/i;
  if(honestUncertainty.test(reply))return false;
- if(!reason.test(reply))return true;
- // Answer the actual "why are you IN BED with me" question. Generic claims
- // of affection or "you're stuck with me" are not explanations.
  const bedQuestion=/\b(?:in|on)\s+(?:a\s+|the\s+|my\s+|our\s+)?bed\b|\bbed with me\b/i.test(source.latestAction||'');
- const situatedReason=/\b(?:bed|blanket|sleep|sleeping|slept|asleep|passed out|fainted|unconscious|collapsed|hurt|injured|wounded|cold|shiver|warm|comfort|watch|protect|safe|danger|alone|waking up|wake up|leave you|left you|keep you company|tired|rest|held you|hold you)\b/i;
- return bedQuestion&&!situatedReason.test(reply);
+ if(bedQuestion){
+  // A warning about someone at the door explains why the NPC stays alert.
+  // It does NOT explain why the NPC got into or shares the player's bed.
+  const sharedBedCause=/\b(?:bed|blanket|covers|duvet|quilt|cuddl\w*|snuggl\w*|spoon\w*|sleep|slept|asleep|lying (?:beside|with)|lay (?:beside|with)|next to you|beside you|with you|passed out|fainted|unconscious|collapsed|wounded|injured|hurt|shiver\w*|cold|warmth|you asked me|you invited me|couldn.t leave you|could not leave you|didn.t want to leave you|did not want to leave you|only one (?:bed|place to sleep)|no other (?:bed|place to sleep)|didn.t want (?:you|to be) alone|did not want (?:you|to be) alone|wanted to (?:hold|comfort) you|stayed (?:close|beside|next to) you)\b/i;
+  if(!sharedBedCause.test(reply))return true;
+  // "Stay still, we might have a visitor, so I'm not moving until it's safe"
+  // contains a causal conjunction but never addresses the bed itself.
+  const emptySafetyWarning=/\b(?:stay still|keep still|don.t move|do not move|might have (?:a )?visitor|someone(?:.s| is) (?:outside|at the door)|until (?:we|I) know it.s safe)\b/i;
+  const bedSpecific=/\b(?:bed|blanket|covers|duvet|quilt|cuddl\w*|snuggl\w*|sleep|slept|lying|lay|beside you|next to you|with you|passed out|fainted|unconscious|injured|hurt|shiver\w*|cold|warmth|invited me|asked me)\b/i;
+  return emptySafetyWarning.test(reply)&&!bedSpecific.test(reply);
+ }
+ const reason=/\b(?:because|since|so (?:you|I|we|that)|to (?:make|keep|watch|protect|help|check|comfort)|in order to|wanted to|needed to|had to|thought|worried|afraid|after (?:you|we)|when (?:you|we)|you (?:were|had|passed|fell)|I (?:wanted|needed|thought|chose)|I (?:couldn.t|could not|didn.t) (?:leave|sleep|want)|keeping watch|watching (?:the door|you)|I (?:like|love|care))\b/i;
+ return !reason.test(reply);
 }
 async function enforceCommandOwnership(result,source,options){
  const spatialError=spatialDrift(result,source)||tableauDrift(result,source);

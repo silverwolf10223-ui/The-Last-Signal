@@ -5,6 +5,7 @@ on:
     paths:
       - server.mjs
       - tls-v34.js
+      - nightfall-image-budget.mjs
       - index.html
       - 'tests/**'
       - '.github/workflows/nightfall-story-tests.yml'
@@ -25,6 +26,7 @@ jobs:
       - name: JavaScript syntax
         run: |
           node --check server.mjs
+          node --check nightfall-image-budget.mjs
           node --check tls-v34.js
           node --check nightfall-continuity.js
       - name: Story continuity regressions
@@ -32,3 +34,4 @@ jobs:
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-v83-director.cjs
           node tests/nightfall-v83-continuity.cjs
+          node tests/nightfall-continuity.test.cjs

@@ -26,8 +26,12 @@ vm.runInNewContext(fs.readFileSync('nightfall-continuity.js','utf8'),sandbox);
 const sync=sandbox.window.NightFallContinuity.sync;
 sync();
 assert.equal(game.character.name,'Koltan');
-assert.equal(game.items.find(x=>x.name==='Personal journal').location,'bag');
-assert.equal(game.items.find(x=>/silver key/i.test(x.name)).location,'hand');
+assert.ok(game.items.some(x=>x.name==='Personal journal'&&x.qty>0),
+  'an existing journal stays in the one player inventory regardless of where it is held');
+assert.equal(game.items.find(x=>/silver key/i.test(x.name)).location,'inventory',
+  'new pickups enter the single inventory, not a separate hand or pocket list');
+assert.ok(game.inventory.includes('Personal journal')&&game.inventory.some(x=>/silver key/i.test(x)),
+  'the visible inventory mirrors the single ownership ledger');
 assert.equal(game.nfContinuity.memories.length,1);
 assert.equal(game.relationships.find(p=>p.name==='Mira').status,'Acquaintance');
 sync();sync();

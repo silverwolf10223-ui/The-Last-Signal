@@ -460,6 +460,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return result;
   }
+  function ongoingEncounterPressure(p,w){
+    // An encounter may run for dozens of scenes; the server sees only a
+    // handful of recent lines. Summarize the actual save's scene history.
+    const groups={
+      intruders:/\b(?:intruders?|attackers?|raiders?)\b/i,
+      monsters:/\b(?:monsters?|creatures?)\b/i,
+      soldiers:/\b(?:soldiers?|gunmen|troops)\b/i
+    };
+    const result={};
+    const path=Array.isArray(p.path)?p.path.slice(-70):[];
+    const scenes=path.map(step=>{
+      const scene=p.aiScenes?.[step?.to]||w.scenes?.[step?.to]||{};
+      return String(scene.text||'')+' '+String(scene.line||'');
+    });
+    const end=/\b(?:retreat(?:s|ed)?|fled|flee|surrender(?:s|ed)?|defeat(?:s|ed)?|driven off|fight(?:ing)? (?:is|was) over|battle (?:is|was) over|no (?:more|remaining) (?:intruders|attackers|raiders|monsters)|gunfire (?:ends|stops)|withdraw(?:s|n)|cleared? (?:the )?(?:room|building|area))\b/i;
+    const resolved=new Set((p.nfResolvedConflicts||[]).map(x=>String(x).toLowerCase()));
+    for(const [name,re] of Object.entries(groups)){
+      if(resolved.has(name))continue;
+      let mentions=0,lastMention=-1;
+      for(let i=0;i<scenes.length;i++){
+        const t=scenes[i];
+        if(end.test(t))mentions=0;
+        if(re.test(t)){mentions++;lastMention=i;}
+      }
+      if(mentions>=4&&lastMention>=0)result[name]={
+        mentions:Math.min(70,mentions),lastMentionAgo:scenes.length-1-lastMention};
+    }
+    return result;
+  }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
     const conversation=dialoguePlan(action,chosenMode,s,p);
@@ -471,6 +500,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
       playerSpace:physicalTableau(p,s),
       resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
+       ongoingEncounters:ongoingEncounterPressure(p,w),
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
