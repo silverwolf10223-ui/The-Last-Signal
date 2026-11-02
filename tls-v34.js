@@ -435,6 +435,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
     return {
       story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
+      playerSpace:p.nfPlayerSpace||s.playerSpace||null,
+      resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
         relationships:(p.relationships||[]).filter(x=>x?.name).slice(0,15).map(x=>({name:x.name,status:x.status,trust:x.trust,friendship:x.friendship,romance:x.romance})),
@@ -488,6 +490,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
       const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
+        playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
         action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
         addressed:dialogue.target,explicitAddressee:dialogue.explicit,questions:dialogue.questions,
         mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
@@ -520,6 +523,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       dialogue.voiceExamples.length?'ESTABLISHED CHARACTER VOICE EXAMPLES (preserve their distinct style; do not simply repeat): '+JSON.stringify(dialogue.voiceExamples.slice(-3)):'',
       chosenMode==='Direct'?'The change is now part of the world. Characters notice its consequences and the plot moves on.':'Show this action being attempted NOW and let the other characters react. Do not take extra steps for the player, resolve unrelated tasks, rewrite the introduction, or jump ahead.',
       chosenMode==='Say'?'Give the addressed person the FIRST meaningful answer. Address a concrete claim or question in the player’s words: they can disagree, explain, challenge, or show uncertainty. Then let others react to the exchange. Do not reply with off-topic banter or generic authority scolding. Do not present an unverified player claim as historical truth.':'Characters should visibly REACT to what the player did; allow interruption, comfort, resistance or independent action as fits their personalities.',
+      c.playerSpace?'PLAYER PHYSICAL STATE (persist unless movement is explicitly narrated): '+JSON.stringify(c.playerSpace):'',
+      c.resolvedConflicts.length?'COMPLETED CONFLICTS (do not repeat the same encounter): '+c.resolvedConflicts.join(', '):'',
       c.storyAge!==null?'PROTAGONIST CURRENT STORY AGE: '+c.storyAge+'. Never change age or time period unless the player explicitly grows older.':'',
       c.direction?'OUT-OF-CHARACTER STORY DIRECTION (not spoken): '+c.direction:'',
       c.directorFacts.length?'PERMANENT STORY FACTS ESTABLISHED BY PREVIOUS DIRECTOR CHANGES (do not reverse): '+JSON.stringify(c.directorFacts):'',
@@ -659,6 +664,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
         directorInstruction:chosenMode==='Direct'?action:'',
+        playerSpace:data.playerSpace&&typeof data.playerSpace==='object'?data.playerSpace:(p.nfPlayerSpace||previous?.playerSpace||null),
         visualPrompt:visualPlan||String(data.visualPrompt||'').slice(0,430)||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
@@ -685,6 +691,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if(!p.nfDirectorFacts.includes(action))p.nfDirectorFacts.push(action);
         p.nfDirectorFacts=p.nfDirectorFacts.slice(-40);
         p.nfDirectorNote='';
+      }
+      if(nextScene.playerSpace)p.nfPlayerSpace=nextScene.playerSpace;
+      if(typeof data.resolvedConflict==='string'&&data.resolvedConflict.trim()){
+        p.nfResolvedConflicts=Array.isArray(p.nfResolvedConflicts)?p.nfResolvedConflicts:[];
+        if(!p.nfResolvedConflicts.includes(data.resolvedConflict))p.nfResolvedConflicts.push(data.resolvedConflict);
+        p.nfResolvedConflicts=p.nfResolvedConflicts.slice(-15);
       }
       p.aiScenes=p.aiScenes||{};p.aiScenes[nextId]=nextScene;
       p.path=Array.isArray(p.path)?p.path:[];
