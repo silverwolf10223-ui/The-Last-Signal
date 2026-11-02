@@ -32,10 +32,12 @@ function seedDungeon(s,inventory){s=ensure(s);if(!Array.isArray(inventory))throw
  const potion=inventory.some(item=>item&&/healing potion/i.test(String(item.name||''))&&Number(item.qty)>0);
  if(!potion)inventory.push({id:'dungeon-starter-potion',name:'Healing Potion',category:'Consumables',description:'A single-use restorative from the Academy.',qty:1,equipped:false,rarity:'Starter',location:'bag'});
  quest(s,'Enter the Hollow Vault','Reach the sealed vault below the academy',40);
+ quest(s,'Defeat the Hollow Monarch','Reach the Vault Heart on floor 99 and defeat its guardian',150);
  fact(s,'Dungeon starting equipment: one Training Sword and one Healing Potion. No unearned weapons may appear.',true);
  log(s,'dungeon','Guild Academy issued starting supplies');return true;}
 function descendDungeon(s){s=ensure(s);if(!s.dungeon)throw Error('This is not a dungeon playthrough');if(s.combat)throw Error('Resolve combat before descending');
  const d=s.dungeon;if(Number(d.floor)>=99)throw Error('The deepest floor is already reached');d.floor=clamp(Number(d.floor)+1,1,99);
+ if(d.floor===1){const opening=s.quests.find(q=>q.name==='Enter the Hollow Vault'&&q.status==='open');if(opening)completeQuest(s,opening.id);}
  const types=[
   {name:'Bone Gallery',hazard:'Loose stones conceal a pressure-plate trap',enemy:'Skeleton Sentry'},
   {name:'Mirrored Well',hazard:'False reflections disguise the safe bridge',enemy:'Glass Wraith'},
@@ -146,7 +148,27 @@ function battle(s,action,inventory=[],preRolled=null){const b=s.combat;if(!b)thr
  else if(action==='skill'){if(h.energy<10)throw Error('Not enough energy (requires 10)');h.energy-=10;const r=roll(s,'magic',11+b.level);const dmg=r.pass?Math.max(4,12+randomInt(12)+Math.floor(h.stats.magic/2)):3;b.hp=Math.max(0,b.hp-dmg);note=`Special skill inflicted ${dmg} damage. `;}
  else if(action==='attack'){const attackStat=Array.isArray(inventory)&&inventory.some(i=>i?.equipped&&Number(i.qty)>0&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=preRolled||roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);playerDamage=dmg;note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
  else throw Error('Unknown battle action');
- if(b.hp<=0){s.combat=null;won=true;if(s.dungeon?.currentRoom&&s.dungeon.currentRoom.enemy===b.enemy){s.dungeon.currentRoom.cleared=true;if(!s.dungeon.cleared.includes(s.dungeon.currentRoom.name))s.dungeon.cleared.push(s.dungeon.currentRoom.name);}const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
+ if(b.hp<=0){s.combat=null;won=true;if(s.dungeon?.currentRoom&&s.dungeon.currentRoom.enemy===b.enemy){
+  const room=s.dungeon.currentRoom;room.cleared=true;
+  if(!s.dungeon.cleared.includes(room.name))s.dungeon.cleared.push(room.name);
+  if(!room.lootClaimed&&Array.isArray(inventory)){
+    const shard=inventory.find(i=>i?.name==='Vault Relic Shard');
+    if(shard)shard.qty=Math.max(0,Number(shard.qty)||0)+1;
+    else inventory.push({id:'vault-relic-shards',name:'Vault Relic Shard',category:'Materials',
+      description:'A magical fragment recovered from a cleared Hollow Vault floor.',qty:1,equipped:false,rarity:'Uncommon',location:'bag'});
+    if(room.floor%3===0){
+      const potion=inventory.find(i=>i?.name==='Healing Potion');
+      if(potion)potion.qty=Math.max(0,Number(potion.qty)||0)+1;
+      else inventory.push({id:'vault-potion-'+room.floor,name:'Healing Potion',category:'Consumables',
+        description:'A restorative discovered in the Hollow Vault.',qty:1,equipped:false,rarity:'Common',location:'bag'});
+    }
+    room.lootClaimed=true;note+=' Found Vault Relic Shard'+(room.floor%3===0?' and a Healing Potion':'')+'.';
+  }
+  if(room.floor===99){const finalQuest=s.quests.find(q=>q.name==='Defeat the Hollow Monarch'&&q.status==='open');
+    if(finalQuest)completeQuest(s,finalQuest.id);
+    fact(s,'The Hollow Monarch fell at the Vault Heart. The Hollow Vault has been conquered.',true);
+  }
+ }const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
  else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);counterDamage=damage;note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
  log(s,'battle',note);if(s.combat){b.log.unshift(note);b.log=b.log.slice(0,LIMITS.combatLog)}return {finished:won,text:note,damage:playerDamage,counterDamage,enemy:b.enemy,enemyHp:b.hp,enemyMaxHp:b.maxHp};}
 function rest(s){if(s.combat)throw Error('You cannot rest during a battle');advance(s,8);s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+40);s.hero.energy=s.hero.maxEnergy;log(s,'rest','Restored HP and energy');}
