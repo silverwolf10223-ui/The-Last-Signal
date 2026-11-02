@@ -31,6 +31,11 @@ const stage=()=>document.querySelector('#stage');
 const sourceArt=()=>document.querySelector('#stage .scene-art');
 const artElement=()=>document.querySelector('#nfExactSceneArt')||sourceArt();
 const getScene=()=>{const w=activeWorld(),s=activeState();return w&&s?(s.aiScenes?.[s.scene]||w.scenes?.[s.scene]||w.scenes?.start):null};
+function previousSavedScene(s,id){
+ const scenes=s?.aiScenes||{},ids=Object.keys(scenes),index=ids.indexOf(id);
+ const previous=index>0?scenes[ids[index-1]]:null;
+ return previous?{label:String(previous.label||'').slice(0,90),narrative:String(previous.nfNow||previous.text||'').slice(-1000)}:null;
+}
 function log(...s){console.info('VISUAL:',...s)}
 function reportArtError(error){
  const code=String(error?.code||'');
@@ -96,6 +101,10 @@ function openDB(){return new Promise(resolve=>{if(!('indexedDB'in window))return
  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'key'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);
 })}
 async function cacheGet(key){if(hotArt.has(key))return hotArt.get(key);const db=await openDB();if(!db)return null;return new Promise(resolve=>{try{const tr=db.transaction(STORE,'readonly'),q=tr.objectStore(STORE).get(key);q.onsuccess=()=>{const blob=q.result?.blob||null;if(blob){hotArt.set(key,blob);if(hotArt.size>8)hotArt.delete(hotArt.keys().next().value)}resolve(blob)};q.onerror=()=>resolve(null);tr.oncomplete=()=>db.close()}catch(_){db.close();resolve(null)}})}
+async function cacheDelete(key){
+ hotArt.delete(key);const db=await openDB();if(!db)return;
+ await new Promise(resolve=>{try{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>resolve()}catch(_){resolve()}});db.close();
+}
 async function cachePut(key,storyId,blob){if(blob.size>3_200_000)return;hotArt.set(key,blob);if(hotArt.size>8)hotArt.delete(hotArt.keys().next().value);const db=await openDB();if(!db)return;
  await new Promise(resolve=>{try{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({key,storyId,blob,at:Date.now(),size:blob.size});tx.oncomplete=()=>resolve();tx.onerror=()=>resolve()}catch(_){resolve()}});db.close();
  // Bound disk usage; images stay in compressed WebP inside IndexedDB.
@@ -278,7 +287,10 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
   actionStartedAt:Number.isFinite(actionStartedAt)?actionStartedAt:performance.now(),firstArtLogged:false};
  prefetchedActions.set(sceneId,record);
  const payload={
+   storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
+   heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
+   previousNarrative:String(scene.nfNow||scene.text||'').slice(-1000),previousLabel:String(scene.label||'').slice(0,90),
     mood:scene.mood||w.tone,scene:sceneId,playerSpace:playerSpace||s.nfPlayerSpace||scene.playerSpace||null,
    label:scene.label,title:'Immediately after: '+String(action||'').slice(0,80),
    speaker:scene.speaker,line:'',narrative:visualPrompt.slice(0,430),
@@ -427,11 +439,13 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const monsterSceneText=[scene.text,scene.visualPrompt,scene.title].join(' ');
   const reference=await imageReferenceForMonster(w,s,monsterSceneText);
   if(token!==visualToken)return;
+  const before=previousSavedScene(s,id);
   const data=await requestPicture(key,{
     ...(reference?{imageReference:reference}:{}),
     key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
-    storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
-    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
+    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
+    heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
+    previousNarrative:before?.narrative||'',previousLabel:before?.label||'',mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
@@ -487,6 +501,16 @@ async function setToggle(){
   const info=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(info.error||'Picture server is not ready');
   alert('NightFall Runware prepaid artwork\nWallet balance: $'+(Number(info.balanceUSD)||0).toFixed(2)+'\nNo NightFall monthly artwork limit. Top up only when needed; keep automatic top-up disabled in Runware if you want a strict spending limit.');
+  const w=activeWorld(),s=activeState(),scene=getScene();
+  if(!w||!s||!scene||!document.body.classList.contains('playing'))return;
+  const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);
+  if(pendingPictures.has(key)||savingPictures.has(key)||(prefetchedActions.get(id)?.promise&&!prefetchedActions.get(id)?.image)){
+   alert('Scene artwork is still generating or saving. Please try again when it finishes.');return;
+  }
+  if(!s.aiScenes?.[id]){alert('This is bundled story art, not generated art. Only custom scene images can be regenerated here.');return;}
+  if(!confirm('Regenerate the artwork for this scene? This replaces only its saved picture, keeps the story and saves untouched, and spends a small amount of your Runware balance.'))return;
+  prefetchedActions.delete(id);
+  await cacheDelete(key);
   lastRequestedKey='';currentArtKey='';paint();
  }catch(error){
   const message=String(error.message).slice(0,180);

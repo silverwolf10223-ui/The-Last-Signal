@@ -833,30 +833,44 @@ function safeRomanceArtPrompt(body){
   const hero=String(body?.hero||'the protagonist').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the protagonist';
   const speaker=String(body?.speaker||'the companion').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the companion';
   const source=String(body?.narrative||'')+' '+String(body?.visualDirection||'');
-  const femaleNpc=/\b(?:she|her|woman|girl)\b/i.test(source);
-  const maleNpc=/\b(?:he|him|man|boy)\b/i.test(source)&&!femaleNpc;
+  const oldLabel=String(body?.previousLabel||'').toLowerCase().trim();
+  const samePlace=!oldLabel||oldLabel===originalLocation.toLowerCase().trim();
+  const previous=samePlace?String(body?.previousNarrative||'').slice(-1100):'';
+  const femaleNpc=/\b(?:she|her|woman|girl)\b/i.test(source+' '+previous);
+  const maleNpc=/\b(?:he|him|man|boy)\b/i.test(source+' '+previous)&&!femaleNpc;
+  const protagonistMale=/^(?:male|man)$/i.test(String(body?.heroGender||''))||
+    (femaleNpc&&/\b(?:him|his|he)\b/i.test(previous));
   const companion=/^(?:narrator|you|player)$/i.test(speaker)?'their companion':
     /^(?:classmate|student)$/i.test(speaker)?(adult?
-      (femaleNpc?'the adult woman classmate':maleNpc?'the adult man classmate':'the adult classmate'):'the classmate'):speaker;
+      (femaleNpc?'the adult female university classmate':maleNpc?'the adult male university classmate':'the adult university classmate'):'the classmate'):speaker;
   const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(body?.narrative,body?.label));
   const surface=String(position.surface||'').toLowerCase();
   const covering=String(position.covering||'').toLowerCase();
-  const blanket=/\b(?:blanket|duvet|quilt|shared covers)\b/i.test(source+' '+covering);
-  const astride=/\b(?:straddl\w*|sits? (?:across|on) (?:his|her|their) lap|over (?:his|her|their) lap)\b/i.test(source);
-  const cuddling=/\b(?:cuddl\w*|snuggl\w*|embrac\w*|curled up together)\b/i.test(source);
+  const separated=/\b(?:stands? up|gets? up|steps? away|moves? away|pulls? away|breaks? (?:apart|the embrace))\b/i.test(source);
+  const removedCover=/\b(?:removes?|throws?|kicks?|pulls?)\b[^.!?]{0,28}\b(?:blanket|duvet|quilt)\b[^.!?]{0,15}\b(?:off|away|aside)\b/i.test(source);
+  const blanket=/\b(?:blanket|duvet|quilt|shared covers)\b/i.test(source+' '+covering)||
+    (!removedCover&&/\b(?:blanket|duvet|quilt)\b/i.test(previous));
+  const lapPose=/\b(?:straddl\w*|sits? (?:across|on) (?:his|her|their) lap|over (?:his|her|their) lap)\b/i;
+  const astride=lapPose.test(source)||(!separated&&lapPose.test(previous));
+  const hipTouch=/\b(?:hands?|palms?|fingers?)\b[^.!?]{0,90}\b(?:on|onto|at|against)\b[^.!?]{0,32}\bhips\b|\bhands?\b[^.!?]{0,45}\bhips\b/i.test(source);
+  const cuddling=/\b(?:cuddl\w*|snuggl\w*|embrac\w*|curled up together)\b/i.test(source)||
+    (!separated&&/\b(?:cuddl\w*|snuggl\w*|embrac\w*)\b/i.test(previous));
   const kiss=/\bkiss(?:ed|es|ing)?\b/i.test(source);
   const nearbyFigure=/\b(?:approaching|approaches|incoming)\b[^.!?]{0,70}\b(?:figure|person|stranger)\b/i.test(source);
   const anchor=surface==='bed'?'on the same bed':surface==='couch'?'on the same couch':
     surface==='ground'?'on the same ground':surface==='chair'?'on the same chair':'at the sheltered edge of the entrance';
+  const touch=adult&&hipTouch?hero+"'s hands are visibly resting on "+companion+"'s hips, and "+companion+
+    ' reacts with surprised playful eye contact. The hand-to-hip contact is the focus of this exact scene.':'';
   const pose=adult&&astride?
     companion+' is seated facing '+hero+' across '+hero+"'s lap "+anchor+
-      ', with both legs visibly framing the seated pose, hands resting on '+hero+"'s shoulders; "+hero+
-      ' remains seated and looks toward the companion. Both adults wear their established outfits.':
+      ', knees on either side of the seated position; '+hero+
+      ' remains seated, facing her closely. Both adults wear the same established outfits.':
     adult&&cuddling?hero+' and '+companion+' are cuddled side by side '+anchor+', their bodies close in a relaxed embrace.':
     adult&&kiss?hero+' and '+companion+' are sharing a gentle kiss '+anchor+'.':
+    adult&&hipTouch?hero+' and '+companion+' stand or sit face-to-face close enough for their hands to meet, in the established physical pose.':
     adult?hero+' and '+companion+' are sharing a playful, teasing romantic moment '+anchor+'.':
       hero+' and '+companion+' are having an ordinary, respectful conversation '+anchor+'.';
-  const coverScene=blanket?(adult?'ONE shared blanket is draped across BOTH characters at the same time, covering their lower bodies without hiding their faces or their relative pose.':'A folded blanket is visible nearby.'):'';
+  const coverScene=blanket?(adult?'ONE shared blanket covers BOTH adults together from the waist downward while their close-facing pose remains visible, with continuous fabric across both bodies.':'A folded blanket is visible nearby.'):'';
   const distant=nearbyFigure?'A single indistinct approaching silhouette can be seen far behind them in the rainy distance.':'';
   const weather=/\b(?:rain|wet|storm|alley)\b/i.test(source+' '+location)?
     'Rain falling outside the entrance, wet paving stones and soft reflections; the original rainy location is unchanged.':'';
@@ -868,7 +882,9 @@ function safeRomanceArtPrompt(body){
     'Detailed finished 2D anime visual-novel illustration, realistic human anatomy, clean facial features and sharp expressive eyes, precise hands, refined linework, crisp focus, detailed painted shading and cinematic lighting.',
     adult?'All romantic characters are unmistakably adults, at least 18 years old, in an adult university setting.':
       'Age-appropriate everyday scene, fully clothed characters and no romantic physical contact.',
-    'Exact established location: '+location+'.',pose,coverScene,weather,distant,shot,
+    adult&&femaleNpc?(protagonistMale?'The protagonist '+hero+' is an adult MAN; '+companion+' is a clearly adult WOMAN with a distinct feminine face and the established hair.':
+      companion+' is unmistakably an adult WOMAN, with her established hairstyle and feminine facial features.'):'',
+    'Exact established location: '+location+'.',pose,touch,coverScene,weather,distant,shot,
     'Keep the existing character identity, hair, facial structure, proportions and clothing from the saved scene; no new costumes, no new characters.',
     'Character continuity: '+cast+'.',
     'This is scene '+(Number(body?.beat)||0)+' of a continuous story. Show the specific physical staging as a finished narrative illustration. No text or UI.'
