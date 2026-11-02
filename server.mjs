@@ -576,6 +576,50 @@ function whyResponseMissing(result,source){
  const reason=/\b(?:because|since|so (?:you|I|we|that)|to (?:make|keep|watch|protect|help|check|comfort)|in order to|wanted to|needed to|had to|thought|worried|afraid|after (?:you|we)|when (?:you|we)|you (?:were|had|passed|fell)|I (?:wanted|needed|thought|chose)|I (?:couldn.t|could not|didn.t) (?:leave|sleep|want)|keeping watch|watching (?:the door|you)|I (?:like|love|care))\b/i;
  return !reason.test(reply);
 }
+function answeringNpc(source,result) {
+ return [source.spokenRecipient,result.dialogue?.[0]?.speaker,result.speaker,source.current?.speaker]
+  .map(value=>clean(value,65))
+  .find(value=>value&&!/^(?:narrator|player|you|the person being addressed)$/i.test(value))||'';
+}
+function replaceFirstNpcAnswer(result,source,reply) {
+ const speaker=answeringNpc(source,result);
+ const answer=clean(reply,225);
+ if(!speaker||answer.length<15)return result;
+ const others=Array.isArray(result.dialogue)?result.dialogue.filter(d=>d?.speaker&&d.speaker.toLowerCase()!==speaker.toLowerCase()).slice(0,1):[];
+ // The composer renders dialogue and line separately: never duplicate speech.
+ return {...result,speaker,line:'',dialogue:[{speaker,text:answer,emotion:'earnest'},...others],repeatedNpcReply:false};
+}
+async function recoverWhyAnswer(result,source,options) {
+ if(!source.whyQuestion||!whyResponseMissing(result,source))return result;
+ const speaker=answeringNpc(source,result);
+ // Sometimes the model already answered in the line or second dialogue, but
+ // displayed a generic warning first. Promote a valid answer before paying for
+ // another generation. Do not reassign another character's words.
+ const utterances=[{speaker:result.speaker,text:result.line},...(result.dialogue||[])];
+ for(const utterance of utterances) {
+  if(String(utterance.speaker||'').toLowerCase()!==speaker.toLowerCase())continue;
+  const candidate=replaceFirstNpcAnswer(result,source,utterance.text);
+  if(candidate!==result&&!whyResponseMissing(candidate,source))return candidate;
+ }
+ try {
+  // Repair only the missing response. Regenerating the entire scene repeatedly
+  // made otherwise usable scenes fail after the second generic NPC warning.
+  const answer=await client.responses.create({
+   model:source.payload.model,
+   max_output_tokens:180,
+   instructions:'You write ONLY the first spoken reply from the named NPC to the exact latest WHY question. Respond directly in one natural sentence with a specific reason supported by the VERIFIED earlier scene or events. Do not comment on weapons or danger unless the question asks about them. If the facts do not establish why, explicitly admit which reason is unknown; never invent a motive or backstory. Return JSON only: {"reply":"..."}',
+   input:JSON.stringify({npc:speaker,playerQuestion:source.latestAction,verifiedPreviousScene:source.actualPreviousScene,verifiedRecentEvents:(source.recentEvents||[]).slice(-4),currentDraftReply:(result.dialogue?.[0]?.text||result.line||'').slice(0,200)}),
+   text:{format:{type:'json_object'}}
+  },options);
+  const parsed=JSON.parse(answer.output_text||'{}');
+  const candidate=replaceFirstNpcAnswer(result,source,parsed.reply);
+  if(candidate!==result&&!whyResponseMissing(candidate,source))return candidate;
+ }catch(error) {
+  // No private dialogue, story text, or credentials in server logs.
+  console.warn('NightFall focused answer recovery unavailable',String(error?.name||'error').slice(0,40));
+ }
+ return result;
+}
 async function enforceCommandOwnership(result,source,options){
  const spatialError=spatialDrift(result,source)||tableauDrift(result,source);
  const encounterError=source.forceEncounterEnd&&!encounterEnded(result.narrative);
@@ -588,6 +632,10 @@ async function enforceCommandOwnership(result,source,options){
  const unansweredError=questionNotAnswered(result,source);
  const repetitionError=!!result.repeatedNpcReply;
  if(!speechError&&!aimError&&!topicError&&!whyError&&!unansweredError&&!friendlyFireError&&!spatialError&&!encounterError&&!repetitionError)return result;
+ if(whyError&&!spatialError&&!encounterError&&!speechError&&!aimError&&!friendlyFireError&&!topicError){
+  const repaired=await recoverWhyAnswer(result,source,options);
+  if(!whyResponseMissing(repaired,source))return repaired;
+ }
  console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
  const correction=spatialError?
    'CRITICAL SPATIAL CORRECTION: The established physical tableau is '+JSON.stringify(source.playerSpace)+'. The protagonist stays on the same furniture, in the same pose and orientation, touching the same companion and beneath the same blanket unless a named action physically changes those details. Only a named NPC can move an unconscious body. Correct prose, playerSpace AND visualPrompt together.':
@@ -612,6 +660,19 @@ async function enforceCommandOwnership(result,source,options){
  let corrected=normalizeStory(retry.output_text||'',source);
  if(questionNotAnswered(corrected,source))corrected=recoverGroundedSituationReply(corrected,source);
  const remaining={spatial:spatialDrift(corrected,source),tableau:tableauDrift(corrected,source),encounter:!!source.forceEncounterEnd&&!encounterEnded(corrected.narrative),actor:commandMisassignedToPlayer(corrected,source),aim:aimingFiredByPlayer(corrected,source),friendlyFire:orderedNpcTurnsWeaponOnPlayer(corrected,source),why:whyResponseMissing(corrected,source),unanswered:questionNotAnswered(corrected,source),repetition:!!corrected.repeatedNpcReply,whoTopic:!!source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))};
+
+ if(remaining.why&&!remaining.spatial&&!remaining.tableau&&!remaining.encounter&&!remaining.actor&&!remaining.aim&&!remaining.friendlyFire&&!remaining.whoTopic){
+  corrected=await recoverWhyAnswer(corrected,source,options);
+  remaining.why=whyResponseMissing(corrected,source);
+  remaining.repetition=!!corrected.repeatedNpcReply;
+  // Never strand a completed scene if the last answer attempt still fails.
+  // Honest uncertainty is preferable to fabricated character motivation.
+  if(remaining.why&&!remaining.unanswered){
+   corrected=replaceFirstNpcAnswer(corrected,source,"I don't know the reason yet, and I won't pretend otherwise.");
+   remaining.why=whyResponseMissing(corrected,source);
+   remaining.repetition=!!corrected.repeatedNpcReply;
+  }
+ }
  if(Object.values(remaining).some(Boolean)){
    // Category-only diagnostic; never log private story, save or dialogue text.
    console.warn('NightFall story guard unresolved',Object.keys(remaining).filter(key=>remaining[key]).join(','));
@@ -659,7 +720,7 @@ app.post('/api/story-stream',async(req,res)=>{
   }catch(error){
     if(!abort.signal.aborted){
       console.error('Story stream failed',String(error?.message||error).slice(0,120));
-      res.write(JSON.stringify({kind:'error',error:'Story scene generation failed. Your action was saved for retry.'})+'\n');
+      res.write(JSON.stringify({kind:'error',error:'Story scene generation failed. Your scene is unchanged; tap Send to retry.'})+'\n');
     }
   }finally{if(!res.writableEnded)res.end()}
 });
