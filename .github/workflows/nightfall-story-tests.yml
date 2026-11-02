@@ -34,6 +34,7 @@ jobs:
           node --check tls-v55-engine.js
           node --check tls-v55-rpg.js
           node --check nightfall-life-mode.js
+          node --check sw.js
       - name: Story continuity regressions
         run: |
           node tests/nightfall-actor-ownership.test.cjs
