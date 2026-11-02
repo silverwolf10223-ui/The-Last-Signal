@@ -727,6 +727,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
+    let dungeonSnapshot=null;
+    const wantsDungeonDescent=chosenMode==='Do'&&world()?.id==='nightfall-hollow-vault'&&
+      /\b(?:descend|go down|climb down|enter (?:the )?(?:vault|dungeon)|take the stairs down)\b/i.test(action);
+    if(wantsDungeonDescent){
+      const rpg=window.TLSRPG55?.rpg?.(),engine=window.TLSRPG55?.engine;
+      if(rpg?.combat)return showStatus('Finish, negotiate or escape the current encounter before descending.',true);
+      if(rpg&&engine?.descendDungeon){
+        dungeonSnapshot=JSON.stringify(rpg);
+        try{engine.descendDungeon(rpg);if(typeof saveProgress==='function')saveProgress();}
+        catch(error){return showStatus(String(error.message||error).slice(0,150),true);}
+      }
+    }
     if(chosenMode==='Direct')p.nfDirectorNote=action;
     // The Life Story age engine still handles its dedicated Grow button.
     // Regular Do/Say actions use the faster cloud-first one-scene engine so
@@ -746,8 +758,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const rpg=window.TLSRPG55?.rpg?.();
       const engine=window.TLSRPG55?.engine;
       if(rpg&&engine?.resolveAttempt){
-        roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
-        if(roll&&typeof saveProgress==='function')saveProgress();
+        if(!dungeonSnapshot)dungeonSnapshot=JSON.stringify(rpg);
+        try{
+          roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
+          if(roll&&typeof saveProgress==='function')saveProgress();
+        }catch(error){
+          if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);
+          busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');
+          return showStatus('RPG rule error: '+String(error.message||error).slice(0,120),true);
+        }
       }
     }
     // Story outcomes come from the authoritative roll when a dungeon check exists.
@@ -841,6 +860,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       showStatus(roll?(roll.blocked?'Blocked: '+roll.reason:roll.skill+' '+roll.total+'/'+roll.dc+' · '+roll.outcome+(typeof roll.damage==='number'?' · '+roll.damage+' damage':'')+(roll.enemy?' · '+roll.enemy+' HP '+roll.enemyHp+'/'+roll.enemyMaxHp:'')):'');
     }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
       if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
+      if(dungeonSnapshot&&progress()===p){p.rpg55=JSON.parse(dungeonSnapshot);if(typeof saveProgress==='function')saveProgress();}
       if(!active()||storyEpoch!==epoch)return;
       console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
     finally{busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');}
