@@ -2,7 +2,7 @@ import express from "express";
 import OpenAI from "openai";
 import path from "node:path";
 import fs from "node:fs";
-import { questionKind as classifyStoryQuestion, questionNotAnswered, questionCorrection } from "./nightfall-answer-quality.mjs";
+import { questionKind as classifyStoryQuestion, questionNotAnswered, questionCorrection, recoverGroundedSituationReply } from "./nightfall-answer-quality.mjs";
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
@@ -599,7 +599,8 @@ async function enforceCommandOwnership(result,source,options){
    instructions:source.payload.instructions+' '+combinedCorrection,
    input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':repetitionError?'The NPC repeated prior dialogue instead of saying something new.':unansweredError?'The direct player question received only a generic, evasive or off-topic NPC reply.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
  },options);
- const corrected=normalizeStory(retry.output_text||'',source);
+ let corrected=normalizeStory(retry.output_text||'',source);
+ if(questionNotAnswered(corrected,source))corrected=recoverGroundedSituationReply(corrected,source);
  if((spatialDrift(corrected,source)||tableauDrift(corrected,source))||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||whyResponseMissing(corrected,source)||questionNotAnswered(corrected,source)||corrected.repeatedNpcReply||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
    throw Error('AI could not respect the requested player action');
  return corrected;
