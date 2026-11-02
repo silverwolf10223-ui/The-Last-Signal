@@ -51,3 +51,22 @@ jobs:
           node tests/nightfall-v83-director.cjs
           node tests/nightfall-v83-continuity.cjs
           node tests/nightfall-continuity.test.cjs
+
+  android-java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Install compile-only Android platform
+        run: sdkmanager 'platforms;android-35'
+      - name: Compile native updater and activity (no APK generated)
+        run: |
+          mkdir -p "$RUNNER_TEMP/nightfall-classes"
+          javac -source 17 -target 17 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$RUNNER_TEMP/nightfall-classes" android/app/src/main/java/com/lastsignal/story/MainActivity.java android/app/src/main/java/com/lastsignal/story/UpdateBridge.java
