@@ -13,6 +13,9 @@ const STREAM_MODEL = 'gpt-image-2.5-flare';
 // A four-step image model is used only when the user has explicitly supplied
 // their own Runware key on Render. OpenAI remains the unchanged fallback.
 const FAST_MODEL = 'runware:100@1';
+// A provider 400/insufficientCredits is not fixed by retrying on every scene.
+// Cool down for 30 minutes, then probe again automatically after a top-up.
+let runwareCreditCooldownUntil=0;
 const QUICK_MODELS={
   klein9:{id:'runware:400@2',steps:4}
 };
@@ -41,7 +44,7 @@ export function imageReady() {
 }
 
 export function imageEngine() {
-  return process.env.RUNWARE_API_KEY ? 'runware-flux-schnell' : 'gpt-image-2.5-flare-low';
+  return process.env.RUNWARE_API_KEY && Date.now()>=runwareCreditCooldownUntil ? 'runware-flux-schnell' : 'gpt-image-2.5-flare-low';
 }
 
 let lastFastBenchmark={state:'not-run',generationMs:null};
@@ -209,7 +212,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
   const allowance=await reserveImage(req,3);
   const started=Date.now();
   let usedOpenAIFallback=false;
-  if (process.env.RUNWARE_API_KEY) {
+  if (process.env.RUNWARE_API_KEY && (reference || Date.now()>=runwareCreditCooldownUntil)) {
     // The 9B reference model failed the server's initial capability probe.
     // Use it only after a successful probe; the proven fast model supports
     // seedImage editing and preserves the prior creature without a broken route.
@@ -273,11 +276,13 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
       // OpenAI provider until they fund Runware; reuse the SAME capped budget
       // reservation and do not try any other Runware model automatically.
       if(error?.code==='insufficientCredits'&&!reference&&process.env.OPENAI_API_KEY){
+        runwareCreditCooldownUntil=Date.now()+30*60*1000;
         usedOpenAIFallback=true;
         console.warn('NightFall fast provider has no credits; using capped legacy streaming artwork');
       }else throw Object.assign(Error('Fast artwork unavailable. A capped request was reserved.'),{status:502});
     }
   }
+  if(process.env.RUNWARE_API_KEY&&Date.now()<runwareCreditCooldownUntil)usedOpenAIFallback=true;
   let response;
   try{
     response=await fetch('https://api.openai.com/v1/images/generations',{
