@@ -539,6 +539,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
       audience:typeof tlsAudience==='function'?tlsAudience():{},
+      dungeonContext:(()=>{
+        if(w.id!=='nightfall-hollow-vault')return '';
+        const a=window.TLSRPG55?.rpg?.();if(!a)return '';
+        const tree=window.TLSRPG55?.engine?.SKILL_TREE||[];
+        const skills=tree.filter(node=>a.hero?.skills?.[node.id]).map(node=>node.name).slice(0,12);
+        const gear=(p.items||[]).filter(i=>i&&Number(i.qty)>0).slice(0,14).map(i=>String(i.name).slice(0,45)+' ×'+i.qty);
+        return ('RULES-VERIFIED DUNGEON: Floor '+(a.dungeon?.floor??0)+', level '+a.hero.level+
+          ', HP '+a.hero.hp+'/'+a.hero.maxHp+', unlocked '+(skills.join(', ')||'none')+
+          ', inventory '+(gear.join(', ')||'empty')+
+          ', room '+(a.dungeon?.currentRoom?.name||'Guild Academy')+
+          ', hazard '+(a.dungeon?.currentRoom?.hazard||'none')+
+          ', enemy '+(a.combat?.enemy||a.dungeon?.currentRoom?.enemy||'none')+'. Never invent equipment or change numeric outcomes.').slice(0,720);
+      })(),
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
       conversationIntent:{target:conversation.target,explicit:conversation.explicit,mentioned:conversation.mentioned,questions:conversation.questions},
@@ -578,7 +591,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
       const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. If verifiedRoll is supplied, its pass/blocked result is FINAL: failed weapon attacks miss and no missing equipment appears; successes must actually succeed. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
-      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
+      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,dungeonContext:c.dungeonContext,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
         action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
@@ -616,6 +629,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       chosenMode==='Say'?'Give the addressed person the FIRST meaningful answer. Address a concrete claim or question in the player’s words: they can disagree, explain, challenge, or show uncertainty. Then let others react to the exchange. Do not reply with off-topic banter or generic authority scolding. Do not present an unverified player claim as historical truth.':'Characters should visibly REACT to what the player did; allow interruption, comfort, resistance or independent action as fits their personalities.',
       c.playerSpace?'PLAYER PHYSICAL STATE (persist unless movement is explicitly narrated): '+JSON.stringify(c.playerSpace):'',
       c.resolvedConflicts.length?'COMPLETED CONFLICTS (do not repeat the same encounter): '+c.resolvedConflicts.join(', '):'',
+      c.dungeonContext?'DUNGEON STATE VERIFIED BY GAME ENGINE: '+c.dungeonContext:'',
       c.storyAge!==null?'PROTAGONIST CURRENT STORY AGE: '+c.storyAge+'. Never change age or time period unless the player explicitly grows older.':'',
       c.direction?'OUT-OF-CHARACTER STORY DIRECTION (not spoken): '+c.direction:'',
       c.directorFacts.length?'PERMANENT STORY FACTS ESTABLISHED BY PREVIOUS DIRECTOR CHANGES (do not reverse): '+JSON.stringify(c.directorFacts):'',
