@@ -551,14 +551,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
+      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. If verifiedRoll is supplied, its pass/blocked result is FINAL: failed weapon attacks miss and no missing equipment appears; successes must actually succeed. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
       const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
         action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
         addressed:dialogue.target,explicitAddressee:dialogue.explicit,questions:dialogue.questions,
         mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
-        decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
+        decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),verifiedRoll:c.roll||null,
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
       const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1900)):(system+'\n'+JSON.stringify(compact).slice(0,1900));
       const started=performance.now();
@@ -699,7 +699,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // disagreed with the eventual scene and spent a picture on the wrong pose.
     let visualPlan='';
     let roll=null;
-    // Story outcomes come from the action and scene, not optional dice.
+    // Only the dungeon side story uses enforced, save-contained RPG checks.
+    // The result is calculated once before AI generation and passed to the server.
+    if(world()?.id==='nightfall-hollow-vault'&&chosenMode==='Do'){
+      const rpg=window.TLSRPG55?.rpg?.();
+      const engine=window.TLSRPG55?.engine;
+      if(rpg&&engine?.resolveAttempt){
+        roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
+        if(roll&&typeof saveProgress==='function')saveProgress();
+      }
+    }
+    // Story outcomes come from the authoritative roll when a dungeon check exists.
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
@@ -780,6 +790,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.scene=nextId;p.count=(Number(p.count)||0)+1;
       try{addLog(chosenMode+': '+action)}catch(_){}
       try{render()}catch(e){p.scene=originalScene;throw e}
+      if(roll&&!roll.blocked&&world()?.id==='nightfall-hollow-vault'){
+        window.TLSRPG55?.engine?.exp?.(window.TLSRPG55.rpg(),roll.pass?12:4,roll.pass?'Successful dungeon check':'Learned from a failed check');
+        if(typeof saveProgress==='function')saveProgress();
+      }
       input.value='';toggleReader(false);
       if(chosenMode==='Direct')setMode('Do');
       showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
