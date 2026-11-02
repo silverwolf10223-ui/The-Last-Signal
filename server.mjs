@@ -57,7 +57,9 @@ app.get('/api/image-status', (_req, res) => {
     fastImageProviderReady: Boolean(process.env.RUNWARE_API_KEY),
     providerBenchmark: fastImageBenchmarkStatus(),
     alternateBenchmarks: alternativeImageBenchmarkStatus(),
-    imageBudgetLimitUSD: 10
+    imageBillingMode: 'prepaid-runware',
+    imageBudgetLimitUSD: null,
+    walletUrl: 'https://my.runware.ai/wallet'
   });
 });
 app.get(['/api/image-budget','/api/nightfall-image-budget'],async(req,res)=>{
@@ -831,6 +833,7 @@ function sceneImagePrompt(body) {
    String(castBible||'');
  const parts=[
   'ORIGINAL 2D cinematic anime frame, realistic human anatomy, portrait 2:3. ONE specific ongoing story moment, not a cover or character portrait.',
+  'Keep romantic artwork non-explicit and age-appropriate. Never depict sexualized minors or characters of unclear age.',
   body?.imageReference?'A real prior creature IMAGE REFERENCE is supplied. Match that creature identity precisely, but take the current pose and setting ONLY from this scene.':'',
   'NON-NEGOTIABLE BODY AND PROP STATE: '+JSON.stringify(position)+'. Preserve exact bed/couch/floor, lying or seated pose, orientation, named companion, points of physical contact, clothes and every blanket. If the couple is cuddling side by side beneath one shared blanket, SHOW BOTH OF THEM LYING UNDER THAT BLANKET, never sitting upright uncovered.',
   'IDENTITY LOCK: same recurring faces, eye shapes, hair, skin tones, body height, shoulder/hip proportions, builds, marks and signature outfits in EVERY picture. Camera framing never changes anatomy. No duplicated people or swapped actor roles.',
@@ -846,20 +849,42 @@ function sceneImagePrompt(body) {
  return parts.join(' ').replace(/\s+/g,' ').trim().slice(0,2900);
 }
 
-// Partial and final images are sent from one budgeted image generation call.
+function publicImageFailure(error){
+ const status=Number(error?.status)||502,code=String(error?.code||'');
+ if(status===402||code==='wallet_empty')return {kind:'error',code:'wallet_empty',retryable:false,status:402,
+   error:'Runware prepaid balance is insufficient. Add funds to your Runware wallet and retry.'};
+ if(status===429)return {kind:'error',code:'rate_limited',retryable:false,status:429,
+   error:'Too many artwork requests. Wait one minute, then retry.'};
+ if(status===422||code==='provider_rejected'||code==='content_filtered')
+   return {kind:'error',code:code==='content_filtered'?'content_filtered':'provider_rejected',
+     retryable:false,status:422,error:'Runware rejected this specific scene image. Check the scene description.'};
+ if(status===400)return {kind:'error',code:'invalid_scene',retryable:false,status:400,
+   error:'The scene image request needs correction before retrying.'};
+ if(status===401)return {kind:'error',code:'access_denied',retryable:false,status:401,
+   error:'Enter your NightFall art access code.'};
+ return {kind:'error',code:'provider_unavailable',retryable:true,status:502,
+   error:'Runware could not finish this picture. The scene is saved; try again later.'};
+}
+
+// Partial and final images are sent from one prepaid Runware generation call.
 app.post('/api/scene-image-stream', async (req,res)=>{
   if(!requireImageAccess(req,res))return;
   res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
   res.setHeader('Cache-Control','no-store, no-transform');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.flushHeaders();
   try{
     await streamPremiumImage(sceneImagePrompt(req.body),req,part=>{
       if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(part)+'\n');
     });
   }catch(error){
     console.error('Scene image stream error:',error.message);
-    if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify({kind:'error',error:'New artwork could not finish. Please retry.'})+'\n');
+    const failure=publicImageFailure(error);
+    if(!res.destroyed&&!res.writableEnded){
+      if(!res.headersSent){
+        res.status(failure.status).setHeader('Content-Type','application/json; charset=utf-8');
+        res.json(failure);
+      }else res.write(JSON.stringify(failure)+'\n');
+    }
   }finally{if(!res.destroyed&&!res.writableEnded)res.end()}
 });
 
@@ -871,7 +896,7 @@ app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => 
   } catch (e) {
     console.error("Scene image generation error:", e.message);
     const code = e?.status || 502;
-    res.status(code >= 400 && code < 600 ? code : 502).json({ error: "AI scene image generation failed: " + String(e.message || "unknown error").replace(/sk-(?:proj-)?[A-Za-z0-9_-]+/g,"[REDACTED]").slice(0,350) });
+    res.status(code >= 400 && code < 600 ? code : 502).json({code:String(e.code||'provider_unavailable'),error: "AI scene image generation failed: " + String(e.message || "unknown error").replace(/sk-(?:proj-)?[A-Za-z0-9_-]+/g,"[REDACTED]").slice(0,350) });
   }
 });
 
@@ -1057,14 +1082,7 @@ installLargeWebPublisher(app, tlsAdminAuth, tlsGHRepo);
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`The Last Signal at http://localhost:${port}; serving ${indexPath}`);
-  // One real, low-cost benchmark proves provider authentication and measures
-  // actual image inference. It is deduplicated across cold starts in Redis.
-  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastImageOnce().catch(error=>
-    console.error('NightFall image benchmark startup',String(error?.message||error).slice(0,100))),1500);
-  // Compare two documented sub-second FLUX.2 Klein models, exactly once per
-  // model across cold starts using Redis locks, within the existing art cap.
-  if(process.env.RUNWARE_API_KEY)setTimeout(()=>benchmarkFastAlternativesOnce().catch(error=>
-    console.error('NightFall Klein model benchmark startup',String(error?.message||error).slice(0,100))),2100);
+  // Do not spend prepaid Runware credits on automatic startup benchmarks.
 });
 
 

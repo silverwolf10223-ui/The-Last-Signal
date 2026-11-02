@@ -32,6 +32,15 @@ const sourceArt=()=>document.querySelector('#stage .scene-art');
 const artElement=()=>document.querySelector('#nfExactSceneArt')||sourceArt();
 const getScene=()=>{const w=activeWorld(),s=activeState();return w&&s?(s.aiScenes?.[s.scene]||w.scenes?.[s.scene]||w.scenes?.start):null};
 function log(...s){console.info('VISUAL:',...s)}
+function reportArtError(error){
+ const code=String(error?.code||'');
+ if(code==='wallet_empty')return 'RUNWARE WALLET EMPTY · TAP HERE TO RETRY AFTER TOP-UP';
+ if(code==='rate_limited')return 'ART RATE LIMITED · WAIT ONE MINUTE';
+ if(code==='content_filtered'||code==='provider_rejected'||code==='invalid_scene')
+   return 'THIS SCENE ART WAS REJECTED · CHECK ADMIN LOG';
+ if(code==='access_denied')return 'CONNECT YOUR ART ACCESS CODE';
+ return 'ART NOT READY · TAP HERE TO RETRY';
+}
 function status(msg){const badge=document.getElementById('artStatus');if(!badge)return;if(!msg){badge.style.display='none';badge.removeAttribute('role');badge.removeAttribute('tabindex');return;}badge.style.display='block';badge.textContent=msg;const retry=/TAP HERE TO RETRY/.test(msg);badge.style.pointerEvents=retry?'auto':'none';badge.style.cursor=retry?'pointer':'default';if(retry){badge.setAttribute('role','button');badge.setAttribute('tabindex','0');}else{badge.removeAttribute('role');badge.removeAttribute('tabindex');}}
 function clearObject(){if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl='';}}
 function display(path,isBlob=false){const a=artElement();if(!a||!path)return;clearObject();if(isBlob)currentObjectUrl=path;a.style.backgroundImage=`linear-gradient(180deg,#08132926,#0b112222 45%,#0a0a1b73 100%),url("${path}")`;expectedBackground=a.style.backgroundImage;a.style.backgroundPosition='center 28%';a.style.backgroundSize='cover';a.style.filter='none';}
@@ -211,13 +220,13 @@ function requestPicture(key,payload,onPreview){
     method:'POST',headers,body:JSON.stringify(payload)
    });
    const data=await response.json();
-   if(!response.ok||!data.image)throw Error(data.error||'Picture generation failed');
+   if(!response.ok||!data.image){const failure=Error(data.error||'Picture generation failed');failure.code=data.code||'';throw failure;}
    if(!safePicture(data.image))throw Error('Invalid picture response');
    return data;
   }
   if(!response.ok){
    const data=await response.json().catch(()=>({}));
-   throw Error(data.error||'Picture generation failed');
+   const failure=Error(data.error||'Picture generation failed');failure.code=data.code||'';throw failure;
   }
   if(!response.body?.getReader)throw Error('This Android WebView cannot read live scene images');
   const reader=response.body.getReader(),decoder=new TextDecoder();
@@ -225,7 +234,7 @@ function requestPicture(key,payload,onPreview){
   const accept=line=>{
    if(!line.trim())return;
    const frame=JSON.parse(line);
-   if(frame.kind==='error')throw Error(frame.error||'Picture generation failed');
+   if(frame.kind==='error'){const failure=Error(frame.error||'Picture generation failed');failure.code=frame.code||'';throw failure;}
    if(frame.kind!=='partial'&&frame.kind!=='final')return;
    if(!safePicture(frame.image))throw Error('Invalid picture in image stream');
     if(frame.kind==='partial'){lastPreview=frame;for(const notify of listeners){try{notify(frame)}catch(_){}}}
@@ -349,7 +358,7 @@ async function installPrefetch(record,key,token,id,w,started){
   }
   log('Action illustration installed in',Math.round(performance.now()-started)+'ms');
   }catch(error){
-   if(token===visualToken){currentArtKey='';status('ART NOT READY · TAP HERE TO RETRY');console.warn('VISUAL: action artwork unavailable',error.message)}
+   if(token===visualToken){currentArtKey='';status(reportArtError(error));console.warn('VISUAL: action artwork unavailable',error.message)}
  }finally{prefetchedActions.delete(record.sceneId)}
  return true;
 }
@@ -362,8 +371,8 @@ async function cappedGatewayReady(){
    let response;try{response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-status'):'/api/image-status',{cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}
    if(!response.ok)throw Error('Image server is unavailable');
    const info=await response.json();
-   gatewayReady=info.imageApiConfigured===true&&info.imageBudgetLimitUSD===10;
-   gatewayMessage=gatewayReady?'':info.imageBudgetLimitUSD===10?'ENABLE IMAGE BUDGET SETTINGS ON RENDER':'UPDATE THE RENDER IMAGE SERVER TO ENABLE CAPPED ART';
+   gatewayReady=info.imageApiConfigured===true&&info.imageBillingMode==='prepaid-runware';
+   gatewayMessage=gatewayReady?'':'CONNECT RUNWARE PREPAID ART IN RENDER';
   }catch(_){gatewayReady=false;gatewayMessage='IMAGE SERVER UNAVAILABLE · TRY AGAIN LATER'}
   gatewayCheckedAt=Date.now();return gatewayReady;
  })();
@@ -460,7 +469,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
    window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
   }
-  }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status('ART NOT READY · TAP HERE TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
+  }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status(reportArtError(err));console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
@@ -471,11 +480,11 @@ async function setToggle(){
   localStorage.setItem(CODE,entered.trim());localStorage.setItem(STUDIO_CODE,entered.trim());lastRequestedKey='';currentArtKey='';updateButton();paint();return;
  }
  try{
-  if(!await cappedGatewayReady())throw Error(gatewayMessage||'The capped image server needs an update.');
+  if(!await cappedGatewayReady())throw Error(gatewayMessage||'The Runware prepaid artwork server needs an update.');
   const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget',{headers:{'X-TLS-Image-Code':accessCode()}});
   const info=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(info.error||'Picture server is not ready');
-  alert('NightFall online art · '+info.month+'\nRemaining scene pictures: '+(info.availableRequests??'unavailable')+'\nThis image allowance is separate from story and voice API usage.');
+  alert('NightFall Runware prepaid artwork\nWallet balance: $'+(Number(info.balanceUSD)||0).toFixed(2)+'\nNo NightFall monthly artwork limit. Top up only when needed; keep automatic top-up disabled in Runware if you want a strict spending limit.');
   lastRequestedKey='';currentArtKey='';paint();
  }catch(error){
   const message=String(error.message).slice(0,180);
@@ -508,7 +517,7 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const toolbar=document.querySelector('#stage');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Connect or check the capped online art service';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Connect Runware or check prepaid wallet balance';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
