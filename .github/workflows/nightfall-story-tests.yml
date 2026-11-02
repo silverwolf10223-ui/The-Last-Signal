@@ -28,6 +28,7 @@ jobs:
       - name: JavaScript syntax
         run: |
           node --check server.mjs
+          node --check nightfall-answer-quality.mjs
           node --check nightfall-image-budget.mjs
           node --check tls-v34.js
           node --check nightfall-continuity.js
@@ -42,3 +43,4 @@ jobs:
           node tests/nightfall-v83-continuity.cjs
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
+          node tests/nightfall-answer-quality.test.mjs
