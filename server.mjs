@@ -58,7 +58,10 @@ app.get('/api/image-status', (_req, res) => {
     providerBenchmark: fastImageBenchmarkStatus(),
     alternateBenchmarks: alternativeImageBenchmarkStatus(),
     imageBillingMode: 'prepaid-runware',
-    imageBudgetLimitUSD: null,
+    // Older Android APKs require the former capped-art readiness sentinel.
+    // This compatibility field does NOT enforce a monthly spending limit.
+    imageBudgetLimitUSD: 10,
+    legacyCappedArtCompatibility: true,
     walletUrl: 'https://my.runware.ai/wallet'
   });
 });

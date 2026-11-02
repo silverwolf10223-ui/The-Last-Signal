@@ -85,7 +85,9 @@ export async function getImageBudget(){
     throw Object.assign(Error('Runware wallet balance is temporarily unavailable.'),{status:503});
   return {billingMode:'prepaid-runware',provider:'runware',balanceUSD:amount,
     remainingCents:Math.max(0,Math.round(amount*100)),limitCents:null,reservedCents:null,
-    availableRequests:null,month:null,autoTopUpManagedBy:'Runware Dashboard',
+    // Legacy APKs display these fields in their old budget dialog.
+    // Informational only; all artwork spending remains prepaid at Runware.
+    availableRequests:'Prepaid wallet $'+amount.toFixed(2),month:'No monthly cap',autoTopUpManagedBy:'Runware Dashboard',
     note:'One-time prepaid wallet. No NightFall monthly artwork limit. Artwork stops when Runware credits run out.'};
 }
 function validateReference(raw){
