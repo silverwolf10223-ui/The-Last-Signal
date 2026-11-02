@@ -88,6 +88,16 @@ function ensure(obj,story){const fallback=make(story);if(!obj||typeof obj!=='obj
  for(const k of ['hp','maxHp','energy','maxEnergy','coins','xp','level','skillPoints'])obj.hero[k]=clamp(obj.hero[k]??fallback.hero[k],0,999999);
  obj.mode=['campaign','endless','character','group','free','gm','observer','challenge'].includes(obj.mode)?obj.mode:'campaign';
  obj.style=['novel','visual','webtoon','messages','jrpg'].includes(obj.style)?obj.style:'novel';
+ obj.hero.level=clamp(obj.hero.level||1,1,99);
+ for(const [stat,base] of Object.entries(fallback.hero.stats))obj.hero.stats[stat]=clamp(obj.hero.stats[stat]??base,1,40);
+ if(obj.dungeon&&typeof obj.dungeon==='object'){
+  obj.dungeon.floor=clamp(obj.dungeon.floor,0,99);
+  if(!Array.isArray(obj.dungeon.visited))obj.dungeon.visited=['Guild Academy'];
+  if(!Array.isArray(obj.dungeon.rooms))obj.dungeon.rooms=[];
+  if(!Array.isArray(obj.dungeon.cleared))obj.dungeon.cleared=[];
+  if(!Number.isSafeInteger(obj.dungeon.seed)||obj.dungeon.seed<1)obj.dungeon.seed=randomInt(999999)+1;
+  if(!obj.dungeon.currentRoom||typeof obj.dungeon.currentRoom!=='object')obj.dungeon.currentRoom=null;
+ }
  return obj;}
 function log(s,type,message,extra){s=ensure(s);const row={type:trim(type,28),text:trim(message,500),at:Date.now(),...extra};s.journal.unshift(row);s.journal.length=Math.min(s.journal.length,LIMITS.journal);s.updatedAt=row.at;return row;}
 function fact(s,description,locked=true){s=ensure(s);const value=trim(description,450);if(value.length<3)throw Error('Write a fact with at least three characters');
