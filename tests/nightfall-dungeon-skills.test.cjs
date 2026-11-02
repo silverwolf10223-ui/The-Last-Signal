@@ -71,6 +71,26 @@ assert.equal(healing[0].qty,0,'healing must consume a real inventory item');
 assert.throws(()=>E.battle(healRun,'heal',healing),/No Healing Potion/);
 assert.equal(E.resolveAttempt(a,'I shoot the gun',{mode:'Do',inventory:gear}).skill,'agility');
 
+const progressRun=make(),progressItems=[];E.seedDungeon(progressRun,progressItems);
+assert.equal(progressRun.quests.filter(q=>q.status==='open').length,2,'vault entry and final boss have persistent quests');
+E.descendDungeon(progressRun);
+assert.equal(progressRun.quests.find(q=>q.name==='Enter the Hollow Vault').status,'completed',
+ 'entering the first floor completes its quest');
+progressRun.combat.hp=1;progressRun.hero.stats.agility=40;
+E.resolveAttempt(progressRun,'I swing the sword at the enemy',{mode:'Do',inventory:progressItems});
+assert.equal(progressItems.find(i=>i.name==='Vault Relic Shard').qty,1,'winning awards a real inventory shard');
+assert.equal(progressRun.dungeon.currentRoom.lootClaimed,true,'floor reward can only be collected once');
+const third=make(),thirdItems=[];E.seedDungeon(third,thirdItems);E.descendDungeon(third);
+third.combat=null;E.descendDungeon(third);third.combat=null;E.descendDungeon(third);
+third.combat.hp=1;third.hero.stats.agility=40;
+E.resolveAttempt(third,'I swing the sword',{mode:'Do',inventory:thirdItems});
+assert.equal(thirdItems.find(i=>i.name==='Healing Potion').qty,2,'every third cleared floor rewards a healing potion');
+const boss=make(),bossItems=[];E.seedDungeon(boss,bossItems);boss.dungeon.floor=98;
+E.descendDungeon(boss);boss.combat.hp=1;boss.hero.stats.agility=40;
+E.resolveAttempt(boss,'I swing the sword',{mode:'Do',inventory:bossItems});
+assert.equal(boss.quests.find(q=>q.name==='Defeat the Hollow Monarch').status,'completed','boss victory finishes campaign quest');
+assert.ok(boss.canon.some(f=>/Hollow Monarch fell/.test(f.text)),'boss defeat becomes a locked world fact');
+
 const cinematic=fs.readFileSync('tls-v34.js','utf8');
 const followStart=cinematic.indexOf('function followActionUnresolved(');
 const followEnd=cinematic.indexOf('function parseLocal(',followStart);
@@ -97,14 +117,16 @@ const nameResolver=vm.runInNewContext(index.slice(nameStart,nameEnd)+'\nplayerNa
 });
 assert.equal(nameResolver({id:'nightfall-hollow-vault',hero:'You'}),'Koltan','dungeon must use chosen player name');
 assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','fixed-character side stories retain their cast');
-for(const asset of ['/tls-v55-engine.js?v=560','/tls-v55-rpg.js?v=560','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-dungeon-1'])
+for(const asset of ['/tls-v55-engine.js?v=562','/tls-v55-rpg.js?v=562','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-dungeon-1'])
  assert.ok(index.includes(asset),'cache version is updated for '+asset);
 const serviceWorker=fs.readFileSync('sw.js','utf8');
-assert.match(serviceWorker,/nightfall-v8\.5-dungeon-rules/);
+assert.match(serviceWorker,/nightfall-v8\.6-cumulative-rc/);
 assert.match(serviceWorker,/\/tls-v55-engine\.js/);
 assert.match(serviceWorker,/\/tls-v55-rpg\.js/);
 
 const ui=fs.readFileSync('tls-v55-rpg.js','utf8');
+assert.match(ui,/NightFallCinema\.generate\('Descend the stairs into the Hollow Vault','Do'\)/,'dungeon tab must advance the actual cinematic story');
+assert.doesNotMatch(ui,/const floor=E\.descendDungeon\(a\)/,'dungeon tab cannot silently change the floor without a scene');
 
 const progression={world:{id:'nightfall-hollow-vault'},run:{character:{name:'Koltan',level:1,experience:0}}};
 const heroSyncStart=ui.indexOf('const syncHero=()=>');
@@ -139,8 +161,12 @@ assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn re
 
 const preCommit=client.slice(client.indexOf('const wantsDungeonDescent='),client.indexOf('// Story outcomes come from the authoritative roll'));
 assert.doesNotMatch(preCommit,/saveProgress\(/,'dungeon floors and dice rolls must not save before a completed AI scene');
-assert.match(client,/if\(!active\(\)\|\|storyEpoch!==epoch\)\{if\(dungeonSnapshot\)p\.rpg55=JSON\.parse\(dungeonSnapshot\);return;\}/,
- 'switching stories during generation discards an uncommitted dungeon roll');
+assert.match(client,/if\(!active\(\)\|\|storyEpoch!==epoch\)\{rollbackDungeon\(\);return;\}/,
+ 'switching stories during generation discards uncommitted dungeon state and loot');
+assert.match(client,/p\.items=JSON\.parse\(dungeonItemsSnapshot\)/,
+ 'failed story generation also rolls back any dropped dungeon loot');
+assert.match(client,/if\(typeof syncInventory==='function'\)syncInventory\(\)/,
+ 'successful dungeon turn refreshes the game inventory');
 
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
 assert.match(server,/enemyHp:.*Number/,'AI receives canonical enemy HP');
