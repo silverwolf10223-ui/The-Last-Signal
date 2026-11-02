@@ -144,6 +144,16 @@ function recoverPhysicalDetails(playerSpace,previousScene,recentMemory){
   if(/\b(?:pulls? away|breaks? (?:the )?embrace|stops? cuddling|lets? go|moves? apart)\b/i.test(t))contact='none';
  }
  for(const [k,v] of Object.entries({covering,contact,orientation,companion}))if((!p[k]||p[k]==='unknown')&&v!=='unknown')p[k]=v;
+ // Saved contact can lag a freshly narrated companion movement. The latest
+ // scene wins when it already shows the companion standing up or moving away.
+ const latestScene=String(previousScene?.text||'');
+ const partnerName=String(p.companion!=='unknown'?p.companion:partner).replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+ const alreadyAway=partnerName&&new RegExp('\\b'+partnerName+'\\b[^.!?;]{0,150}\\b(?:stands?|standing|stood|rises?|rose|gets? up|moves? (?:away|to|toward)|positions? (?:herself|himself|themselves))\\b','i').test(latestScene);
+ if(alreadyAway&&/cuddl|snuggl|lying together|shared blanket/i.test(p.contact+' '+p.orientation+' '+p.covering)){
+  p.contact='none';
+  if(/lying together|beside each other/i.test(p.orientation))p.orientation='lying on original surface';
+  if(/shared blanket|over both people/i.test(p.covering))p.covering='blanket over protagonist';
+ }
  return cleanPlayerSpace(p,playerSpace);
 }
 
@@ -644,8 +654,12 @@ async function enforceCommandOwnership(result,source,options){
  },options);
  let corrected=normalizeStory(retry.output_text||'',source);
  if(questionNotAnswered(corrected,source))corrected=recoverGroundedSituationReply(corrected,source);
- if(dungeonOutcomeDrift(corrected,source)||(spatialDrift(corrected,source)||tableauDrift(corrected,source))||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||whyResponseMissing(corrected,source)||questionNotAnswered(corrected,source)||corrected.repeatedNpcReply||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
+ const remaining={dungeonOutcome:dungeonOutcomeDrift(corrected,source),spatial:spatialDrift(corrected,source),tableau:tableauDrift(corrected,source),encounter:!!source.forceEncounterEnd&&!encounterEnded(corrected.narrative),actor:commandMisassignedToPlayer(corrected,source),aim:aimingFiredByPlayer(corrected,source),friendlyFire:orderedNpcTurnsWeaponOnPlayer(corrected,source),why:whyResponseMissing(corrected,source),unanswered:questionNotAnswered(corrected,source),repetition:!!corrected.repeatedNpcReply,whoTopic:!!source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))};
+ if(Object.values(remaining).some(Boolean)){
+   // Category-only diagnostic; never log private story, save or dialogue text.
+   console.warn('NightFall story guard unresolved',Object.keys(remaining).filter(key=>remaining[key]).join(','));
    throw Error('AI could not respect the requested player action');
+ }
  return corrected;
 }
 
