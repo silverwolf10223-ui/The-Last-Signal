@@ -416,6 +416,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const synonyms={cry:['tear','sob','weep','wail','sniff'],laugh:['giggl','chuckl','smil'],hug:['embrac','arms','hold'],whisper:['quiet','murmur','softly'],attack:['strik','lunge','swing','fight'],run:['sprint','flee','dash'],kiss:['lips','lean','affection'],shout:['yell','raised voice','call out']};
     return Object.entries(synonyms).some(([word,alts])=>terms.some(t=>t.startsWith(word))&&alts.some(t=>text.includes(t)));
   }
+
+  function followActionUnresolved(data,action,mode,run){
+    if(mode!=='Do'||!/\bfollow(?:s|ing|ed)?\b/i.test(String(action||'')))return false;
+    const narration=String(data?.narrative||data?.text||'');
+    const hero=String(run?.character?.name||run?.playerName||'You').trim().split(/\s+/)[0].replace(/[^a-z]/gi,'');
+    // The player must really move, or be visibly blocked. An NPC saying
+    // "follow" is not itself a completed player choice.
+    const blocked=new RegExp('\\b'+hero+'\\b[^.!?]{0,130}\\b(?:attempts?|tries?|tried)\\s+to\\s+follow\\b[^.!?]{0,160}\\b(?:but|blocked|collapsed|sealed|prevented|stopped)','i');
+    if(blocked.test(narration))return false;
+    const playerMoves=new RegExp('\\b'+hero+'\\b(?:\\s+and\\s+[^.!?]{2,65})?\\s+(?:follows?|followed|runs?|ran|sprints?|sprinted|scrambles?|scrambled|crawls?|crawled|rushes?|rushed|moves?|moved|steps?|stepped|escapes?|escaped|enters?|entered|crosses?|crossed)\\b','i');
+    const groupMoves=/\b(?:the two|both|the pair|they)\b[^.!?]{0,85}\b(?:scramble|sprint|run|rush|crawl|move|cross|enter|escape|follow|make it)\b[^.!?]{0,100}\b(?:together|through|across|inside|past|into|out)\b/i;
+    return !playerMoves.test(narration)&&!groupMoves.test(narration);
+  }
+  function completeFollowBeat(data,action,run,oldScene){
+    if(!followActionUnresolved(data,action,'Do',run))return data;
+    const hero=String(run?.character?.name||run?.playerName||'You').trim().split(/\s+/)[0];
+    const target=String(action||'').replace(/[*]/g,'').match(/\bfollow(?:s|ed|ing)?\s+(?:the\s+)?([a-z][a-z\s'-]{0,45})/i)?.[1]?.trim()||'companion';
+    const who=/^classmate$/i.test(target)?'the Classmate':target;
+    const old=String(oldScene?.text||'')+' '+String(oldScene?.label||'');
+    const narrow=/\b(?:gap|opening|collapsed|corridor|rubble)\b/i.test(old);
+    const passage=narrow?'through the narrow opening':'into the next area';
+    const actionText=hero+' follows '+who+' '+passage+', reaching the other side before the scene shifts.';
+    const girls=/\bgirls\b/i.test(old)?'Both characters are GIRLS; preserve '+hero+' and her female classmate consistently. ':'';
+    return {...data,narrative:actionText,
+      visualPrompt:(girls+'Illustrate the completed follow action: '+actionText).slice(0,430)};
+  }
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
     const take=(field)=>{const match=value.match(new RegExp('(?:^|\\n)\\s*'+field+'\\s*:\\s*([^\\n]+)','i'));return match?.[1]?.trim()||''};
@@ -713,7 +739,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      const data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
+      let data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
+      if(chosenMode==='Do')data=completeFollowBeat(data,action,p,previous);
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
