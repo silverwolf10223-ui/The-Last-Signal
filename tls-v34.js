@@ -545,13 +545,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         const tree=window.TLSRPG55?.engine?.SKILL_TREE||[];
         const skills=tree.filter(node=>a.hero?.skills?.[node.id]).map(node=>node.name).slice(0,12);
         const gear=(p.items||[]).filter(i=>i&&Number(i.qty)>0).slice(0,14).map(i=>String(i.name).slice(0,45)+' ×'+i.qty);
-        return ('RULES-VERIFIED DUNGEON: Floor '+(a.dungeon?.floor??0)+', level '+a.hero.level+
+        const facts=(a.canon||[]).filter(x=>x.locked).slice(0,3).map(x=>String(x.text).slice(0,100));
+        const quests=(a.quests||[]).filter(x=>x.status==='open').slice(0,2).map(x=>String(x.name).slice(0,70));
+        const people=Object.values(a.npcs||{}).slice(-2).map(x=>x.name+': '+String(x.goal||'no stated goal').slice(0,65));
+        return ('RULES-VERIFIED DUNGEON: Hero '+a.hero.name+', Floor '+(a.dungeon?.floor??0)+', level '+a.hero.level+
           ', HP '+a.hero.hp+'/'+a.hero.maxHp+', unlocked '+(skills.join(', ')||'none')+
           ', inventory '+(gear.join(', ')||'empty')+
           ', room '+(a.dungeon?.currentRoom?.name||'Guild Academy')+
           ', hazard '+(a.dungeon?.currentRoom?.hazard||'none')+
           ', enemy '+(a.combat?.enemy||a.dungeon?.currentRoom?.enemy||'none')+
-          ', enemy HP '+(a.combat?.hp??'none')+'/'+(a.combat?.maxHp??'none')+'. Never invent equipment or change numeric outcomes.').slice(0,720);
+          ', enemy HP '+(a.combat?.hp??'none')+'/'+(a.combat?.maxHp??'none')+
+          ', canon '+(facts.join('; ')||'none')+
+          ', quests '+(quests.join('; ')||'none')+
+          ', people '+(people.join('; ')||'none')+'. Never invent equipment, forget locked facts, or change numeric outcomes.').slice(0,950);
       })(),
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
