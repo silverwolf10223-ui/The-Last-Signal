@@ -782,16 +782,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
-    let dungeonSnapshot=null;
+    let dungeonSnapshot=null,dungeonItemsSnapshot=null;
+    const rollbackDungeon=()=>{if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);
+      if(dungeonItemsSnapshot!==null){p.items=JSON.parse(dungeonItemsSnapshot);
+        p.inventory=p.items.filter(item=>Number(item?.qty)>0).map(item=>item.name);}};
     const wantsDungeonDescent=chosenMode==='Do'&&world()?.id==='nightfall-hollow-vault'&&
       /\b(?:descend|go down|climb down|enter (?:the )?(?:vault|dungeon)|take the stairs down)\b/i.test(action);
     if(wantsDungeonDescent){
       const rpg=window.TLSRPG55?.rpg?.(),engine=window.TLSRPG55?.engine;
       if(rpg?.combat)return showStatus('Finish, negotiate or escape the current encounter before descending.',true);
       if(rpg&&engine?.descendDungeon){
-        dungeonSnapshot=JSON.stringify(rpg);
+        dungeonSnapshot=JSON.stringify(rpg);dungeonItemsSnapshot=JSON.stringify(p.items||[]);
         try{engine.descendDungeon(rpg);}
-        catch(error){p.rpg55=JSON.parse(dungeonSnapshot);return showStatus(String(error.message||error).slice(0,150),true);}
+        catch(error){rollbackDungeon();return showStatus(String(error.message||error).slice(0,150),true);}
       }
     }
     if(chosenMode==='Direct')p.nfDirectorNote=action;
@@ -813,12 +816,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const rpg=window.TLSRPG55?.rpg?.();
       const engine=window.TLSRPG55?.engine;
       if(rpg&&engine?.resolveAttempt){
-        if(!dungeonSnapshot)dungeonSnapshot=JSON.stringify(rpg);
+        if(!dungeonSnapshot){dungeonSnapshot=JSON.stringify(rpg);dungeonItemsSnapshot=JSON.stringify(p.items||[]);}
         try{
           roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
           // Defer saving the roll, HP and floor until the scene commits.
         }catch(error){
-          if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);
+          rollbackDungeon();
           busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');
           return showStatus('RPG rule error: '+String(error.message||error).slice(0,120),true);
         }
@@ -831,7 +834,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       let data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
       if(chosenMode==='Do')data=completeFollowBeat(data,action,p,previous);
       if(roll)data=enforceDungeonBeat(data,roll,action,p.character?.name||world()?.hero);
-      if(!active()||storyEpoch!==epoch){if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);return;}
+      if(!active()||storyEpoch!==epoch){rollbackDungeon();return;}
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
@@ -907,9 +910,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.scene=nextId;p.count=(Number(p.count)||0)+1;
       try{addLog(chosenMode+': '+action)}catch(_){}
       try{render()}catch(e){p.scene=originalScene;throw e}
-      if(roll&&!roll.blocked&&world()?.id==='nightfall-hollow-vault'){
-        window.TLSRPG55?.engine?.exp?.(window.TLSRPG55.rpg(),roll.pass?12:4,roll.pass?'Successful dungeon check':'Learned from a failed check');
+      if(world()?.id==='nightfall-hollow-vault'){
+        if(roll&&!roll.blocked)window.TLSRPG55?.engine?.exp?.(window.TLSRPG55.rpg(),roll.pass?12:4,roll.pass?'Successful dungeon check':'Learned from a failed check');
         window.TLSRPG55?.syncHero?.();
+        if(typeof syncInventory==='function')syncInventory();
         if(typeof saveProgress==='function')saveProgress();
       }
       input.value='';toggleReader(false);
@@ -917,7 +921,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       showStatus(roll?(roll.blocked?'Blocked: '+roll.reason:roll.skill+' '+roll.total+'/'+roll.dc+' · '+roll.outcome+(typeof roll.damage==='number'?' · '+roll.damage+' damage':'')+(roll.enemy?' · '+roll.enemy+' HP '+roll.enemyHp+'/'+roll.enemyMaxHp:'')):'');
     }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
       if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
-      if(dungeonSnapshot&&progress()===p){p.rpg55=JSON.parse(dungeonSnapshot);if(typeof saveProgress==='function')saveProgress();}
+      if(dungeonSnapshot&&progress()===p){rollbackDungeon();if(typeof saveProgress==='function')saveProgress();}
       if(!active()||storyEpoch!==epoch)return;
       console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
     finally{busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');}
