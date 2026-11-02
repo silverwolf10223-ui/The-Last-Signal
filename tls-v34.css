@@ -187,12 +187,12 @@ body.playing #stage .nf-cinema-status{
 body.playing #stage .nf-cinema-status.nf-error{color:#ffd2d2}
 body.playing #stage .nf-cinema-toolbar{
   position:absolute;z-index:31;left:7px;right:7px;bottom:calc(8px + env(safe-area-inset-bottom));
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:row;grid-auto-rows:52px;gap:2px!important;align-items:stretch;
   color:#e9e9f4;
 }
 body.playing #stage .nf-cinema-toolbar button{
   border:0;border-radius:9px;background:transparent;color:inherit;
-  min-height:59px;padding:8px 1px;font:500 12px/1.4 system-ui,sans-serif;
+  min-height:52px;padding:6px 1px;font:500 10px/1.2 system-ui,sans-serif;
 }
 body.playing #stage .nf-cinema-toolbar button:active{background:#a86aa244}
 body.playing #stage #nfCinemaReveal{display:none}
@@ -240,3 +240,39 @@ body.playing #stage .story-overlay{scrollbar-width:none!important}
 body.playing #stage .story-overlay::-webkit-scrollbar{display:none}
 body.playing #stage .story-overlay{overscroll-behavior:contain;overflow-anchor:none;padding-bottom:18px!important}
 
+
+/* NightFall 8.3.6 — keep all six story controls on a single mobile row.
+   Older five-column CSS wrapped Menu into a second row over the composer. */
+body.playing #stage #nfCinemaToolbar{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-template-rows:52px!important;grid-auto-rows:0!important;
+  width:auto!important;max-height:52px!important;
+  bottom:calc(8px + env(safe-area-inset-bottom))!important;
+  align-items:stretch!important;gap:2px!important;overflow:visible;
+}
+body.playing #stage #nfCinemaToolbar button{
+  min-width:0!important;max-width:100%!important;
+  height:52px!important;min-height:52px!important;box-sizing:border-box;
+  padding:5px 1px!important;font:500 10px/1.15 system-ui,sans-serif!important;
+  white-space:normal!important;overflow-wrap:normal;
+  text-align:center;display:grid;place-items:center;
+}
+body.playing #stage #nfCinemaComposer{
+  display:flex!important;flex-wrap:nowrap!important;box-sizing:border-box!important;
+  bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  gap:5px!important;min-width:0!important;
+}
+body.playing #stage #nfCinemaComposer .nf-cinema-input{
+  flex:1 1 0!important;min-width:0!important;text-overflow:ellipsis;
+}
+body.playing #stage #nfCinemaComposer [data-role='grow']{
+  flex:0 0 auto;max-width:77px;min-width:0!important;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:0 5px!important;
+}
+@media(max-width:380px){
+  body.playing #stage #nfCinemaToolbar button{font-size:9px!important;padding:4px 0!important;}
+  body.playing #stage #nfCinemaComposer{left:8px!important;right:8px!important;gap:4px!important;padding:5px!important;}
+  body.playing #stage #nfCinemaComposer [data-role='grow']{max-width:65px;font-size:10px!important;}
+  body.playing #stage #nfCinemaComposer [data-role='mode']{min-width:42px!important;padding:0 5px!important;}
+}
