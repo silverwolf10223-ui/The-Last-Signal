@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
  private static final String WEB_HOST="the-last-signal-1.onrender.com";
  private final Object webLock=new Object();
  private volatile Map<String,byte[]> liveAssets=new HashMap<>();
- private volatile String liveVersion="Bundled NightFall 8.4.0";
+ private volatile String liveVersion="Bundled NightFall 8.4.1";
  private static final int FILE_PICKER=41;
  private static final int MODEL_PICKER=42;
  private static final int ZIP_PICKER=43;
@@ -139,7 +139,7 @@ public final class MainActivity extends Activity {
     cached.put("/"+name,bytes);
    }
    if(compatibleNightFallContent(cached.get("/index.html"))){liveAssets=cached;liveVersion=m.optString("version","Cached web update");}
-   else Log.i("LastSignal","Ignoring older cached web UI; keeping NightFall 8.4.0 bundle");
+   else Log.i("LastSignal","Ignoring older cached web UI; keeping NightFall 8.4.1 bundle");
   }catch(Exception e){Log.w("LastSignal","Using bundled files: corrupt cache",e);}
  }
  private void saveCachedWebAssets(JSONObject manifest,Map<String,byte[]> verified){
