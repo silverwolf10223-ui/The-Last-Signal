@@ -32,7 +32,7 @@ const sourceArt=()=>document.querySelector('#stage .scene-art');
 const artElement=()=>document.querySelector('#nfExactSceneArt')||sourceArt();
 const getScene=()=>{const w=activeWorld(),s=activeState();return w&&s?(s.aiScenes?.[s.scene]||w.scenes?.[s.scene]||w.scenes?.start):null};
 function log(...s){console.info('VISUAL:',...s)}
-function status(msg){const badge=document.getElementById('artStatus');if(!badge)return;if(!msg){badge.style.display='none';return;}badge.style.display='block';badge.textContent=msg;}
+function status(msg){const badge=document.getElementById('artStatus');if(!badge)return;if(!msg){badge.style.display='none';badge.removeAttribute('role');badge.removeAttribute('tabindex');return;}badge.style.display='block';badge.textContent=msg;const retry=/TAP HERE TO RETRY/.test(msg);badge.style.pointerEvents=retry?'auto':'none';badge.style.cursor=retry?'pointer':'default';if(retry){badge.setAttribute('role','button');badge.setAttribute('tabindex','0');}else{badge.removeAttribute('role');badge.removeAttribute('tabindex');}}
 function clearObject(){if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl='';}}
 function display(path,isBlob=false){const a=artElement();if(!a||!path)return;clearObject();if(isBlob)currentObjectUrl=path;a.style.backgroundImage=`linear-gradient(180deg,#08132926,#0b112222 45%,#0a0a1b73 100%),url("${path}")`;expectedBackground=a.style.backgroundImage;a.style.backgroundPosition='center 28%';a.style.backgroundSize='cover';a.style.filter='none';}
 function packImages(bytes){
@@ -221,26 +221,31 @@ function requestPicture(key,payload,onPreview){
   }
   if(!response.body?.getReader)throw Error('This Android WebView cannot read live scene images');
   const reader=response.body.getReader(),decoder=new TextDecoder();
-  let buffer='',finalPicture=null;
+   let buffer='',finalPicture=null,lastPreview=null;
   const accept=line=>{
    if(!line.trim())return;
    const frame=JSON.parse(line);
    if(frame.kind==='error')throw Error(frame.error||'Picture generation failed');
    if(frame.kind!=='partial'&&frame.kind!=='final')return;
    if(!safePicture(frame.image))throw Error('Invalid picture in image stream');
-   if(frame.kind==='partial')for(const notify of listeners){try{notify(frame)}catch(_){}}
+    if(frame.kind==='partial'){lastPreview=frame;for(const notify of listeners){try{notify(frame)}catch(_){}}}
    if(frame.kind==='final')finalPicture=frame;
   };
-  try{
+   try{
    while(true){
     const chunk=await reader.read();if(chunk.done)break;
     buffer+=decoder.decode(chunk.value,{stream:true});
     if(buffer.length>8_000_000)throw Error('Image stream too large');
     let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line)}
    }
-   buffer+=decoder.decode();if(buffer.trim())accept(buffer);
-  }finally{reader.releaseLock?.()}
-  if(!finalPicture)throw Error('Image stream ended before the final scene');
+    buffer+=decoder.decode();if(buffer.trim())accept(buffer);
+   }catch(error){
+    // A complete-looking streamed preview can be on-screen even when the
+    // final acknowledgement fails. Do not call that picture unavailable.
+    if(!lastPreview)throw error;
+   }finally{reader.releaseLock?.()}
+   if(!finalPicture&&lastPreview)return {...lastPreview,kind:'preview-only'};
+   if(!finalPicture)throw Error('Image stream ended before the final scene');
   return finalPicture;
  })();
  pendingPictures.set(key,job);
@@ -255,7 +260,7 @@ function monsterIdentitySeed(sceneText,run){
  const raw=Number(run?.nfVisualIdentity?.seed);
  return Number.isFinite(raw)?((Math.floor(raw)^0x4d4f4e53)>>>0)||1:null;
 }
-function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
+function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStartedAt}={}){
  const w=activeWorld(),s=activeState(),scene=getScene();
  if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
  if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
@@ -265,7 +270,7 @@ function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
  prefetchedActions.set(sceneId,record);
  const payload={
    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
-   mood:scene.mood||w.tone,scene:sceneId,
+    mood:scene.mood||w.tone,scene:sceneId,playerSpace:playerSpace||s.nfPlayerSpace||scene.playerSpace||null,
    label:scene.label,title:'Immediately after: '+String(action||'').slice(0,80),
    speaker:scene.speaker,line:'',narrative:visualPrompt.slice(0,430),
    choice:String(action||'').slice(0,220),beat:(s.count||0)+1,
@@ -302,8 +307,9 @@ function prefetchForAction({sceneId,visualPrompt,action,actionStartedAt}={}){
    if(reference){payload.imageReference=reference;delete payload.imageIdentitySeed;}
    const data=await requestPicture(key,payload,frame=>show(frame.image,'action-preview'));
    if(!reference)pinCreatureReference(w,s,visualPrompt,data.image).catch(()=>{});
-   if(!record.cancelled&&safePicture(data.image)){
+    if(!record.cancelled&&safePicture(data.image)){
      record.image=data.image;
+      record.imageKind=data.kind;
      show(data.image,'action-ready');
    }
    return data;
@@ -326,19 +332,21 @@ function cancelPrefetch(sceneId){
 }
 async function installPrefetch(record,key,token,id,w,started){
  try{
-  const data=record.image?{image:record.image}:await record.promise;
+   const data=record.image?{image:record.image,kind:record.imageKind}:await record.promise;
   if(record.cancelled||token!==visualToken||activeState()!==record.state||!safePicture(data.image))return true;
   const a=artElement();if(!a)return true;
-  a.dataset.tlsSceneImage='online:'+id;display(data.image);status('');
-  if(!savingPictures.has(key)){
+   const isPreview=data.kind==='preview-only';
+   a.dataset.tlsSceneImage=(isPreview?'preview:':'online:')+id;display(data.image);
+   status(isPreview?'ART PREVIEW SHOWN · TAP HERE TO RETRY':'');
+   if(!isPreview&&!savingPictures.has(key)){
    savingPictures.add(key);
    toWebP(data.image).then(blob=>cachePut(key,w.id,blob))
     .catch(error=>console.warn('VISUAL: prewarmed art cache failed',error))
     .finally(()=>savingPictures.delete(key));
   }
   log('Action illustration installed in',Math.round(performance.now()-started)+'ms');
- }catch(error){
-  if(token===visualToken){currentArtKey='';status('ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: action artwork unavailable',error.message)}
+  }catch(error){
+   if(token===visualToken){currentArtKey='';status('ART NOT READY · TAP HERE TO RETRY');console.warn('VISUAL: action artwork unavailable',error.message)}
  }finally{prefetchedActions.delete(record.sceneId)}
  return true;
 }
@@ -406,6 +414,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const data=await requestPicture(key,{
     ...(reference?{imageReference:reference}:{}),
     key,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
+    playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
@@ -424,9 +433,10 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   // The response already contains a compressed JPEG. Install it directly;
   // base64-to-Blob conversion, decoding and disk writes are background work.
   if(token===visualToken){
-   a.dataset.tlsSceneImage='online:'+id;display(data.image);status('');
+    a.dataset.tlsSceneImage=(data.kind==='preview-only'?'preview:':'online:')+id;
+    display(data.image);status(data.kind==='preview-only'?'ART PREVIEW SHOWN · TAP HERE TO RETRY':'');
   }
-  if(!savingPictures.has(key)){
+   if(data.kind!=='preview-only'&&!savingPictures.has(key)){
    savingPictures.add(key);
    toWebP(data.image).then(blob=>cachePut(key,w.id,blob))
     .catch(e=>console.warn('VISUAL: image cache write failed',e))
@@ -443,7 +453,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
    window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
   }
- }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status('ONLINE ART UNAVAILABLE · TAP ART TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
+  }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status('ART NOT READY · TAP HERE TO RETRY');console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
@@ -476,6 +486,15 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
   layer.setAttribute('aria-hidden','true');
   layer.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;background-color:#21172d;background-size:cover;background-position:center 28%';
   sourceArt()?.after(layer);
+ }
+ // The lower artwork badge describes the old cover layer, which is hidden
+ // behind this exact-scene renderer and must not contradict the visible art.
+ const coverBadge=document.getElementById('tls61ArtworkSource');if(coverBadge)coverBadge.hidden=true;
+ const retryBadge=document.getElementById('artStatus');if(retryBadge){
+  const retry=()=>{if(!/TAP HERE TO RETRY/.test(retryBadge.textContent||''))return;
+   lastRequestedKey='';currentArtKey='';status('RETRYING THIS SCENE…');paint();};
+  retryBadge.addEventListener('click',retry);
+  retryBadge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();retry();}});
  }
  observer=new MutationObserver(()=>{currentArtKey='';paint()});observer.observe(sourceArt(),{attributes:true,attributeFilter:['data-scene-key']});
  window.addEventListener('online',()=>{lastRequestedKey='';currentArtKey='';paint()});

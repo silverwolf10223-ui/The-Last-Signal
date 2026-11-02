@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-cinema-760';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-continuity-837';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -426,6 +426,40 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       .map(m=>({speaker:m[1].trim(),text:m[2].trim()})).slice(0,4);
     return {speaker:take('SPEAKER'),line:take('LINE'),narrative,dialogue,choices:choicesFor(value,null).map(label=>({label}))};
   }
+  // Recover small physical details in older saves without replacing their canon.
+  // These details then live with the same per-save playerSpace record as the bed,
+  // couch, posture and consciousness fields.
+  function physicalTableau(p,scene){
+    const saved=p.nfPlayerSpace||scene?.playerSpace||{};
+    const inferred={};
+    const turns=[...(Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-9).map(m=>[m.action,m.result].join(' ')),
+      [scene?.playerAction,scene?.text].join(' ')];
+    const companionNames=(Array.isArray(p.relationships)?p.relationships:[]).map(r=>String(r?.name||'').trim()).filter(Boolean);
+    if(scene?.speaker&&!/^(?:narrator|you|player)$/i.test(scene.speaker))companionNames.push(scene.speaker);
+    for(const source of turns){
+      const t=String(source||'');
+      if(/\b(?:under|beneath|tucked (?:in|under))\b[^.!?]{0,60}\b(?:blanket|covers|duvet|quilt)\b|\b(?:blanket|duvet|quilt)\b[^.!?]{0,35}\b(?:over|around|covering) (?:both|them|us)\b/i.test(t))inferred.covering='one shared blanket over both people';
+      if(/\b(?:throws?|kicks?|pulls?|pushes?|tosses?)\b[^.!?]{0,25}\b(?:blanket|covers|duvet|quilt)\b[^.!?]{0,15}\b(?:off|aside|away)\b/i.test(t))inferred.covering='none';
+      if(/\b(?:cuddl\w*|snuggl\w*|spoon\w*|embrac\w*|lying (?:together|beside)|curled up (?:together|against))\b/i.test(t)){
+        inferred.contact='cuddling closely';
+        inferred.orientation='lying together beside each other';
+        const named=companionNames.find(n=>new RegExp('\\b'+n.replace(/[^a-zA-Z -]/g,'').trim().replace(/\s+/g,'\\s+')+'\\b','i').test(t));
+        if(named)inferred.companion=named;
+        else if(scene?.speaker&&!/^(?:narrator|you|player)$/i.test(scene.speaker))inferred.companion=scene.speaker;
+      }
+      if(/\b(?:pulls? away|breaks? (?:the )?embrace|stops? cuddling|lets? go|moves? apart)\b/i.test(t))inferred.contact='none';
+    }
+    const result={...saved};
+    for(const [key,value] of Object.entries(inferred))if(!result[key]||result[key]==='unknown')result[key]=value;
+    return result;
+  }
+  function mergePhysicalTableau(previous,next){
+    const result={...previous};
+    if(next&&typeof next==='object')for(const [key,value] of Object.entries(next)){
+      if(typeof value==='string'&&value.trim()&&value.trim().toLowerCase()!=='unknown')result[key]=value.trim().slice(0,180);
+    }
+    return result;
+  }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
     const conversation=dialoguePlan(action,chosenMode,s,p);
@@ -435,7 +469,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
     return {
       story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
-      playerSpace:p.nfPlayerSpace||s.playerSpace||null,
+      playerSpace:physicalTableau(p,s),
       resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
       continuity:{playerName:heroName,
         memories:(continuity.memories||[]).slice(-8).map(m=>({title:m.title,action:m.action,narrative:m.narrative})),
@@ -487,7 +521,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
+      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
       const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
@@ -563,15 +597,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!response.headers?.get?.('content-type')?.includes('application/x-ndjson')||!response.body?.getReader)
         return await response.json();
       const reader=response.body.getReader(),decoder=new TextDecoder();
-      let buffer='',story=null,visualDelivered=false;
+      let buffer='',story=null;
       const accept=line=>{
         if(!line.trim())return;
         const frame=JSON.parse(line);
         if(frame.kind==='error')throw Error(frame.error||'Online story generation failed');
-        if(frame.kind==='visual'&&!visualDelivered){
-          const plan=String(frame.visualPrompt||'').slice(0,430);
-          if(plan.length>=25){visualDelivered=true;try{onVisual?.(plan)}catch(error){console.warn('NIGHTFALL: early art dispatch failed',error)}}
-        }
+        // A provisional visual can be invalidated by the server's actor,
+        // spatial or pacing guard. Never paint before the FINAL scene passes.
         if(frame.kind==='story')story=frame;
       };
       try{
@@ -584,6 +616,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         buffer+=decoder.decode();if(buffer.trim())accept(buffer);
       }finally{reader.releaseLock?.()}
       if(!story)throw Error('Online story stream ended before a complete scene.');
+      if(story.visualPrompt)onVisual?.(String(story.visualPrompt).slice(0,430));
       return story;
     }
     catch(e){
@@ -625,21 +658,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const originalScene=p.scene,previous=current();
     const nextId='nf-ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const actionStartedAt=performance.now();
-    // Wait for the story model's first committed visual plan (usually about a
-    // second), then start art. A tap-time guess produced fast pictures of the
-    // WRONG characters/actions because the actual NPC reaction was unknown.
+    // Use only the final validated story image plan. Early drafts sometimes
+    // disagreed with the eventual scene and spent a picture on the wrong pose.
     let visualPlan='';
     let roll=null;
     // Story outcomes come from the action and scene, not optional dice.
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      const data=await requestBeat(action,chosenMode,roll,choiceMeta,plan=>{
-        if(!active()||storyEpoch!==epoch||progress()!==p||p.scene!==originalScene)return;
-        // A story-stream visual cannot replace already started artwork; the
-        // model received and must honor the precommitted action image.
-        if(!visualPlan){visualPlan=plan;window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,visualPrompt:plan,action,actionStartedAt});}
-      },visualPlan);
+      const data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
       if(!active()||storyEpoch!==epoch)return;
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
@@ -659,13 +686,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const urgentDecision=data.decisionPoint===true||/^(yes|true)$/i.test(String(data.decisionPoint||''));
       const {quietBeats,showChoices}=decisionCadence(action,p.nfQuietBeats,urgentDecision);
       const labels=showChoices?choicesFor(narrative,data,{text:narrative,line:spoken,speaker:data.speaker||previous?.speaker}):[];
+      const stableSpace=mergePhysicalTableau(physicalTableau(p,previous),data.playerSpace);
+      visualPlan=String(data.visualPrompt||'').slice(0,430);
       const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
         title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
         directorInstruction:chosenMode==='Direct'?action:'',
-        playerSpace:data.playerSpace&&typeof data.playerSpace==='object'?data.playerSpace:(p.nfPlayerSpace||previous?.playerSpace||null),
-        visualPrompt:visualPlan||String(data.visualPrompt||'').slice(0,430)||
+        playerSpace:stableSpace,
+        visualPrompt:visualPlan||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
         itemEvents:Array.isArray(data.itemEvents)?data.itemEvents.slice(0,12).map(e=>({
@@ -677,6 +706,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           location:String(e?.location||'').slice(0,25)})):[],
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
+      if(visualPlan&&cloud)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,
+        visualPrompt:visualPlan,playerSpace:stableSpace,action,actionStartedAt});
       // Persistent, per-save dialogue history. Claims remain the PLAYER'S
       // claims, not verified world facts; speakers are never reassigned.
       const intent=dialoguePlan(action,chosenMode,previous,p);

@@ -111,15 +111,41 @@ function inferPlayerSpace(text, label='') {
  const t=String(text||'').toLowerCase(), mentions=[...t.matchAll(/\b(?:on (?:the |a )?(ground|floor|pavement|bed|couch|sofa)|in (?:the |a )?(bed|chair)|onto (?:the |a )?(bed|couch|sofa))\b/g)];
  const p=mentions.at(-1), surface=p&&(p[1]||p[2]||p[3]);
  const unconscious=/\b(?:passed out|unconscious|knocked out|out cold|still unconscious)\b/.test(t);
- return {location:clean(label,100),surface:surface?({floor:'ground',pavement:'ground',sofa:'couch'}[surface]||surface):'unknown',posture:unconscious?'lying':'unknown',consciousness:unconscious?'unconscious':'unknown'};
+ const sleeping=/\b(?:asleep|sleeping|snoring|sound asleep)\b/.test(t);
+  const shared=/\b(?:under|beneath|tucked (?:in|under))\b[^.!?]{0,65}\b(?:blanket|covers|duvet|quilt)\b|\b(?:blanket|duvet|quilt)\b[^.!?]{0,40}\b(?:over|around|covering) (?:both|them|us)\b/.test(t);
+  const close=/\b(?:cuddl\w*|snuggl\w*|spoon\w*|curled up (?:together|against))\b/.test(t);
+  return {location:clean(label,100),surface:surface?({floor:'ground',pavement:'ground',sofa:'couch'}[surface]||surface):'unknown',
+   posture:unconscious||sleeping?'lying':'unknown',consciousness:unconscious?'unconscious':sleeping?'asleep':'unknown',
+   orientation:close?'lying beside companion':'unknown',contact:close?'cuddling closely':'unknown',
+   covering:shared?'one shared blanket over both people':'unknown',companion:'unknown',wardrobe:'unknown'};
 }
 function cleanPlayerSpace(raw, fallback={}) {
- const p=raw&&typeof raw==='object'?raw:{},pick=(k,n)=>clean(p[k],n)||clean(fallback[k],n)||'unknown';
- const r={location:pick('location',100),surface:pick('surface',30).toLowerCase(),posture:pick('posture',50).toLowerCase(),consciousness:pick('consciousness',30).toLowerCase()};
+ const p=raw&&typeof raw==='object'?raw:{},pick=(k,n)=>{const a=clean(p[k],n),b=clean(fallback[k],n);return (a.toLowerCase()==='unknown'?'':a)||(b.toLowerCase()==='unknown'?'':b)||'unknown'};
+ const r={location:pick('location',100),surface:pick('surface',30).toLowerCase(),posture:pick('posture',75).toLowerCase(),consciousness:pick('consciousness',30).toLowerCase(),
+  orientation:pick('orientation',150),companion:pick('companion',80),contact:pick('contact',180),
+  covering:pick('covering',180),wardrobe:pick('wardrobe',220)};
  if(!/^(?:ground|bed|couch|chair|vehicle|standing|other|unknown)$/.test(r.surface))r.surface='unknown';
  if(!/^(?:awake|asleep|unconscious|dazed|unknown)$/.test(r.consciousness))r.consciousness='unknown';
  return r;
 }
+
+function recoverPhysicalDetails(playerSpace,previousScene,recentMemory){
+ const p={...playerSpace},turns=[...(Array.isArray(recentMemory)?recentMemory:[]).slice(-9).map(m=>[m.action,m.result].join(' ')),String(previousScene?.text||'')];
+ let covering='unknown',contact='unknown',orientation='unknown',companion='unknown';
+ const partner=clean(previousScene?.speaker,70);
+ for(const t of turns){
+  if(/\b(?:under|beneath|tucked (?:in|under))\b[^.!?]{0,65}\b(?:blanket|covers|duvet|quilt)\b|\b(?:blanket|duvet|quilt)\b[^.!?]{0,40}\b(?:over|around|covering) (?:both|them|us)\b/i.test(t))covering='one shared blanket over both people';
+  if(/\b(?:throws?|kicks?|pulls?|pushes?|tosses?)\b[^.!?]{0,25}\b(?:blanket|covers|duvet|quilt)\b[^.!?]{0,15}\b(?:off|aside|away)\b/i.test(t))covering='none';
+  if(/\b(?:cuddl\w*|snuggl\w*|spoon\w*|embrac\w*|lying (?:together|beside)|curled up (?:together|against))\b/i.test(t)){
+   contact='cuddling closely';orientation='lying together beside each other';
+   if(partner&&!/^(?:narrator|you|player)$/i.test(partner))companion=partner;
+  }
+  if(/\b(?:pulls? away|breaks? (?:the )?embrace|stops? cuddling|lets? go|moves? apart)\b/i.test(t))contact='none';
+ }
+ for(const [k,v] of Object.entries({covering,contact,orientation,companion}))if((!p[k]||p[k]==='unknown')&&v!=='unknown')p[k]=v;
+ return cleanPlayerSpace(p,playerSpace);
+}
+
 function namedPlayerMoved(text,hero) {
  const name=String(hero||'').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
  const subject='(?:you|your (?:body|limp form)|the (?:unconscious|limp) (?:body|protagonist)'+(name?'|'+name:'')+')';
@@ -139,6 +165,26 @@ function spatialDrift(result,source) {
   (mentioned.surface!=='unknown'&&mentioned.surface!==old.surface)))||
   (next.consciousness==='awake'&&!/\b(?:wakes? up|regains? consciousness|comes? to|opens? (?:their|your|his|her) eyes)\b/i.test(result.narrative||''));
 }
+
+function tableauDrift(result,source){
+ const old=source.playerSpace||{},next=cleanPlayerSpace(result.playerSpace,old);
+ const story=String(result.narrative||''),plan=String(result.visualPrompt||'');
+ const action=String(source.latestAction||'')+' '+story;
+ const moved=/\b(?:sits? up|sat up|stands? up|stood up|rises? from|gets? out|climbs? out|walks?|runs?|rolls? (?:off|out)|lifts?|carries?|drags?|lays? (?:him|her|them|you) down)\b/i.test(action);
+ const npcMoved=namedPlayerMoved(story,source.protagonist);
+ if(old.surface!=='unknown'&&next.surface!=='unknown'&&old.surface!==next.surface&&!(old.consciousness==='unconscious'?npcMoved:moved||npcMoved))return true;
+ const lying=/\b(?:lying|laying|reclining)\b/i.test(old.posture+' '+old.orientation);
+ const upright=/\b(?:sitting|seated|standing|upright)\b/i.test(next.posture+' '+next.orientation);
+ if(lying&&upright&&!moved&&!npcMoved)return true;
+ if(old.covering!=='unknown'&&old.covering!=='none'&&next.covering==='none'&&!/\b(?:blanket|covers|duvet|quilt|sheet)\b/i.test(action))return true;
+ if(old.contact!=='unknown'&&old.contact!=='none'&&next.contact==='none'&&!/\b(?:apart|away|releases?|lets? go|breaks? (?:the )?embrace|stops? cuddling)\b/i.test(action))return true;
+ if(lying&&!moved&&!npcMoved){
+  const hero=String(source.protagonist||'').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+  if(hero&&new RegExp('\\b'+hero+'\\b[^.!?]{0,55}\\b(?:sitting|seated|standing|stands|sits|upright)\\b','i').test(plan))return true;
+ }
+ return false;
+}
+
 function encounterOverstayed(current,memory) {
  const turns=[current?.text||'',...(memory||[]).slice(-7).map(m=>m?.result||'')].map(s=>String(s).toLowerCase());
  for(const [name,re] of [['intruders',/\b(?:intruders?|attackers?|raiders?)\b/],['monsters',/\b(?:monsters?|creatures?)\b/],['soldiers',/\b(?:soldiers?|gunmen|troops)\b/]]) {
@@ -275,7 +321,7 @@ function storyGenerationRequest(body={}) {
   const recentTurns=Array.isArray(recentMemory)?recentMemory.slice(-8):[];
   const recentUtterances=[clean(current?.line,300),...recentTurns.flatMap(m=>String(m?.dialogue||'').split(/\s*\|\s*/).map(x=>x.replace(/^[^:]{1,70}:\s*/,'')))].filter(Boolean);
   const previousPhysicalScene=priorScene&&typeof priorScene==='object'?priorScene:current;
-  const playerSpace=cleanPlayerSpace(body.playerSpace||continuity?.playerSpace,inferPlayerSpace(previousPhysicalScene?.text,previousPhysicalScene?.label));
+  const playerSpace=recoverPhysicalDetails(cleanPlayerSpace(body.playerSpace||continuity?.playerSpace,inferPlayerSpace(previousPhysicalScene?.text,previousPhysicalScene?.label)),previousPhysicalScene,recentMemory);
   const resolvedConflicts=Array.isArray(body.resolvedConflicts)?body.resolvedConflicts.slice(-15).map(x=>clean(x,60).toLowerCase()):[];
   const exhaustedEncounter=encounterOverstayed(previousPhysicalScene,recentMemory);
   const forceEncounterEnd=!!exhaustedEncounter&&!resolvedConflicts.includes(exhaustedEncounter);
@@ -311,6 +357,7 @@ function storyGenerationRequest(body={}) {
     'Advance the world through a concrete independent action or change of tactical situation. Nodding, flinching, staring, shifting weight, revealing a little more dust, a closer shadow, louder footsteps, held breath, or rising tension alone do NOT count as plot progress.',
     resolvedConflicts.length?'ALREADY RESOLVED ENCOUNTERS: '+resolvedConflicts.join(', ')+'. Do not resume those same fights or spawn more of the identical enemies; choose aftermath or unrelated new developments.':'',
     playerSpace.consciousness==='unconscious'?'BODY LOCATION LOCK: the protagonist is unconscious on '+playerSpace.surface+' at '+playerSpace.location+'. They cannot talk, stand, fight or move themselves. Never shift the body onto a couch or bed unless a NAMED character visibly carries or moves them there and narration explains it. Camera movement does not relocate bodies. NPCs may resolve conflicts while the player stays unconscious.':'',
+     'VISUAL TABLEAU LOCK: '+JSON.stringify(playerSpace)+'. Physical contact, orientation, companion, shared blanket, and wardrobe persist until a described action changes them. If two people are lying together under one blanket, depict both lying under the SAME blanket, not sitting upright uncovered.',
     'Respect real causality and the senses of the cast. A weapon being aimed is not a shot; a fire alarm only sounds if activated, and a monster learns information only if it can perceive it.'
   ].filter(Boolean).join(' ');
   const naturalContinuation=/^(?:let the next story beat happen naturally|continue(?: the story)?|next scene)/i.test(latestAction);
@@ -361,7 +408,7 @@ function storyGenerationRequest(body={}) {
     allowed,current:sceneState,playerSpace,forceEncounterEnd,exhaustedEncounter,recentUtterances,previousWeaponWarning,isSpokenTurn,isNpcOrder:!!npcOrder,requestedNpcAction:npcOrder?.requestedAction||'',aimingOnly,whoQuestion,protagonist,spokenRecipient,latestAction,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
-      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The latest PLAYER TURN in the context is highest priority. Actor ownership is mandatory: ${isSpokenTurn?'the player '+protagonist+' SPEAKS ONLY; '+spokenRecipient+' is the intended recipient and potential physical actor.':npcOrder?'the player continues only their explicitly stated physical action while '+spokenRecipient+' separately handles the order to '+npcOrder.requestedAction+'.':'the player can attempt their described physical action.'} GENRE AND TOPIC: ${genreContract} ${questionContract} SCENE CAUSALITY: ${actionContract} PHYSICAL CONTINUITY: Ground, bed, couch, location, posture and consciousness persist across scenes. Moving an unconscious protagonist requires a named mover and narrated physical transfer. Preserve faces, body build, clothing and proportions between images. Each scene must have a fresh consequence. No recycled warning or drawn-out repeated conflict. ${naturalContinuation?'No new player action: let NPC decisions naturally advance the scene.':isSpokenTurn?'Show the player uttering the words NOW. Commands address other characters; the protagonist does NOT physically execute them. Show the addressee reacting independently.':npcOrder?'Show the player continuing ONLY the explicitly stated physical activity while the addressee handles the separate ordered action. No friendly-fire redirection toward the driver.':'Show the exact attempted player physical action taking effect NOW; an attempted action can fail or be interrupted for a concrete physical reason but must NEVER be quietly ignored, endlessly delayed, or replaced by a different action.'} Characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. On EVERY turn make a tactically meaningful world change driven by an NPC, creature, object or environment. The story is allowed to surprise the player; simple approaching footsteps, renewed warnings and static dread are NOT enough. React proportionally to danger; don't replace urgent decisions with poetic suspense. Do not recycle any previous warning, protest, plea, conversational question, or dialogue from recentEvents, lastSpeech, or the previous scene. In danger, characters prioritize survival actions over explaining obvious risks. When a player says they won't shoot or will wait, acknowledge that once, and move the plot physically forward. Never decide the protagonist's next action, thoughts, feelings, or words. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${itemContract} If an NPC has already established a feasible course of action, do not invent a contradictory excuse to delay acting; make the scene progress. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (25–45 words: current location, present characters, interacting objects, action and immediate NPC reaction; include shot framing, no generic face portrait). The first visualPrompt must specify every actually visible person by stable name and gender, which one holds each weapon, and which character physically acts. Do not invent an unrelated face or switch the NPC\'s gender or outfit. After this first field, return "speaker", "line", "narrative" (1–2 short action-forward sentences with a concrete consequence, primarily about OTHER characters), "dialogue" (0–2 objects with speaker, text and emotion; each distinct and never repeating earlier warnings), "playerSpace" (object with location, surface, posture, consciousness; preserve previous state unless a physical event actually changes it), "title", "label" (real location), "mood", "decisionPoint" (boolean), "itemEvents" (array of completed item ownership or carry-location changes), and "choices" (0–3 specific objects with label and next ONLY when a decision is necessary). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
+      instructions:`Write the very next beat of an ORIGINAL emotionally thrilling anime story, ${String(story||'').slice(0,130)} (${String(genre||'').slice(0,90)}), starring ${protagonist}. The latest PLAYER TURN in the context is highest priority. Actor ownership is mandatory: ${isSpokenTurn?'the player '+protagonist+' SPEAKS ONLY; '+spokenRecipient+' is the intended recipient and potential physical actor.':npcOrder?'the player continues only their explicitly stated physical action while '+spokenRecipient+' separately handles the order to '+npcOrder.requestedAction+'.':'the player can attempt their described physical action.'} GENRE AND TOPIC: ${genreContract} ${questionContract} SCENE CAUSALITY: ${actionContract} PHYSICAL CONTINUITY: Ground, bed, couch, location, posture, companion, touch, relative pose, shared blanket, wardrobe and consciousness persist across scenes. Moving an unconscious protagonist requires a named mover and narrated physical transfer. Preserve faces, body build, clothing and proportions between images. Each scene must have a fresh consequence. No recycled warning or drawn-out repeated conflict. ${naturalContinuation?'No new player action: let NPC decisions naturally advance the scene.':isSpokenTurn?'Show the player uttering the words NOW. Commands address other characters; the protagonist does NOT physically execute them. Show the addressee reacting independently.':npcOrder?'Show the player continuing ONLY the explicitly stated physical activity while the addressee handles the separate ordered action. No friendly-fire redirection toward the driver.':'Show the exact attempted player physical action taking effect NOW; an attempted action can fail or be interrupted for a concrete physical reason but must NEVER be quietly ignored, endlessly delayed, or replaced by a different action.'} Characters react with independent goals, distinctive voices, resistance or subtext, rather than bland reassurance. Continue the actual scene, not the introduction, and let consequences matter. On EVERY turn make a tactically meaningful world change driven by an NPC, creature, object or environment. The story is allowed to surprise the player; simple approaching footsteps, renewed warnings and static dread are NOT enough. React proportionally to danger; don't replace urgent decisions with poetic suspense. Do not recycle any previous warning, protest, plea, conversational question, or dialogue from recentEvents, lastSpeech, or the previous scene. In danger, characters prioritize survival actions over explaining obvious risks. When a player says they won't shoot or will wait, acknowledge that once, and move the plot physically forward. Never decide the protagonist's next action, thoughts, feelings, or words. ${openingGuide} Preserve character age, appearance, location, possessions and relationships; the cast bible is authoritative. ${itemContract} If an NPC has already established a feasible course of action, do not invent a contradictory excuse to delay acting; make the scene progress. ${audienceGuide} ${bindingVisualPlan?'THE APP HAS ALREADY STARTED GENERATING THE REAL SCENE ART FROM THIS EXACT VISUAL MOMENT: '+bindingVisualPlan+'. Your narrative MUST show this physical moment, location and cast faithfully and immediately, with no contradiction; reveal surprising consequences through reactions and later sentences. The first visualPrompt must preserve this same action image without inventing a different moment.':'Create a concise visual plan for the immediate attempted player action.'} Return one JSON object whose FIRST key is "visualPrompt" (25–45 words: current location, present characters, interacting objects, action and immediate NPC reaction; include shot framing, no generic face portrait). The first visualPrompt must specify every actually visible person by stable name and gender, which one holds each weapon, and which character physically acts. Do not invent an unrelated face or switch the NPC\'s gender or outfit. After this first field, return "speaker", "line", "narrative" (1–2 short action-forward sentences with a concrete consequence, primarily about OTHER characters), "dialogue" (0–2 objects with speaker, text and emotion; each distinct and never repeating earlier warnings), "playerSpace" (object with location, surface, posture, consciousness, orientation, companion, contact, covering, wardrobe; preserve every field until an explicit physical action changes it), "title", "label" (real location), "mood", "decisionPoint" (boolean), "itemEvents" (array of completed item ownership or carry-location changes), and "choices" (0–3 specific objects with label and next ONLY when a decision is necessary). Keep the same visible people and environment. Do not invent player dialogue or alter the chosen action. Allowed next IDs: ${allowed.join(', ')||String(scene||'start')}; do not invent IDs. No preannounced outcomes in choice labels. Output valid JSON only.`,
       input:'Return a valid JSON object only. ACTOR ROLES: '+JSON.stringify({player:protagonist,playerMode:isSpokenTurn?'SPEECH ONLY':npcOrder?'MIXED PHYSICAL + NPC ORDER':'PHYSICAL ATTEMPT',spokenRecipient:spokenRecipient||null,requestedNpcAction:npcOrder?.requestedAction||null})+'\nCAUSAL ACTION CONTRACT: '+actionContract+'\nPLAYER TURN — perform or react to THIS first: '+JSON.stringify({latestAction,actionMode:isSpokenTurn?'Say':isDirectorTurn?'Direct':'Do',playerTurn:Array.isArray(playerTurn)?playerTurn.slice(0,6):[],naturalContinuation})+'\nStory state and continuity: '+JSON.stringify({
         scene:String(scene||'').slice(0,90),current:sceneState,actualPreviousScene,genre:clean(genre,110),storyPremise:premise,latestAction,lastSpeech,latestMode:isSpokenTurn?'Say':isDirectorTurn?'Direct':'Do',directorNote:clean(direction,450),recentEvents,recentHistory:(history||[]).slice(-8),
         recentDecisions:(recentDecisions||[]).slice(-8),
@@ -461,7 +508,7 @@ function orderedNpcTurnsWeaponOnPlayer(result,source) {
   return [result.narrative,result.visualPrompt].some(value=>pattern.test(String(value||'')));
 }
 async function enforceCommandOwnership(result,source,options){
- const spatialError=spatialDrift(result,source);
+ const spatialError=spatialDrift(result,source)||tableauDrift(result,source);
  const encounterError=source.forceEncounterEnd&&!encounterEnded(result.narrative);
  const speechError=commandMisassignedToPlayer(result,source);
  const aimError=aimingFiredByPlayer(result,source);
@@ -471,7 +518,7 @@ async function enforceCommandOwnership(result,source,options){
  if(!speechError&&!aimError&&!topicError&&!friendlyFireError&&!spatialError&&!encounterError)return result;
  console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
  const correction=spatialError?
-   'CRITICAL SPATIAL CORRECTION: The protagonist is still unconscious on '+source.playerSpace.surface+' at '+source.playerSpace.location+'. Do NOT teleport them to new furniture or a new room. Only change position if a named NPC physically transfers the body on-page. Ensure the prose and visualPrompt match this.':
+   'CRITICAL SPATIAL CORRECTION: The established physical tableau is '+JSON.stringify(source.playerSpace)+'. The protagonist stays on the same furniture, in the same pose and orientation, touching the same companion and beneath the same blanket unless a named action physically changes those details. Only a named NPC can move an unconscious body. Correct prose, playerSpace AND visualPrompt together.':
    encounterError?
    'CRITICAL PACING CORRECTION: End the exhausted '+source.exhaustedEncounter+' confrontation NOW with a final physical consequence: retreat, defeat, barricade, escape or surrender. No more repeating the same exchange or reinforcements. The unconscious protagonist remains in place unless visibly moved by an NPC.':
    friendlyFireError?
@@ -483,21 +530,14 @@ async function enforceCommandOwnership(result,source,options){
  const retry=await client.responses.create({
    ...source.payload,
    instructions:source.payload.instructions+' '+correction,
-   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(spatialError?'Unconscious body position changed without a physical transfer.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
+   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
  },options);
  const corrected=normalizeStory(retry.output_text||'',source);
- if(spatialDrift(corrected,source)||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
+ if((spatialDrift(corrected,source)||tableauDrift(corrected,source))||(source.forceEncounterEnd&&!encounterEnded(corrected.narrative))||commandMisassignedToPlayer(corrected,source)||aimingFiredByPlayer(corrected,source)||orderedNpcTurnsWeaponOnPlayer(corrected,source)||(source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))))
    throw Error('AI could not respect the requested player action');
  return corrected;
 }
 
-function firstVisualPrompt(raw){
-  // Only dispatch a fully closed JSON string from the FIRST object member.
-  // A truncated string or later member is not a reliable early art plan.
-  const match=/^\s*\{\s*"visualPrompt"\s*:\s*("(?:\\.|[^"\\])*")\s*[,}]/.exec(raw.slice(0,1500));
-  if(!match)return '';
-  try{return clean(JSON.parse(match[1]),430)}catch(_){return ''}
-}
 app.post('/api/story',async(req,res)=>{
   if(!requireAI(res))return;
   try{
@@ -509,9 +549,7 @@ app.post('/api/story',async(req,res)=>{
     res.status(500).json({error:'Unable to generate the next scene. Please try again.'});
   }
 });
-// Stream the exact visual plan FIRST, while the same model continues producing
-// dialogue and decisions. The phone may start one image job without waiting for
-// every story token. The plan and story come from the same generation.
+// Stream only the final validated visual: a provisional draft can contradict the corrected story.
 app.post('/api/story-stream',async(req,res)=>{
   if(!requireAI(res))return;
   const source=storyGenerationRequest(req.body||{});
@@ -521,23 +559,16 @@ app.post('/api/story-stream',async(req,res)=>{
   res.flushHeaders();
   const started=Date.now(),abort=new AbortController();
   res.on('close',()=>abort.abort());
-  let raw='',visualSent=false,visualAt=null;
+  let raw='',visualAt=null;
   try{
     const stream=await client.responses.create({...source.payload,stream:true},{signal:abort.signal});
     for await(const event of stream){
       if(event.type!=='response.output_text.delta')continue;
       raw+=event.delta||'';
       if(raw.length>24000)throw Error('Story response exceeded maximum size');
-      if(!visualSent&&!source.isSpokenTurn&&!source.isNpcOrder&&!source.aimingOnly&&!source.forceEncounterEnd&&source.playerSpace.consciousness!=='unconscious'){
-        const plan=firstVisualPrompt(raw);
-        if(plan){
-          visualSent=true;visualAt=Date.now()-started;
-          res.write(JSON.stringify({kind:'visual',visualPrompt:plan,elapsedMs:visualAt})+'\n');
-        }
-      }
     }
     const result=await enforceCommandOwnership(normalizeStory(raw,source),source,{signal:abort.signal});
-    if(!visualSent&&result.visualPrompt){
+    if(result.visualPrompt){
       visualAt=Date.now()-started;
       res.write(JSON.stringify({kind:'visual',visualPrompt:result.visualPrompt,elapsedMs:visualAt})+'\n');
     }
@@ -641,41 +672,35 @@ app.post('/api/story-time-skip', async (req,res) => {
 });
 
 function sceneImagePrompt(body) {
-  const {story,genre,hero,mood,label,title,speaker,narrative,choice,visualDirection,castBible}=body||{};
-  const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(narrative,label));
-  const beat=Math.max(0,Number(body?.beat)||0);
-  const cameraShots=[
-    'action-focused medium-wide frame, characters and props clearly visible',
-    'over-the-shoulder view toward the object or danger',
-    'two-character side shot emphasizing the actual interaction',
-    'wide view establishing positions of every present character',
-    'dynamic three-quarter view of the physical action',
-    'medium group scene with different people clearly distinguished'
-  ];
-  // An actual user-authorized earlier monster illustration is the visual
-  // source of truth. Previous text-only monster traits were guessed and may
-  // contradict it, especially in saves started before image references.
-  const lockedCast=body?.imageReference?
-    String(castBible||'').replace(/Monster:.*?(?=\s*\|\s*|\. Keep face)/is,
-      'Monster: EXACT creature pictured in the supplied image reference; same species, head, eyes, skin, teeth, size and identifiable markings'):
-    String(castBible||'');
-  // Fast image models accept at most 3000 characters. Put the established
-  // character identities BEFORE narrative so they cannot be truncated.
-  const parts=[
-    'ORIGINAL 2D cinematic anime frame, realistic proportions, portrait 2:3. ONE CONTINUOUS STORY MOMENT, not a cover or character portrait.',
-    body?.imageReference?'EXACT MONSTER REFERENCE SUPPLIED: this IS the established creature. Its visible appearance overrules any generic or previously guessed text design. Only borrow the MONSTER identity, not the reference background or incidental people.':'',
-    'LOCKED RECURRING CAST (exact same people, no recasting, no duplicates): '+lockedCast.slice(0,1450),
-    'PLAYER PHYSICAL CONTINUITY: '+JSON.stringify(position)+'. If unconscious, keep this SAME physical support (ground, bed or couch), posture and exact location. No furniture swap or teleportation unless the story explicitly describes a named NPC moving the body.',
-    'EXACT ACTION AND CHARACTERS IN THIS FRAME: '+String(narrative||'').slice(0,660),
-    'Camera: '+cameraShots[beat%cameraShots.length]+'.',
-    'Location: '+String(label||'').slice(0,100)+'. Story: '+String(story||'').slice(0,90)+'.',
-    'Physical action: '+String(choice||'').slice(0,175)+'.',
-    'Scene: '+String(title||'').slice(0,95)+'. Mood: '+String(mood||'').slice(0,65)+'.',
-    'Detail: '+String(visualDirection||'').slice(0,280)+'.',
-    'IDENTITY LOCK: every recurring character has the exact same body build, height relative to others, shoulder/hip proportions, face geometry, eyes, hair, skin tone and recognizable marks between frames. Wardrobe is unchanged unless the story narrates a change. Camera angle and lighting may vary but must not reshape a body. ',
-    'Show ONLY the people and creatures physically present, exactly as named. Distinguish player '+String(hero||'').slice(0,70)+' from every NPC; preserve each NPC hairstyle, complexion, clothing, physique, gender and distinctive marks. Match who holds each object and who takes each action. Do not move weapons between people. Keep monsters visually consistent across adjacent frames. No duplicated people, no extra classmates or crowds, no caption, typography, logos, collage or UI.'
-  ];
-  return parts.join(' ').replace(/\s+/g,' ').trim().slice(0,2900);
+ const {story,genre,hero,mood,label,title,speaker,narrative,choice,visualDirection,castBible}=body||{};
+ const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(narrative,label));
+ const beat=Math.max(0,Number(body?.beat)||0);
+ const cameraShots=[
+  'medium-wide frame showing the real interaction and its furniture',
+  'side view showing both bodies and the shared props',
+  'over-the-shoulder view toward the actual action',
+  'wide establishing shot with every person in their established position',
+  'three-quarter action view without changing the physical tableau'
+ ];
+ const lockedCast=body?.imageReference?
+   String(castBible||'').replace(/Monster:.*?(?=\s*\|\s*|\. Keep face)/is,
+    'Monster: EXACT creature from the supplied image, same body, head, eyes, skin, teeth and identifiable markings'):
+   String(castBible||'');
+ const parts=[
+  'ORIGINAL 2D cinematic anime frame, realistic human anatomy, portrait 2:3. ONE specific ongoing story moment, not a cover or character portrait.',
+  body?.imageReference?'A real prior creature IMAGE REFERENCE is supplied. Match that creature identity precisely, but take the current pose and setting ONLY from this scene.':'',
+  'NON-NEGOTIABLE BODY AND PROP STATE: '+JSON.stringify(position)+'. Preserve exact bed/couch/floor, lying or seated pose, orientation, named companion, points of physical contact, clothes and every blanket. If the couple is cuddling side by side beneath one shared blanket, SHOW BOTH OF THEM LYING UNDER THAT BLANKET, never sitting upright uncovered.',
+  'IDENTITY LOCK: same recurring faces, eye shapes, hair, skin tones, body height, shoulder/hip proportions, builds, marks and signature outfits in EVERY picture. Camera framing never changes anatomy. No duplicated people or swapped actor roles.',
+  'RECURRING CAST: '+lockedCast.slice(0,1150),
+  'SCENE MOMENT: '+String(narrative||'').slice(0,530),
+  'Location: '+String(label||'').slice(0,80)+'. Story: '+String(story||'').slice(0,70)+'.',
+  'Visible action: '+String(choice||'').slice(0,130)+'.',
+  'Shot: '+cameraShots[beat%cameraShots.length]+'.',
+  'Scene: '+String(title||'').slice(0,75)+'. Mood: '+String(mood||'').slice(0,50)+'.',
+  'Additional stage direction: '+String(visualDirection||'').slice(0,230)+'.',
+  'Use ONLY characters present in this scene; distinguish protagonist '+String(hero||'').slice(0,55)+' from named NPCs. Keep who holds each weapon or object. No UI, caption, logo, collage or extra crowd.'
+ ];
+ return parts.join(' ').replace(/\s+/g,' ').trim().slice(0,2900);
 }
 
 // Partial and final images are sent from one budgeted image generation call.
