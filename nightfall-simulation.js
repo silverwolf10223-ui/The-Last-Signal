@@ -71,12 +71,13 @@
     if (!old) sim.people[id] = {
       name:personName(name), location:'unknown', role:'unknown',
       goals:[], knownFacts:[], schedule:[], lastActiveTick:sim.tick||0,
-      goalProgress:{}, witnessed:[],
+      goalProgress:{}, witnessed:[],approachHistory:[],lastApproach:'neutral',
       trust:50,friendship:0,romance:0,anger:0,mood:'neutral',
       energy:85,injuries:[],status:'known'
     };
     const p=sim.people[id];
     p.goalProgress ||= {};p.witnessed=Array.isArray(p.witnessed)?p.witnessed:[];
+    p.approachHistory=Array.isArray(p.approachHistory)?p.approachHistory:[];
     p.goals=Array.isArray(p.goals)?p.goals:[];
     p.knownFacts=Array.isArray(p.knownFacts)?p.knownFacts:[];
     p.schedule=Array.isArray(p.schedule)?p.schedule:[];
@@ -334,6 +335,29 @@
       found.push({type:'earn',hours:8});
     return found;
   }
+  function socialApproach(action,mode){
+    const t=clean(action,500);
+    if(mode!=='Say'&&!/^\s*(?:I\s+)?(?:tell|ask|warn|threaten|apologize|beg|thank|greet|shout)\b/i.test(t))return null;
+    if(/\b(?:or else|you will regret|i(?:'ll| will) (?:hurt|kill|shoot|attack)|threaten|intimidate|blackmail)\b/i.test(t))return 'threatening';
+    if(/\b(?:please|thank(?:s| you)?|appreciate|sorry|apologize|can i help|are you okay|i trust you|i care)\b/i.test(t))return 'friendly';
+    return 'neutral';
+  }
+  function noteSocialApproach(sim,peopleInScene,action,mode){
+    const tone=socialApproach(action,mode);if(!tone)return null;
+    const participants=[...new Set(peopleInScene.map(personName).filter(Boolean))];
+    const named=participants.filter(name=>new RegExp('\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(action));
+    // Multiple people listening does not imply a private statement addresses
+    // all of them. Apply the tone to an explicit addressee or one listener.
+    const target=named.length===1?named[0]:participants.length===1?participants[0]:null;
+    if(!target)return null;
+    const p=person(sim,target);if(!p)return null;
+    p.lastApproach=tone;
+    p.approachHistory.push({tick:sim.tick,place:sim.location,tone,words:clean(action,160)});
+    p.approachHistory=p.approachHistory.slice(-35);
+    p.trust=number(p.trust+(tone==='friendly'?1:tone==='threatening'?-2:0),p.trust,0,100);
+    p.anger=number(p.anger+(tone==='threatening'?3:tone==='friendly'?-1:0),p.anger,0,100);
+    return {target,tone};
+  }
   function advance(state,world,{action='',narrative='',peopleInScene=[],events=[],worldEvents=[],mode='Do',minutes=5}={}) {
     const sim=ensure(state,world);
     const accepted=itemEvents(state,world,events,{action,narrative,mode});
@@ -356,6 +380,7 @@
         worldApplied.push({type:clean(event.type,32),name:clean(event.name||event.item||event.location,90)});
     }
     sim.tick++;
+    noteSocialApproach(sim,peopleInScene,action,mode);
     sim.clock=advanceClock(sim.clock,Math.floor(number(minutes,5,0,1440)));
     sim.player.energy=number(sim.player.energy-0.25,85,0,100);
     sim.player.hunger=number(sim.player.hunger+0.4,15,0,100);
@@ -437,7 +462,7 @@
       storyCards:matchingCards(sim,query+' '+(place?.displayName||sim.location),6),
       places:Object.values(sim.places).filter(p=>p.discovered).slice(0,45).map(p=>({name:p.displayName||p.name,originalName:p.name,links:p.links||[]})),
       player:{...sim.player,injuries:sim.player.injuries.slice(0,12)},
-      characters:Object.values(sim.people).slice(0,30).map(p=>({name:p.name,location:p.location,mood:p.mood,goals:p.goals.slice(0,4),goalProgress:p.goalProgress||{},currentActivity:p.currentActivity,injuries:p.injuries.slice(0,6),knownFacts:(p.knownFacts||[]).slice(-8),witnessed:(p.witnessed||[]).slice(-5),items:bag(state,personId(p.name)).filter(i=>Number(i.qty)>0).map(i=>i.name)})),
+      characters:Object.values(sim.people).slice(0,30).map(p=>({name:p.name,location:p.location,mood:p.mood,lastApproach:p.lastApproach,approachHistory:(p.approachHistory||[]).slice(-4),goals:p.goals.slice(0,4),goalProgress:p.goalProgress||{},currentActivity:p.currentActivity,injuries:p.injuries.slice(0,6),knownFacts:(p.knownFacts||[]).slice(-8),witnessed:(p.witnessed||[]).slice(-5),items:bag(state,personId(p.name)).filter(i=>Number(i.qty)>0).map(i=>i.name)})),
       playerItems:state.items.filter(i=>Number(i.qty)>0).map(i=>i.name),
       groundItems:state.worldItems.filter(i=>Number(i.qty)>0).map(i=>i.name),
       facts:sim.facts.slice(-40),recentEvents:sim.events.slice(-12).map(e=>e.note),
@@ -526,7 +551,9 @@
       return current;
     });
     narrative=corrected.join(' ').replace(/\s+/g,' ').trim();
-    if(sim.mode==='life' && !/\b(?:superhero|magic|fantasy|supernatural)\b/i.test(String(world?.genre||'')+' '+String(state.nfStoryGenre||'')+' '+String(world?.storyIdea||''))) {
+    const premise=String(world?.genre||'')+' '+String(state.nfStoryGenre||'')+' '+String(world?.storyIdea||'');
+    const realistic=sim.mode==='life'||/\b(?:realistic|modern drama|slice.of.life|life simulator|contemporary thriller|noir)\b/i.test(premise);
+    if(realistic && !/\b(?:superhero|magic|fantasy|supernatural)\b/i.test(premise)) {
       // Do not turn a modern life story into a fantasy episode without an
       // explicitly selected supernatural premise.
       narrative=narrative.split(/(?<=[.!?])\s+/).filter(sentence=>!/(?:\bcasts? a spell\b|\bmagic portal\b|\bteleports?\b|\bdragon breath\b)/i.test(sentence)).join(' ');
@@ -566,6 +593,7 @@
       div.append(el('strong',p.name));
       div.append(el('span',`Location: ${p.location||'Unknown'} · Activity: ${p.currentActivity||'Not yet established'}`));
       div.append(el('span',`Goals: ${p.goals.join(', ')||'Not yet revealed'}`));
+      div.append(el('span',`Last approach: ${p.lastApproach||'neutral'} · Trust ${p.trust} · Anger ${p.anger}`));
       div.append(el('span',`Remembers: ${p.knownFacts.slice(-3).join(' · ')||'Only witnessed events so far'}`));
       div.append(el('span',`Belongings: ${belongings.join(', ')||'None recorded'}`));people.append(div);
     }
@@ -653,7 +681,7 @@
     const history=section('Life Events');
     for(const event of sim.events.slice(-10).reverse())history.append(el('p',event.note));
   }
-  const api={version:'1.1',ensure,context,advance,advanceYear,person,hasItem,giveItem,itemEvents,worldEvent,inferLifeEvents,ownedItem,itemKind,ownerKey,witnessedAcquisition,relevantMemories,matchingCards,setPlotEssentials,setAuthorNote,addStoryCard,updateStoryCard,removeStoryCard,recoverPriorEquipment,guardScene,renderDashboard};
+  const api={version:'1.2',ensure,context,advance,advanceYear,person,hasItem,giveItem,itemEvents,worldEvent,inferLifeEvents,socialApproach,ownedItem,itemKind,ownerKey,witnessedAcquisition,relevantMemories,matchingCards,setPlotEssentials,setAuthorNote,addStoryCard,updateStoryCard,removeStoryCard,recoverPriorEquipment,guardScene,renderDashboard};
   root.NightFallSimulation=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);

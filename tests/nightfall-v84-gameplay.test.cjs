@@ -75,6 +75,13 @@ test('modern life rejects spontaneous fantasy spells',()=>{
     {speaker:'Claire',narrative:'Claire casts a spell and teleports away. A car approaches outside.'});
   assert.ok(!/teleport/i.test(result.narrative));assert.match(result.narrative,/car approaches/i);
 });
+test('an established contemporary drama side story also rejects magic by accident',()=>{
+  const s=fresh(),normal={id:'user-contemporary',genre:'Modern drama'};
+  const reply=sim.guardScene(s,normal,{speaker:'Claire',text:'We are in the parking lot.'},
+    {speaker:'Claire',narrative:'Claire teleports through a glowing magic portal. A taxi idles across the street.'});
+  assert.doesNotMatch(reply.narrative,/teleport|magic portal/i);
+  assert.match(reply.narrative,/taxi idles/i);
+});
 test('clock, needs and NPC offscreen schedule advance without teleporting present NPC',()=>{
   const s=fresh(),world=sim.ensure(s,life),claire=sim.person(world,'Claire');
   claire.location='Hotel room';claire.schedule=[{hour:15,activity:'At work',location:'Office'}];
@@ -99,6 +106,21 @@ test('characters witness only scenes where they are physically present and keep 
   sim.advance(s,life,{action:'Go home',narrative:'I walk home.',peopleInScene:[],minutes:5});
   assert.equal(claire.location,'Coffee shop');assert.equal(claire.currentActivity,'Working a shift');
   assert.ok(claire.goalProgress['save for a car']>0);
+});
+test('NPCs remember friendly, neutral and threatening approaches addressed to them',()=>{
+  const s=fresh(),w=sim.ensure(s,life);sim.person(w,'Ethan');
+  const before=sim.person(w,'Claire').trust;
+  sim.advance(s,life,{action:'Claire, please help me with this.',mode:'Say',peopleInScene:['Claire','Ethan'],narrative:'Claire agrees to listen.'});
+  assert.equal(w.people.claire.lastApproach,'friendly');
+  assert.equal(w.people.claire.trust,before+1);
+  assert.equal(w.people.ethan.approachHistory.length,0);
+  sim.advance(s,life,{action:'Claire, you will regret this if you refuse.',mode:'Say',peopleInScene:['Claire','Ethan'],narrative:'Claire steps away.'});
+  assert.equal(w.people.claire.lastApproach,'threatening');
+  assert.equal(w.people.claire.anger,3);
+  assert.equal(w.people.claire.approachHistory.length,2);
+  sim.advance(s,life,{action:'What a strange day.',mode:'Say',peopleInScene:['Claire','Ethan'],narrative:'Nobody answers.'});
+  assert.equal(w.people.claire.approachHistory.length,2,'ambiguous speech must not rewrite every NPC relationship');
+  assert.equal(sim.context(s,life,'Claire').characters.find(p=>p.name==='Claire').lastApproach,'threatening');
 });
 test('memory retrieval favors relevant persistent history',()=>{
   const s=fresh();sim.advance(s,life,{action:'Meet Claire',narrative:'She lends me her notebook.'});
