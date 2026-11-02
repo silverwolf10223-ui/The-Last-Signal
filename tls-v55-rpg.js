@@ -148,8 +148,15 @@
    heading(area,'The Hollow Vault',`Floor ${a.dungeon.floor} · ${a.dungeon.visited.length} discovered locations`);
    paragraph(area,'Your Guild Academy supplies stay in the same saved inventory used by the story. Risky actions use dice checks; failed checks must have consequences.');
    row(area,'Current floor',a.dungeon.floor?'Floor '+a.dungeon.floor:'Guild Academy · vault entrance');
-   if(a.dungeon.currentRoom)row(area,a.dungeon.currentRoom.name,'Threat: '+a.dungeon.currentRoom.enemy+' · Hazard: '+a.dungeon.currentRoom.hazard);
-   area.append(button('Descend to the next floor',action(()=>{const floor=E.descendDungeon(a);done('Entered floor '+floor+'. Describe your next action in the story.');}),'btn primary full'));
+   if(a.dungeon.currentRoom)row(area,a.dungeon.currentRoom.name,(a.dungeon.currentRoom.cleared?'Cleared · ':'Active threat · ')+a.dungeon.currentRoom.enemy+' · Hazard: '+a.dungeon.currentRoom.hazard);
+   paragraph(area,'Cleared rooms: '+a.dungeon.cleared.length+' · Vault relic shards: '+((ctx.run.items||[]).find(x=>x.name==='Vault Relic Shard')?.qty||0));
+   if(a.dungeon.floor<99)area.append(button('Descend to the next floor',action(()=>{
+     if(a.combat)throw Error('Finish, negotiate or escape the current encounter first');
+     if(document.body.classList.contains('nf-generating'))throw Error('Wait for the current story beat');
+     if(typeof window.NightFallCinema?.generate!=='function')throw Error('The story generator is not ready');
+     close();window.NightFallCinema.generate('Descend the stairs into the Hollow Vault','Do');
+   }),'btn primary full'));
+   else paragraph(area,'The Vault Heart has been reached. Resolve the Hollow Monarch encounter to finish the campaign.');
    heading(area,'Explored places');a.dungeon.visited.slice(-20).forEach(place=>row(area,place));
   }
  }
@@ -223,7 +230,7 @@
   const send=$('sendBtn');if(send)send.addEventListener('click',e=>{const v=$('words')?.value.trim()||'';if(v.startsWith('/')){e.preventDefault();e.stopImmediatePropagation();$('words').value='';command(v);return;}if(v)preAI()},true);
   window.addEventListener('tls-v27-chat',e=>{const d=e.detail,c=current();if(!d||!c||d.story!==String(c.world.id))return;const a=rpg();if(d.role==='character')E.rememberNPC(a,d.speaker,'Said: '+safe(d.text,190),1);if(d.role==='player')E.log(a,'chat','Player: '+safe(d.text,200));persist()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden){close();e.preventDefault()}});
-  window.TLSRPG55={version:'5.6.1',current,rpg,open,close,command,doAction,engine:E,syncHero};
+  window.TLSRPG55={version:'5.6.2',current,rpg,open,close,command,doAction,engine:E,syncHero};
   if(document.body.classList.contains('playing'))onScene();console.info('The Last Signal RPG update 5.5 initialized');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
