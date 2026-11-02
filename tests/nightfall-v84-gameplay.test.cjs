@@ -1,7 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict');
-const sim=require('../nightfall-simulation.js');
-const dungeon=require('../nightfall-dungeon.js');
+require('../nightfall-simulation.js');
+require('../nightfall-dungeon.js');
+const sim=globalThis.NightFallSimulation;
+const dungeon=globalThis.NightFallDungeon;
 let tests=0;
 const test=(name,fn)=>{try{fn();tests++;process.stdout.write('PASS '+name+'\n')}catch(err){process.stderr.write('FAIL '+name+'\n');throw err}};
 const life={id:'nightfall-my-life',genre:'Modern realistic life simulation'};
