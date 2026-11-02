@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const E=require('../tls-v55-engine.js');
+const engineScope={module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('tls-v55-engine.js','utf8'),engineScope);
+const E=engineScope.module.exports;
 const make=()=>E.make('The Hollow Vault');
 
 const a=make(),b=make(),gear=[];
