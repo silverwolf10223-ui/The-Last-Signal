@@ -87,6 +87,23 @@ assert.match(resolved.narrative,/Ana follows the Classmate through the narrow op
 assert.match(resolved.visualPrompt,/Both characters are GIRLS/);
 assert.match(cinematic,/data=completeFollowBeat\(data,action,p,previous\)/);
 
+
+const index=fs.readFileSync('index.html','utf8');
+const nameStart=index.indexOf('function playerNameForWorld(');
+const nameEnd=index.indexOf('function makeDefaultState(',nameStart);
+assert.ok(nameStart>0&&nameEnd>nameStart,'player name resolver is present');
+const nameResolver=vm.runInNewContext(index.slice(nameStart,nameEnd)+'\nplayerNameForWorld',{
+ window:{NightFallCharacter:{get:()=>({name:'Koltan'})}}
+});
+assert.equal(nameResolver({id:'nightfall-hollow-vault',hero:'You'}),'Koltan','dungeon must use chosen player name');
+assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','fixed-character side stories retain their cast');
+for(const asset of ['/tls-v55-engine.js?v=560','/tls-v55-rpg.js?v=560','/tls-v34.js?v=nf-dungeon-1','/nightfall-life-mode.js?v=nf-dungeon-1'])
+ assert.ok(index.includes(asset),'cache version is updated for '+asset);
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+assert.match(serviceWorker,/nightfall-v8\.4-dungeon-skills/);
+assert.match(serviceWorker,/\/tls-v55-engine\.js/);
+assert.match(serviceWorker,/\/tls-v55-rpg\.js/);
+
 const ui=fs.readFileSync('tls-v55-rpg.js','utf8');
 const life=fs.readFileSync('nightfall-life-mode.js','utf8');
 const client=fs.readFileSync('tls-v34.js','utf8');
@@ -100,6 +117,7 @@ assert.equal((sideLine.match(/silk-and-starlight|velvet-roommates/g)||[]).length
 assert.match(client,/engine\.resolveAttempt\(rpg,action/,'real story input must roll');
 assert.match(client,/verifiedRoll:c\.roll/,'offline model must receive check');
 assert.match(client,/DUNGEON STATE VERIFIED BY GAME ENGINE/,'AI receives saved dungeon world state');
+assert.match(client,/locked facts/,'AI prompt includes dungeon canon');
 assert.match(client,/wantsDungeonDescent/,'free-text descent enters the next floor');
 assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn restores the RPG state');
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
