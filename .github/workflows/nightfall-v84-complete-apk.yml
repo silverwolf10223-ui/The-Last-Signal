@@ -41,7 +41,8 @@ jobs:
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
-          grep -q "versionName '8.4.0'" android/app/build.gradle
+          grep -q "versionName '8.4.1'" android/app/build.gradle
+          grep -q 'versionCode 1011' android/app/build.gradle
           grep -q 'android:label="NightFall"' android/app/src/main/AndroidManifest.xml
           grep -Fq '/tls-v55-engine.js?v=562' index.html
           grep -Fq '/tls-v55-rpg.js?v=562' index.html
@@ -117,9 +118,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/nightfall-signer.txt"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/nightfall-badging.txt"
           grep -q "package: name='com.lastsignal.story'" "$RUNNER_TEMP/nightfall-badging.txt"
-          grep -q "versionCode='1010'" "$RUNNER_TEMP/nightfall-badging.txt"
+          grep -q "versionCode='1011'" "$RUNNER_TEMP/nightfall-badging.txt"
           grep -q "application-label:'NightFall'" "$RUNNER_TEMP/nightfall-badging.txt"
-          grep -q "versionName='8.4.0'" "$RUNNER_TEMP/nightfall-badging.txt"
+          grep -q "versionName='8.4.1'" "$RUNNER_TEMP/nightfall-badging.txt"
           unzip -Z1 "$APK" > "$RUNNER_TEMP/nightfall-apk-files.txt"
           grep -Fq 'assets/www/tls-v55-engine.js' "$RUNNER_TEMP/nightfall-apk-files.txt"
           grep -Fq 'assets/www/tls-v55-rpg.js' "$RUNNER_TEMP/nightfall-apk-files.txt"
@@ -133,13 +134,13 @@ jobs:
             fi
           fi
           mkdir -p dist
-          cp "$APK" "dist/NightFall-v8.4.0-Full-Android-${TLS_BUILD_VARIANT}.apk"
+          cp "$APK" "dist/NightFall-v8.4.1-Full-Android-${TLS_BUILD_VARIANT}.apk"
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
 
       - name: Make a direct APK download available
         uses: actions/upload-artifact@v4
         with:
-          name: NightFall-v8.4.0-Full-Android-APK
+          name: NightFall-v8.4.1-Full-Android-APK
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt
