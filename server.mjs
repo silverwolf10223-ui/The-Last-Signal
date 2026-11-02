@@ -635,9 +635,11 @@ async function enforceCommandOwnership(result,source,options){
    unansweredError?'CRITICAL DIRECT-QUESTION CORRECTION: '+questionCorrection(source)+' The generated scene is invalid until the first NPC answer addresses the latest player question, not a previous concern.':
    speechError?'CRITICAL CORRECTION: A prior draft wrongly made the player '+source.protagonist+' do the NPC command. The addressee '+source.spokenRecipient+' owns that action independently; the player continues only physical actions explicitly named in their turn.':
    'CRITICAL CORRECTION: The player '+source.protagonist+' AIMED OR PREPARED ONLY. The player DID NOT pull the trigger. No player gunshot, fired bullet, muzzle flash or recoil is permitted. Another actor or the monster may make a consequential move. Show the exact aiming posture, do not substitute firing.';
+ const combinedCorrection=correction+(unansweredError&&!correction.includes('CRITICAL DIRECT-QUESTION CORRECTION')?
+   ' ALSO REQUIRED: '+questionCorrection(source):'');
  const retry=await client.responses.create({
    ...source.payload,
-   instructions:source.payload.instructions+' '+correction,
+   instructions:source.payload.instructions+' '+combinedCorrection,
    input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(dungeonError?'The draft contradicted the authoritative dice outcome or enemy HP.':spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':repetitionError?'The NPC repeated prior dialogue instead of saying something new.':unansweredError?'The direct player question received only a generic, evasive or off-topic NPC reply.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
  },options);
  const corrected=normalizeStory(retry.output_text||'',source);
