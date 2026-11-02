@@ -1027,7 +1027,7 @@ $("#aiBtn").onclick=async()=>{
    const line=generated.match(/(?:^|\n)LINE:\s*([^\n]+)/i),narrative=generated.match(/(?:^|\n)NARRATIVE:\s*([\s\S]+)/i);
    d={line:line?.[1]||current.line,narrative:(narrative?.[1]||generated).slice(0,1100)};
   }else{
-   const r=await fetch(tlsApiPath('/api/story'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:selected.title,genre:selected.genre,hero:selected.hero,scene:state.scene,current,history:state.history,inventory:state.inventory,power:state.power,focus:state.focus,availableScenes:Object.keys(selected.scenes),audience:tlsAudience(),recentDecisions:state.path||[]})});
+   const r=await fetch(tlsApiPath('/api/story'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:selected.title,genre:selected.genre,hero:selected.hero,scene:state.scene,current,history:state.history,inventory:state.inventory,power:state.power,focus:state.focus,availableScenes:Object.keys(selected.scenes),audience:tlsAudience(),storyAge:selected.id==='nightfall-my-life'?(Number(state.nfLife?.age)||17):null,recentDecisions:state.path||[]})});
    if(!r.ok)throw Error('Online AI backend unavailable');d=await r.json();
   }
   // Copy into THIS playthrough only. Never mutate the global story template;

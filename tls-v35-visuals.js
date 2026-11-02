@@ -429,7 +429,9 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   if(token!==visualToken)return;
   const data=await requestPicture(key,{
     ...(reference?{imageReference:reference}:{}),
-    key,story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
+    key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
+    storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
+    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
     speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
