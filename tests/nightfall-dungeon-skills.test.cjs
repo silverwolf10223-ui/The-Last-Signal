@@ -138,4 +138,27 @@ assert.match(client,/wantsDungeonDescent/,'free-text descent enters the next flo
 assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn restores the RPG state');
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
 assert.match(server,/enemyHp:.*Number/,'AI receives canonical enemy HP');
+
+const driftStart=server.indexOf('function dungeonOutcomeDrift(');
+const driftEnd=server.indexOf('function commandMisassignedToPlayer(',driftStart);
+assert.ok(driftStart>0&&driftEnd>driftStart,'server validates authoritative dungeon outcomes');
+const outcomeDrift=vm.runInNewContext(server.slice(driftStart,driftEnd)+'\ndungeonOutcomeDrift');
+const failed={protagonist:'Koltan',latestAction:'I swing the sword at the Skeleton Sentry',
+ verifiedDungeonRoll:{pass:false,blocked:false,enemy:'Skeleton Sentry',enemyHp:24,damage:0,victory:false}};
+const scene=(narrative,visualPrompt='',itemEvents=[])=>({narrative,visualPrompt,itemEvents,dialogue:[]});
+assert.equal(outcomeDrift(scene('Koltan hits the Skeleton Sentry with the sword.'),failed),true,'miss cannot become a hit');
+assert.equal(outcomeDrift(scene('Koltan swings, but the Skeleton Sentry dodges away.'),failed),false,'real miss is valid');
+assert.equal(outcomeDrift(scene('The Skeleton Sentry takes 8 damage from the blow.'),failed),true,'miss cannot inflict damage');
+assert.equal(outcomeDrift(scene('The Skeleton Sentry dies and falls lifeless.'),failed),true,'living enemy cannot die');
+assert.equal(outcomeDrift(scene('The Skeleton Sentry still stands beneath the torchlight.'),failed),false,'living enemy may remain standing');
+const victory={...failed,verifiedDungeonRoll:{...failed.verifiedDungeonRoll,pass:true,victory:true,enemyHp:0}};
+assert.equal(outcomeDrift(scene('The Skeleton Sentry continues fighting after the hit.'),victory),true,'defeated enemy cannot continue attacking');
+assert.equal(outcomeDrift(scene('The Skeleton Sentry collapses into an inert pile of bones.'),victory),false,'defeated enemy stays down');
+const blocked={...failed,verifiedDungeonRoll:{pass:false,blocked:true,enemy:'',reason:'No rifle in inventory'}};
+assert.equal(outcomeDrift(scene('Koltan fires the rifle into the corridor.'),blocked),true,'unowned weapon cannot fire');
+assert.equal(outcomeDrift(scene('Koltan tries to fire, but has no rifle.'),blocked),false,'blocked weapon attempt can be narrated');
+assert.equal(outcomeDrift(scene('No shot is fired.', '',[{type:'pickup',item:'Iron Rifle'}]),blocked),true,'blocked weapon cannot arrive via item event');
+assert.match(server,/previousWeaponWarning,verifiedDungeonRoll,isSpokenTurn/,'server retains the verified roll for output checks');
+assert.match(server,/if\(dungeonOutcomeDrift\(corrected,source\)/,'the corrected AI scene is checked again');
+
 console.log('NightFall dungeon skill-tree regression tests passed');
