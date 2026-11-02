@@ -1,7 +1,7 @@
 /* The Last Signal 5.5 — save-contained RPG rules. Offline, dependency-free.
    Rule/state changes originate here, not from unvalidated AI narration. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.TLSRPGEngine=api;})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:null,function(){'use strict';
-const LIMITS={journal:160,memories:80,events:180,quests:40,combatLog:45,npcs:65,places:80};
+const LIMITS={journal:160,memories:80,events:180,quests:40,combatLog:45,npcs:65,places:120};
 const SKILL_TREE=Object.freeze([
  {id:'nimble_steps',branch:'Agility',name:'Nimble Steps',stat:'agility',bonus:1,level:1,cost:1,requires:[],description:'Move and dodge with better balance.'},
  {id:'blade_training',branch:'Agility',name:'Blade Training',stat:'agility',bonus:2,level:2,cost:1,requires:['nimble_steps'],description:'Improve sword and dagger attack checks.'},
@@ -26,7 +26,7 @@ function unlockSkill(s,id){const available=skillAvailability(s,id);if(!available
  const node=SKILL_TREE.find(x=>x.id===id);s.hero.skillPoints-=node.cost;s.hero.skills[id]=true;log(s,'skill','Unlocked '+node.name);return node;}
 function skillBonus(s,stat){s=ensure(s);return SKILL_TREE.filter(n=>n.stat===stat&&s.hero.skills[n.id]===true).reduce((sum,n)=>sum+n.bonus,0);}
 function seedDungeon(s,inventory){s=ensure(s);if(!Array.isArray(inventory))throw Error('Dungeon inventory is unavailable');
- if(s.dungeonSeeded)return false;s.dungeonSeeded=true;s.dungeon={floor:0,visited:['Guild Academy'],cleared:[],seed:randomInt(999999)+1};
+ if(s.dungeonSeeded)return false;s.dungeonSeeded=true;s.dungeon={floor:0,visited:['Guild Academy'],cleared:[],rooms:[],currentRoom:null,seed:randomInt(999999)+1};
  const existing=inventory.some(item=>item&&/training sword/i.test(String(item.name||''))&&Number(item.qty)>0);
  if(!existing)inventory.push({id:'dungeon-starter-sword',name:'Training Sword',category:'Weapons',description:'A steel practice sword issued by the Guild Academy.',qty:1,equipped:true,rarity:'Starter',location:'held'});
  const potion=inventory.some(item=>item&&/healing potion/i.test(String(item.name||''))&&Number(item.qty)>0);
@@ -35,8 +35,21 @@ function seedDungeon(s,inventory){s=ensure(s);if(!Array.isArray(inventory))throw
  fact(s,'Dungeon starting equipment: one Training Sword and one Healing Potion. No unearned weapons may appear.',true);
  log(s,'dungeon','Guild Academy issued starting supplies');return true;}
 function descendDungeon(s){s=ensure(s);if(!s.dungeon)throw Error('This is not a dungeon playthrough');if(s.combat)throw Error('Resolve combat before descending');
- const d=s.dungeon;d.floor=clamp(Number(d.floor)+1,1,99);const name='Hollow Vault · Floor '+d.floor;if(!d.visited.includes(name))d.visited.push(name);
- d.visited=d.visited.slice(-100);change(s,'Explored '+name);return d.floor;}
+ const d=s.dungeon;if(Number(d.floor)>=99)throw Error('The deepest floor is already reached');d.floor=clamp(Number(d.floor)+1,1,99);
+ const types=[
+  {name:'Bone Gallery',hazard:'Loose stones conceal a pressure-plate trap',enemy:'Skeleton Sentry'},
+  {name:'Mirrored Well',hazard:'False reflections disguise the safe bridge',enemy:'Glass Wraith'},
+  {name:'Clockwork Archive',hazard:'A locked mechanism blocks the exit',enemy:'Clockwork Custodian'},
+  {name:'Drowned Stair',hazard:'Rising water threatens the lower passage',enemy:'Mire Stalker'},
+  {name:'Ember Ward',hazard:'Heat vents flare in a repeating pattern',enemy:'Ash Sentinel'}
+ ];
+ const archetype=d.floor===99?{name:'Vault Heart',hazard:'Ancient wards pulse around the heart of the dungeon',enemy:'The Hollow Monarch'}:types[(Number(d.seed)+d.floor*7)%types.length];
+ const room={floor:d.floor,name:'Hollow Vault · Floor '+d.floor+' — '+archetype.name,
+  hazard:archetype.hazard,enemy:archetype.enemy,cleared:false};
+ d.currentRoom=room;d.rooms=Array.isArray(d.rooms)?d.rooms:[];d.rooms.push(room);d.rooms=d.rooms.slice(-99);
+ if(!d.visited.includes(room.name))d.visited.push(room.name);d.visited=d.visited.slice(-100);
+ place(s,room.name,1);change(s,'Explored '+room.name+'. Hazard: '+room.hazard+'. Enemy identity: '+room.enemy+'.');
+ return d.floor;}
 function resolveAttempt(s,action,options={}){s=ensure(s);const mode=String(options.mode||'Do');
  if(mode!=='Do')return null;const text=trim(action,500).replace(/^\*+|\*+$/g,'').trim();
  if(!/(?:\b(?:try|attempt|swing|slash|stab|strike|attack|shoot|fire|dodge|sneak|hide|climb|jump|pick|disarm|unlock|persuade|convince|cast|spell|break|smash|lift|push|force|escape|parry|block|search|investigate)\b)/i.test(text))return null;
