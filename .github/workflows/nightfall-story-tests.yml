@@ -1,5 +1,7 @@
 name: NightFall Story Regression Tests
 on:
+  push:
+    branches: [feature/nightfall-dungeon-skills-20261102]
   pull_request:
     branches: [main]
     paths:
@@ -29,9 +31,14 @@ jobs:
           node --check nightfall-image-budget.mjs
           node --check tls-v34.js
           node --check nightfall-continuity.js
+          node --check tls-v55-engine.js
+          node --check tls-v55-rpg.js
+          node --check nightfall-life-mode.js
       - name: Story continuity regressions
         run: |
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-v83-director.cjs
           node tests/nightfall-v83-continuity.cjs
           node tests/nightfall-continuity.test.cjs
+          node tests/nightfall-follow-choice.test.cjs
+          node tests/nightfall-dungeon-skills.test.cjs
