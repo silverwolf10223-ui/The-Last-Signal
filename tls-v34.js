@@ -859,6 +859,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       try{render()}catch(e){p.scene=originalScene;throw e}
       if(roll&&!roll.blocked&&world()?.id==='nightfall-hollow-vault'){
         window.TLSRPG55?.engine?.exp?.(window.TLSRPG55.rpg(),roll.pass?12:4,roll.pass?'Successful dungeon check':'Learned from a failed check');
+        window.TLSRPG55?.syncHero?.();
         if(typeof saveProgress==='function')saveProgress();
       }
       input.value='';toggleReader(false);
