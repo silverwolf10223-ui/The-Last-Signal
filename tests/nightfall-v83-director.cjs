@@ -10,7 +10,8 @@ const start=code.indexOf('function isWeaponWarning(');
 const end=code.indexOf('function normalizeStory(',start);
 assert.ok(start>0&&end>start,'server story request block not found');
 const scope={process:{env:{}},clean:(value,n)=>typeof value==='string'?value.trim().slice(0,n):'',console};
-vm.runInNewContext(code.slice(helpersStart,helpersEnd)+'\n'+code.slice(start,end)+'\nthis.generate=storyGenerationRequest;',scope);
+const answerQuality=fs.readFileSync('nightfall-answer-quality.mjs','utf8').replace(/^export\s+/gm,'');
+vm.runInNewContext(answerQuality+'\n'+code.slice(helpersStart,helpersEnd)+'\n'+code.slice(start,end)+'\nthis.generate=storyGenerationRequest;',scope);
 const base={story:'NightFall',genre:'Apocalypse',hero:'Ana',scene:'wave-70',
   current:{text:'Intruders keep calling in reinforcements.',speaker:'Claire',label:'School hall'},
   continuity:{playerName:'Ana',carried:[{name:'silver handgun',quantity:1}],npcHeld:[]},recentMemory:[]};
