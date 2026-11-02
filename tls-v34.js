@@ -741,8 +741,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(rpg?.combat)return showStatus('Finish, negotiate or escape the current encounter before descending.',true);
       if(rpg&&engine?.descendDungeon){
         dungeonSnapshot=JSON.stringify(rpg);
-        try{engine.descendDungeon(rpg);if(typeof saveProgress==='function')saveProgress();}
-        catch(error){return showStatus(String(error.message||error).slice(0,150),true);}
+        try{engine.descendDungeon(rpg);}
+        catch(error){p.rpg55=JSON.parse(dungeonSnapshot);return showStatus(String(error.message||error).slice(0,150),true);}
       }
     }
     if(chosenMode==='Direct')p.nfDirectorNote=action;
@@ -767,7 +767,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if(!dungeonSnapshot)dungeonSnapshot=JSON.stringify(rpg);
         try{
           roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
-          if(roll&&typeof saveProgress==='function')saveProgress();
+          // Defer saving the roll, HP and floor until the scene commits.
         }catch(error){
           if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);
           busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');
@@ -781,7 +781,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try{
       let data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
       if(chosenMode==='Do')data=completeFollowBeat(data,action,p,previous);
-      if(!active()||storyEpoch!==epoch)return;
+      if(!active()||storyEpoch!==epoch){if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);return;}
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
