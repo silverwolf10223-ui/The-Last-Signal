@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {questionKind,questionNotAnswered,questionCorrection,firstNpcReply} from '../nightfall-answer-quality.mjs';
+import {questionKind,questionNotAnswered,questionCorrection,firstNpcReply,recoverGroundedSituationReply} from '../nightfall-answer-quality.mjs';
 
 const source = (question, sceneText, extras={}) => ({
   questionKind:questionKind(question,true),
@@ -24,6 +24,11 @@ assert.equal(questionNotAnswered(result("I don't know."),door),true);
 assert.equal(questionNotAnswered(result("Someone's rattling the handle outside. I don't know who they are."),door),false);
 assert.equal(questionNotAnswered(result("They've been trying the door for a minute. I can't tell who it is."),door),false);
 assert.match(questionCorrection(door),/WHAT IS GOING ON/);
+const grounded=recoverGroundedSituationReply(result("Stay close to me, Kolt. I'm stopping whoever's out there."),door);
+assert.match(grounded.line,/door handle/i);
+assert.equal(questionNotAnswered(grounded,door),false);
+assert.equal(recoverGroundedSituationReply(result('Stay close.'),source('What happened?','An ordinary quiet room.')).line,'Stay close.',
+  'Unknown scene circumstances must not be invented by a fallback.');
 
 const dungeon=source('What happened?','The stone hatch cracks open and blue runes light the staircase.',{spokenRecipient:'Warden Ilyra'});
 assert.equal(questionNotAnswered(result('Watch your footing.','Warden Ilyra'),dungeon),true);
