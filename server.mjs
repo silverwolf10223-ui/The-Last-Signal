@@ -36,6 +36,23 @@ const largePublishedAssets = await hydrateLargeWebAssets(__dirname);
 app.use(express.static(__dirname));
 if (largePublishedAssets) app.use(express.static(largePublishedAssets));
 app.get("/", (_req, res) => res.sendFile(indexPath));
+app.get('/downloads/NightFall-latest-update.zip', (_req,res)=>{
+  // This permanent link follows new cumulative releases without breaking on
+  // version-number changes. The ZIP importer keeps the user's local saves.
+  try{
+    const folder=path.join(__dirname,'updates');
+    const candidates=fs.readdirSync(folder).map(name=>{
+      const m=/^NightFall-v(\d+)\.(\d+)\.(\d+)-Cumulative-Web-Update\.zip$/.exec(name);
+      return m?{name,version:m.slice(1).map(Number)}:null;
+    }).filter(Boolean).sort((a,b)=>{
+      for(let i=0;i<3;i++)if(a.version[i]!==b.version[i])return b.version[i]-a.version[i];
+      return 0;
+    });
+    if(!candidates.length)return res.status(404).json({error:'No published NightFall update ZIP is available yet.'});
+    res.setHeader('Cache-Control','no-store');
+    res.download(path.join(folder,candidates[0].name),'NightFall-latest-update.zip');
+  }catch(error){console.warn('NightFall update ZIP unavailable',String(error?.code||'read error').slice(0,40));res.status(503).json({error:'Update ZIP temporarily unavailable.'});}
+});
 
 // Keep the site online even if API billing/key setup is incomplete.
 const client = process.env.OPENAI_API_KEY
