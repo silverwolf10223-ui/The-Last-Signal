@@ -289,7 +289,10 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
   if(s.scene===previousScene&&!document.body.classList.contains('nf-generating'))return;
   const a=artElement();if(!a)return;
   a.dataset.tlsSceneImage=kind+':'+sceneId;
-  display(image);status(s.scene===previousScene?'WRITING THE NEXT SCENE…':'');
+  display(image);record.hasVisiblePreview=true;
+  // Once real art is already visible, an old "finishing" label looks like
+  // a contradictory error. Only report a problem if finalization fails.
+  status(s.scene===previousScene?'WRITING THE NEXT SCENE…':'');
   if(!record.firstArtLogged){
    record.firstArtLogged=true;
    const actionToPictureMs=Math.round(performance.now()-record.actionStartedAt);
@@ -380,7 +383,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  const warm=prefetchedActions.get(id);
  if(warm&&warm.storyId===w.id&&warm.state===s&&!warm.cancelled){
   if(warm.image){await installPrefetch(warm,key,token,id,w,started);return}
-  status('FINISHING THIS NEW SCENE…');
+  status(warm.hasVisiblePreview?'':'FINISHING THIS NEW SCENE…');
   await installPrefetch(warm,key,token,id,w,started);return;
  }
  // Never pass off the old scene's image as the new one. A softly lit transition
