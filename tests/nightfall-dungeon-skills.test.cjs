@@ -100,6 +100,8 @@ assert.equal((sideLine.match(/silk-and-starlight|velvet-roommates/g)||[]).length
 assert.match(client,/engine\.resolveAttempt\(rpg,action/,'real story input must roll');
 assert.match(client,/verifiedRoll:c\.roll/,'offline model must receive check');
 assert.match(client,/DUNGEON STATE VERIFIED BY GAME ENGINE/,'AI receives saved dungeon world state');
+assert.match(client,/wantsDungeonDescent/,'free-text descent enters the next floor');
+assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn restores the RPG state');
 assert.match(server,/AUTHORITATIVE DUNGEON CHECK/,'online model must honor check');
 assert.match(server,/enemyHp:.*Number/,'AI receives canonical enemy HP');
 console.log('NightFall dungeon skill-tree regression tests passed');
