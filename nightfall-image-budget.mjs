@@ -5,7 +5,7 @@
 import { timingSafeEqual, randomUUID } from 'node:crypto';
 
 const FAST_MODEL='runware:100@1';
-const IMAGE_WIDTH=384,IMAGE_HEIGHT=576;
+const IMAGE_WIDTH=640,IMAGE_HEIGHT=960;
 const REQUEST_LIMIT=12,WINDOW_MS=60_000;
 const recentRequests=new Map();
 let lastProviderStatus={state:'wallet-mode',model:FAST_MODEL};
@@ -111,7 +111,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     width:IMAGE_WIDTH,height:IMAGE_HEIGHT,steps:4,
     ...(reference?{inputs:{seedImage:reference},strength:0.72}:{}),
     ...(Number.isInteger(seed)&&seed>0&&seed<=4294967295?{seed}:{}),
-    numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:83,includeCost:true
+    numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:90,includeCost:true
   };
   const packet=await runwareTask(task,30_000);
   const picture=packet.data?.find?.(x=>x?.taskType==='imageInference');

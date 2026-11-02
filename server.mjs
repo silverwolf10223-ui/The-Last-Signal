@@ -821,42 +821,58 @@ app.post('/api/story-time-skip', async (req,res) => {
 });
 
 function safeRomanceArtPrompt(body){
-  // Runware rejects raw sexual language even when the request says not to
-  // depict it. Make one safe, non-explicit visual from the saved scene state.
-  // Never rewrite the story, change a save, or retry a rejected paid request.
-  const storyAge=body?.storyAge;
-  const declared=storyAge!==null&&storyAge!==undefined&&storyAge!==''?Number(storyAge):null;
-  const age=Number.isInteger(declared)&&declared>=0&&declared<=100?declared:Number(body?.audience?.age);
-  const adult=Number.isInteger(age)&&age>=18&&age<=100&&!(declared===null&&/my life[^.]*seventeen/i.test(String(body?.story||'')));
-  const rawLocation=String(body?.label||'').slice(0,90);
-  const location=rawLocation.replace(/\b(?:high school|secondary school)\b/gi,'university campus')
+  // Create an adult romance VISUAL plan from the actual scene geometry, without
+  // forwarding explicit prose to image models or changing the saved narration.
+  const declared=body?.storyAge!==null&&body?.storyAge!==undefined&&body?.storyAge!==''?Number(body.storyAge):null;
+  const inferred=Number.isInteger(declared)&&declared>=0&&declared<=100?declared:Number(body?.audience?.age);
+  const adult=Number.isInteger(inferred)&&inferred>=18&&inferred<=100&&
+    !(declared===null&&/my life[^.]*seventeen/i.test(String(body?.story||'')));
+  const originalLocation=String(body?.label||'').slice(0,90);
+  const location=originalLocation.replace(/\b(?:high school|secondary school)\b/gi,'university campus')
     .replace(/\bacademy\b/gi,adult?'university academy':'academy');
-  const protagonist=String(body?.hero||'the protagonist').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the protagonist';
+  const hero=String(body?.hero||'the protagonist').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the protagonist';
   const speaker=String(body?.speaker||'the companion').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the companion';
-  const npc=/^(?:narrator|you|player)$/i.test(speaker)?'their companion':
-    /^(?:classmate|student)$/i.test(speaker)?(adult?'a fellow adult university student':'a classmate'):speaker;
+  const source=String(body?.narrative||'')+' '+String(body?.visualDirection||'');
+  const femaleNpc=/\b(?:she|her|woman|girl)\b/i.test(source);
+  const maleNpc=/\b(?:he|him|man|boy)\b/i.test(source)&&!femaleNpc;
+  const companion=/^(?:narrator|you|player)$/i.test(speaker)?'their companion':
+    /^(?:classmate|student)$/i.test(speaker)?(adult?
+      (femaleNpc?'the adult woman classmate':maleNpc?'the adult man classmate':'the adult classmate'):'the classmate'):speaker;
   const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(body?.narrative,body?.label));
-  const surface=String(position?.surface||'').toLowerCase();
-  const cover=String(position?.covering||'').toLowerCase();
-  const sharedBlanket=/blanket/.test(cover+' '+String(body?.narrative||''));
-  const place=/rain|wet|storm/i.test(location+' '+String(body?.narrative||''))
-    ?'Soft rain, wet pavement and cinematic reflections surround them.':'';
-  const tableau=sharedBlanket?'Both characters are fully dressed and share one blanket draped modestly over their shoulders.':
-    /bed|couch|sofa|chair|bench/.test(surface)?'Both remain by the same '+surface+' as in the current scene.':'';
-  const ageGuidance=adult?'Two unmistakably adult university-age characters, both 18 or older.':
-    'A neutral, age-appropriate illustration of the setting and ordinary fully clothed characters.';
-  const cast=String(body?.castBible||'').replace(/\b(?:naked|nude|undress(?:ed|ing)?|lingerie|underwear|breasts?|boobs?|cleavage|sex(?:ual)?|erotic|fetish|seduc(?:e|ing)|thighs?|underage|minor|teenage?|high.school)\b/gi,'').replace(/\s+/g,' ').slice(0,410);
+  const surface=String(position.surface||'').toLowerCase();
+  const covering=String(position.covering||'').toLowerCase();
+  const blanket=/\b(?:blanket|duvet|quilt|shared covers)\b/i.test(source+' '+covering);
+  const astride=/\b(?:straddl\w*|sits? (?:across|on) (?:his|her|their) lap|over (?:his|her|their) lap)\b/i.test(source);
+  const cuddling=/\b(?:cuddl\w*|snuggl\w*|embrac\w*|curled up together)\b/i.test(source);
+  const kiss=/\bkiss(?:ed|es|ing)?\b/i.test(source);
+  const nearbyFigure=/\b(?:approaching|approaches|incoming)\b[^.!?]{0,70}\b(?:figure|person|stranger)\b/i.test(source);
+  const anchor=surface==='bed'?'on the same bed':surface==='couch'?'on the same couch':
+    surface==='ground'?'on the same ground':surface==='chair'?'on the same chair':'at the sheltered edge of the entrance';
+  const pose=adult&&astride?
+    companion+' is seated facing '+hero+' across '+hero+"'s lap "+anchor+
+      ', with both legs visibly framing the seated pose, hands resting on '+hero+"'s shoulders; "+hero+
+      ' remains seated and looks toward the companion. Both adults wear their established outfits.':
+    adult&&cuddling?hero+' and '+companion+' are cuddled side by side '+anchor+', their bodies close in a relaxed embrace.':
+    adult&&kiss?hero+' and '+companion+' are sharing a gentle kiss '+anchor+'.':
+    adult?hero+' and '+companion+' are sharing a playful, teasing romantic moment '+anchor+'.':
+      hero+' and '+companion+' are having an ordinary, respectful conversation '+anchor+'.';
+  const coverScene=blanket?(adult?'ONE shared blanket is draped across BOTH characters at the same time, covering their lower bodies without hiding their faces or their relative pose.':'A folded blanket is visible nearby.'):'';
+  const distant=nearbyFigure?'A single indistinct approaching silhouette can be seen far behind them in the rainy distance.':'';
+  const weather=/\b(?:rain|wet|storm|alley)\b/i.test(source+' '+location)?
+    'Rain falling outside the entrance, wet paving stones and soft reflections; the original rainy location is unchanged.':'';
+  const cast=String(body?.castBible||'').replace(/\b(?:naked|nude|undress(?:ed|ing)?|lingerie|underwear|breasts?|boobs?|cleavage|sex(?:ual)?|erotic|fetish|seduc(?:e|ing)|thighs?|underage|minor|teenage?|high.school)\b/gi,'')
+    .replace(/\s+/g,' ').slice(0,580);
+  const shot=adult&&astride?'Three-quarter side view at seated eye level, clearly showing BOTH faces, hands, legs and the same shared blanket.':
+    "Medium-wide frame clearly showing each person's action, full pose and the environment.";
   return [
-    'Original high-quality 2D cinematic anime scene, realistic consistent anatomy, vertical portrait 2:3.',
-    ageGuidance,
-    'Location: '+location+'. This is a real physical scene, not a portrait or cover.',
-    protagonist+' with '+npc+'. Both are wearing normal fully covering casual outfits.',
-    adult?'Show affectionate chemistry, playful expressions, respectful closeness and an emotionally charged conversation.':
-      'Show an everyday conversation with a respectful distance.',
-    tableau,place,'Visual identity from ongoing saved story: '+cast+'.',
-    'Preserve the established character faces, hairstyles, silhouettes and wardrobe, and the current location.',
-    'Scene number '+(Number(body?.beat)||0)+'. Vary framing while keeping the actors and world consistent. No text, watermark, interface or extra people.'
-  ].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,2200);
+    'Detailed finished 2D anime visual-novel illustration, realistic human anatomy, clean facial features and sharp expressive eyes, precise hands, refined linework, crisp focus, detailed painted shading and cinematic lighting.',
+    adult?'All romantic characters are unmistakably adults, at least 18 years old, in an adult university setting.':
+      'Age-appropriate everyday scene, fully clothed characters and no romantic physical contact.',
+    'Exact established location: '+location+'.',pose,coverScene,weather,distant,shot,
+    'Keep the existing character identity, hair, facial structure, proportions and clothing from the saved scene; no new costumes, no new characters.',
+    'Character continuity: '+cast+'.',
+    'This is scene '+(Number(body?.beat)||0)+' of a continuous story. Show the specific physical staging as a finished narrative illustration. No text or UI.'
+  ].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,2900);
 }
 function isEcchiRomanceArt(body){
   return /\b(?:ecchi|ecci)\b/i.test(String(body?.genre||'')+' '+String(body?.story||''))||
