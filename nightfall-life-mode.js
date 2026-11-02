@@ -392,6 +392,12 @@
       };
       const keys = Object.keys(state.aiScenes);
       for (const old of keys.slice(0, Math.max(0, keys.length - MAX_GENERATED_SCENES))) delete state.aiScenes[old];
+      if(isLife && advanceTime) {
+        // A one-year transition legitimately changes setting; do not carry a
+        // pre-skip unconscious posture or furniture into the new year.
+        state.nfPlayerSpace={location:String(answer.location||'new scene').slice(0,100),surface:'unknown',posture:'unknown',consciousness:'unknown'};
+        state.aiScenes[sceneId].playerSpace=state.nfPlayerSpace;
+      }
       state.lastTransition = '';
       state.lastDecision = null;
       state.scene = sceneId;
