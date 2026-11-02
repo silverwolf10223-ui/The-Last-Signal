@@ -105,6 +105,21 @@ assert.match(serviceWorker,/\/tls-v55-engine\.js/);
 assert.match(serviceWorker,/\/tls-v55-rpg\.js/);
 
 const ui=fs.readFileSync('tls-v55-rpg.js','utf8');
+
+const progression={world:{id:'nightfall-hollow-vault'},run:{character:{name:'Koltan',level:1,experience:0}}};
+const heroSyncStart=ui.indexOf('const syncHero=()=>');
+const heroSyncEnd=ui.indexOf('const persist=()=>',heroSyncStart);
+assert.ok(heroSyncStart>0&&heroSyncEnd>heroSyncStart,'RPG level sync exists');
+const syncHero=vm.runInNewContext(ui.slice(heroSyncStart,heroSyncEnd)+'\nsyncHero',{
+ current:()=>progression,
+ rpg:()=>({hero:{level:3,xp:47}})
+});
+syncHero();
+assert.equal(progression.run.character.level,3,'level appears in game character state');
+assert.equal(progression.run.character.experience,47,'XP appears in game character state');
+assert.match(ui,/E\.seedDungeon\(a,c\.run\.items\)&&typeof syncInventory/,'starter equipment refreshes inventory');
+assert.match(ui,/E\.battle\(a,key,ctx\.run\.items\|\|\[\]\);if\(typeof syncInventory/,'used potion refreshes inventory');
+
 const life=fs.readFileSync('nightfall-life-mode.js','utf8');
 const client=fs.readFileSync('tls-v34.js','utf8');
 const server=fs.readFileSync('server.mjs','utf8');
@@ -117,6 +132,7 @@ assert.equal((sideLine.match(/silk-and-starlight|velvet-roommates/g)||[]).length
 assert.match(client,/engine\.resolveAttempt\(rpg,action/,'real story input must roll');
 assert.match(client,/verifiedRoll:c\.roll/,'offline model must receive check');
 assert.match(client,/DUNGEON STATE VERIFIED BY GAME ENGINE/,'AI receives saved dungeon world state');
+assert.match(client,/TLSRPG55\?\.syncHero\?\.\(\)/,'AI story turn refreshes hero stats');
 assert.match(client,/locked facts/,'AI prompt includes dungeon canon');
 assert.match(client,/wantsDungeonDescent/,'free-text descent enters the next floor');
 assert.match(client,/p\.rpg55=JSON\.parse\(dungeonSnapshot\)/,'failed AI turn restores the RPG state');
