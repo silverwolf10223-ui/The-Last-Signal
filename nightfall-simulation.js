@@ -41,7 +41,7 @@
         location:id==='nightfall-dungeon'?'Rain Gate':id==='nightfall-my-life'?'School':'Unknown',
         people:{}, places:id==='nightfall-dungeon'?{'rain gate':{name:'Rain Gate',discovered:true}}:id==='nightfall-my-life'?{school:{name:'School',discovered:true}}:{},
         player:{money:0,job:null,home:null,vehicle:null,energy:85,hunger:15,stress:10,injuries:[]},
-        facts:[], events:[], summaries:[], tick:0
+        facts:[], events:[], summaries:[], storyCards:[],plotEssentials:'',authorNote:'',tick:0
       };
     }
     const sim = state.nfSim;
@@ -49,6 +49,9 @@
     sim.clock ||= {year:2026,month:9,day:1,hour:15,minute:0};
     sim.people ||= {};sim.places ||= {};sim.player ||= {};
     for (const field of ['facts','events','summaries']) if (!Array.isArray(sim[field])) sim[field] = [];
+    if(!Array.isArray(sim.storyCards))sim.storyCards=[];
+    sim.plotEssentials=clean(sim.plotEssentials,1800);
+    sim.authorNote=clean(sim.authorNote,500);
     for (const [field,initial] of Object.entries({money:0,energy:85,hunger:15,stress:10}))
       sim.player[field] = number(sim.player[field],initial,field==='money'?0:0,field==='money'?100000000:100);
     if (!Array.isArray(sim.player.injuries)) sim.player.injuries=[];
@@ -378,6 +381,48 @@
     return candidates.map((note,i)=>({note,i,score:(clean(note,2500).toLowerCase().match(/[a-z]{3,}/g)||[]).filter(t=>terms.has(t)).length}))
       .sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,limit).map(x=>clean(x.note,550));
   }
+  function matchingCards(sim,query,limit=6){
+    const request=clean(query,800).toLowerCase();
+    const tokens=new Set(request.match(/[a-z]{3,}/g)||[]);
+    return sim.storyCards.map((card,index)=>{
+      const keywords=clean(card.keywords,200).toLowerCase().split(/[\s,;]+/).filter(Boolean);
+      const title=clean(card.title,90).toLowerCase();
+      const score=keywords.reduce((n,keyword)=>n+(request.includes(keyword)?3:0),0)+
+        (title&&request.includes(title)?4:0)+
+        (clean(card.body,800).toLowerCase().match(/[a-z]{3,}/g)||[]).filter(word=>tokens.has(word)).length;
+      return{card,index,score};
+    }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.index-a.index)
+      .slice(0,limit).map(({card})=>({id:card.id,type:card.type,title:card.title,body:clean(card.body,650),keywords:card.keywords}));
+  }
+  function setPlotEssentials(state,world,value){
+    const sim=ensure(state,world);sim.plotEssentials=clean(value,1800);return sim.plotEssentials;
+  }
+  function setAuthorNote(state,world,value){
+    const sim=ensure(state,world);sim.authorNote=clean(value,500);return sim.authorNote;
+  }
+  function addStoryCard(state,world,fields={}){
+    const sim=ensure(state,world),title=clean(fields.title,90),body=clean(fields.body,1000);
+    if(!title||!body||sim.storyCards.length>=120)return null;
+    const card={id:'nf-card-'+nowStamp().toString(36)+'-'+sim.storyCards.length,
+      type:['character','place','lore','event'].includes(fields.type)?fields.type:'lore',
+      title,body,keywords:clean(fields.keywords||title,220),created:nowStamp()};
+    sim.storyCards.push(card);return card.id;
+  }
+  function updateStoryCard(state,world,id,patch={}){
+    const sim=ensure(state,world),card=sim.storyCards.find(c=>c.id===id);
+    if(!card)return false;
+    const title=clean(patch.title??card.title,90),body=clean(patch.body??card.body,1000);
+    if(!title||!body)return false;
+    card.title=title;card.body=body;
+    card.keywords=clean(patch.keywords??card.keywords,220);
+    card.type=['character','place','lore','event'].includes(patch.type)?patch.type:card.type;
+    return true;
+  }
+  function removeStoryCard(state,world,id){
+    const sim=ensure(state,world),position=sim.storyCards.findIndex(c=>c.id===id);
+    if(position<0)return false;
+    sim.storyCards.splice(position,1);return true;
+  }
   function context(state,world,query='') {
     const sim=ensure(state,world);
     const place=sim.places[key(sim.location)];
@@ -388,6 +433,8 @@
         mana:dungeon.mana,maxMana:dungeon.maxMana,equipment:dungeon.equipment,skills:dungeon.skills,
         stance:dungeon.stance,target:dungeon.target,party:dungeon.party,quests:dungeon.quests,reputation:dungeon.reputation,
         room:dungeon.room.name,enemy:dungeon.enemy,fallen:dungeon.fallen,completed:dungeon.completed}:null,
+      plotEssentials:sim.plotEssentials,authorNote:sim.authorNote,
+      storyCards:matchingCards(sim,query+' '+(place?.displayName||sim.location),6),
       places:Object.values(sim.places).filter(p=>p.discovered).slice(0,45).map(p=>({name:p.displayName||p.name,originalName:p.name,links:p.links||[]})),
       player:{...sim.player,injuries:sim.player.injuries.slice(0,12)},
       characters:Object.values(sim.people).slice(0,30).map(p=>({name:p.name,location:p.location,mood:p.mood,goals:p.goals.slice(0,4),goalProgress:p.goalProgress||{},currentActivity:p.currentActivity,injuries:p.injuries.slice(0,6),knownFacts:(p.knownFacts||[]).slice(-8),witnessed:(p.witnessed||[]).slice(-5),items:bag(state,personId(p.name)).filter(i=>Number(i.qty)>0).map(i=>i.name)})),
@@ -395,7 +442,7 @@
       groundItems:state.worldItems.filter(i=>Number(i.qty)>0).map(i=>i.name),
       facts:sim.facts.slice(-40),recentEvents:sim.events.slice(-12).map(e=>e.note),
       relevantMemories:relevantMemories(sim,query),
-      rules:'Physical objects have one owner and location; unowned equipment cannot appear in hands. Characters do not teleport, recover instantly, forget injuries, or know unwitnessed events. '+(sim.mode==='life'?'This is a grounded life simulator: no automatic RPG loot, dice, or magical powers unless expressly chosen as a supernatural premise.':sim.mode==='dungeon'?'This is a separate fantasy dungeon. The mechanical d20 referee, map, enemies and inventory are authoritative; damage, progression and treasure only follow recorded dice rolls.':'Respect the established genre and the saved world facts.')+' Resolve actions according to established facts, plausible time and cause and effect.'
+      rules:'Physical objects have one owner and location; unowned equipment cannot appear in hands. User-authored Story Cards describe lore and cannot grant unrecorded equipment, money, successes or dice results. Characters do not teleport, recover instantly, forget injuries, or know unwitnessed events. '+(sim.mode==='life'?'This is a grounded life simulator: no automatic RPG loot, dice, or magical powers unless expressly chosen as a supernatural premise.':sim.mode==='dungeon'?'This is a separate fantasy dungeon. The mechanical d20 referee, map, enemies and inventory are authoritative; damage, progression and treasure only follow recorded dice rolls.':'Respect the established genre and the saved world facts.')+' Resolve actions according to established facts, plausible time and cause and effect.'
     };
   }
 
@@ -497,6 +544,7 @@
     const sim=ensure(state,world),d=root.document;
     const el=(tag,content,cls='')=>{const n=d.createElement(tag);n.textContent=String(content??'');if(cls)n.className=cls;return n;};
     const section=(title)=>{const n=el('section','', 'nf-memory-card');n.append(el('h3',title));area.append(n);return n;};
+    const makeButton=(title,fn)=>{const b=d.createElement('button');b.type='button';b.className='btn';b.textContent=title;b.addEventListener('click',fn);return b;};
     area.replaceChildren();area.append(el('h2','Your Living World'));
     area.append(el('p','These are saved facts for this playthrough, not details that the narrator can silently rewrite.','tls-section-note'));
     const date=sim.clock;
@@ -521,12 +569,48 @@
       div.append(el('span',`Remembers: ${p.knownFacts.slice(-3).join(' · ')||'Only witnessed events so far'}`));
       div.append(el('span',`Belongings: ${belongings.join(', ')||'None recorded'}`));people.append(div);
     }
+    const lore=section('Story Cards & Plot Essentials');
+    lore.append(el('p','Your editable long-term memory. These descriptions influence narration, but cannot create items or override recorded outcomes.'));
+    const memoryField=(name,value,maxLength,save)=>{
+      const wrap=d.createElement('label');wrap.style.cssText='display:block;margin:8px 0';
+      wrap.append(el('strong',name));
+      const input=d.createElement('textarea');input.value=value;input.maxLength=maxLength;input.rows=name==='Plot Essentials'?4:2;
+      input.style.cssText='width:100%;box-sizing:border-box;margin:4px 0';
+      wrap.append(input,makeButton('Save '+name,()=>{save(input.value);root.saveProgress?.();loreStatus.textContent=name+' saved in this playthrough.';}));
+      lore.append(wrap);
+    };
+    const loreStatus=el('p','');
+    memoryField('Plot Essentials',sim.plotEssentials,1800,value=>setPlotEssentials(state,world,value));
+    memoryField('Author Note',sim.authorNote,500,value=>setAuthorNote(state,world,value));
+    lore.append(loreStatus,el('h3','Character, Place & Lore Cards'));
+    const form=d.createElement('div');form.style.cssText='display:flex;flex-direction:column;gap:5px;margin-bottom:10px';
+    const type=d.createElement('select');type.setAttribute('aria-label','Story card type');
+    for(const choice of ['character','place','lore','event']){const option=d.createElement('option');option.value=choice;option.textContent=choice;type.append(option);}
+    const title=d.createElement('input');title.type='text';title.maxLength=90;title.placeholder='Name (e.g. Claire or Hotel Room)';
+    const keywords=d.createElement('input');keywords.type='text';keywords.maxLength=220;keywords.placeholder='Recall keywords, separated by commas';
+    const body=d.createElement('textarea');body.maxLength=1000;body.rows=3;body.placeholder='Established facts, personality, appearance, location and relationships';
+    let editing=null;
+    const saveCard=makeButton('Add Story Card',()=>{
+      const data={type:type.value,title:title.value,body:body.value,keywords:keywords.value};
+      const worked=editing?updateStoryCard(state,world,editing,data):addStoryCard(state,world,data);
+      if(!worked){loreStatus.textContent='Enter a card name and facts (maximum 120 cards).';return;}
+      root.saveProgress?.();renderDashboard(area,state,world);
+    });
+    form.append(type,title,keywords,body,saveCard);lore.append(form);
+    const shown=sim.storyCards.slice(-30).reverse();
+    if(!shown.length)lore.append(el('p','No story cards yet. Save a person or place to make its facts retrievable later.'));
+    for(const card of shown){
+      const entry=d.createElement('article');entry.className='nf-item-owner';
+      entry.append(el('strong',card.title+' · '+card.type),el('span',card.body.slice(0,280)));
+      entry.append(makeButton('Edit',()=>{editing=card.id;type.value=card.type;title.value=card.title;keywords.value=card.keywords;body.value=card.body;saveCard.textContent='Save Story Card';title.focus();}));
+      entry.append(makeButton('Remove',()=>{if(removeStoryCard(state,world,card.id)){root.saveProgress?.();renderDashboard(area,state,world);}}));
+      lore.append(entry);
+    }
     const places=section('Interactive Place Map');
     const controls=d.createElement('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px';
     const map=d.createElement('div');map.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px';
     const mapHeld=state.items.some(i=>Number(i.qty)>0&&/\bmap\b/i.test(i.name));
     let mapMode='local';
-    const makeButton=(title,fn)=>{const b=d.createElement('button');b.type='button';b.className='btn';b.textContent=title;b.addEventListener('click',fn);return b;};
     const localButton=makeButton('Local routes',()=>{mapMode='local';drawMap();});
     const worldButton=makeButton('World map',()=>{mapMode='world';drawMap();});
     controls.append(localButton,worldButton);places.append(controls,map);
@@ -569,7 +653,7 @@
     const history=section('Life Events');
     for(const event of sim.events.slice(-10).reverse())history.append(el('p',event.note));
   }
-  const api={version:'1.0',ensure,context,advance,advanceYear,person,hasItem,giveItem,itemEvents,worldEvent,inferLifeEvents,ownedItem,itemKind,ownerKey,witnessedAcquisition,relevantMemories,recoverPriorEquipment,guardScene,renderDashboard};
+  const api={version:'1.1',ensure,context,advance,advanceYear,person,hasItem,giveItem,itemEvents,worldEvent,inferLifeEvents,ownedItem,itemKind,ownerKey,witnessedAcquisition,relevantMemories,matchingCards,setPlotEssentials,setAuthorNote,addStoryCard,updateStoryCard,removeStoryCard,recoverPriorEquipment,guardScene,renderDashboard};
   root.NightFallSimulation=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);

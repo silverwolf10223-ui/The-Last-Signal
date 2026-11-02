@@ -64,4 +64,12 @@ test('an enemy counterattack is locked to its own d20 and cannot be overwritten'
     enemyDie:17,enemyHit:true,counter:4,stance:'aggressive',target:'head'}});
   assert.match(source.payload.instructions,/ENEMY COUNTERATTACK: d20 17 HITS for 4 HP/);
 });
+test('server includes relevant story cards and never treats them as new inventory',()=>{
+  const source=context.storyGenerationRequest({...base,genre:'Modern realism',simulation:{mode:'life',location:'Hotel Room',playerItems:[],characters:[],
+    plotEssentials:'Claire works nights at Riverside Hospital.',authorNote:'Write practical realistic drama.',
+    storyCards:[{type:'character',title:'Claire',body:'Claire has blue eyes and often speaks quietly.'}]}});
+  assert.match(source.payload.input,/Claire works nights/);
+  assert.match(source.payload.input,/Claire has blue eyes/);
+  assert.match(source.payload.instructions,/cannot create physical items/);
+});
 console.log(`${count} server-rule tests passed.`);

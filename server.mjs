@@ -303,6 +303,8 @@ function storyGenerationRequest(body={}) {
     places:Array.isArray(sim.places)?sim.places.slice(0,35):[],
     playerItems:Array.isArray(sim.playerItems)?sim.playerItems.slice(0,60):[],
     groundItems:Array.isArray(sim.groundItems)?sim.groundItems.slice(0,60):[],
+    plotEssentials:clean(sim.plotEssentials,1200),authorNote:clean(sim.authorNote,400),
+    storyCards:Array.isArray(sim.storyCards)?sim.storyCards.slice(0,5).map(card=>({type:clean(card?.type,20),title:clean(card?.title,80),body:clean(card?.body,360)})):[],
     facts:Array.isArray(sim.facts)?sim.facts.slice(-25):[],
     relevantMemories:Array.isArray(sim.relevantMemories)?sim.relevantMemories.slice(0,8):[]}).slice(0,5600):'';
   const rollCandidate=simMode==='dungeon'&&(body.dungeonRoll||roll);
@@ -317,7 +319,7 @@ function storyGenerationRequest(body={}) {
       spellHealing:Math.max(0,Number(rollCandidate.spellHealing)||0),
       stance:clean(rollCandidate.stance,16),target:clean(rollCandidate.target,16)}:null;
   const modeRules=simMode==='life'
-    ?'LIVING WORLD RULES: This is a realistic life story, not a dungeon. There are no hidden dice rolls, magical loot drops, teleports, or spontaneously acquired guns. Money, job, injury, time, homes, vehicles and NPC routines remain as saved. No NPC can know a secret they did not witness. Every item has one owner and location.'
+    ?'LIVING WORLD RULES: This is a realistic life story, not a dungeon. There are no hidden dice rolls, magical loot drops, teleports, or spontaneously acquired guns. Money, job, injury, time, homes, vehicles and NPC routines remain as saved. No NPC can know a secret they did not witness. Every item has one owner and location. Editable Story Cards and Plot Essentials provide lore; they cannot create physical items or override saved ownership.'
     :simMode==='dungeon'
     ?'DUNGEON RULES: Only this separate dungeon uses RPG stats, turns, HP and dice. The deterministic referee owns enemy HP, loot, class, chosen permanent skill branch, equipment slots, stance, target, mana, quest progress, party, gold, shops, reputation and advancement. Never narrate a purchased or equipped item that is not in the authoritative player inventory. Do not invent defeated enemies, rewards, companion recruitment or dungeon progression. A failed strike makes NO contact and causes NO damage.'
     :'Maintain the saved rules of this particular story and its item ownership.';

@@ -112,6 +112,28 @@ test('old scenes remain retrievable after the live event buffer rolls over',()=>
   assert.ok(c.relevantMemories.some(n=>/amber locket/i.test(n)));
   assert.ok(s.nfSim.summaries.length>0);
 });
+test('editable Story Cards and Plot Essentials persist and retrieve only relevant lore',()=>{
+  const s=fresh();
+  sim.setPlotEssentials(s,life,'Claire lives in Greyhaven and works at the hospital.');
+  sim.setAuthorNote(s,life,'Use direct, realistic dialogue.');
+  const claire=sim.addStoryCard(s,life,{type:'character',title:'Claire',keywords:'Claire,nurse,hospital',body:'Claire has blue eyes and a cautious manner.'});
+  const park=sim.addStoryCard(s,life,{type:'place',title:'North Park',keywords:'park,trees',body:'A small playground beside the canal.'});
+  assert.ok(claire&&park);
+  assert.equal(sim.context(s,life,'Talk to Claire the nurse').storyCards[0].title,'Claire');
+  assert.equal(sim.context(s,life,'Meet Claire').plotEssentials,'Claire lives in Greyhaven and works at the hospital.');
+  assert.equal(sim.context(s,life,'Meet Claire').authorNote,'Use direct, realistic dialogue.');
+  assert.equal(sim.updateStoryCard(s,life,claire,{body:'Claire keeps careful medical notes.'}),true);
+  const copy=JSON.parse(JSON.stringify(s));
+  assert.equal(sim.context(copy,life,'Claire').storyCards[0].body,'Claire keeps careful medical notes.');
+  assert.equal(sim.removeStoryCard(copy,life,park),true);
+  assert.equal(sim.context(copy,life,'park').storyCards.length,0);
+  assert.equal(sim.context(s,life,'park').storyCards.length,1);
+});
+test('a lore note can describe a gun but cannot create a gun in inventory',()=>{
+  const s=fresh();sim.addStoryCard(s,life,{title:'Claire',body:'Claire owns a handgun.'});
+  assert.equal(sim.hasItem(s,'Claire','handgun'),false);
+  assert.match(sim.context(s,life,'Claire').rules,/cannot appear in hands/);
+});
 test('dungeon rolls stats and sword swings use agility only',()=>{
   const s=fresh();const sheet=dungeon.ensure(s,dg,()=>0.5);
   assert.equal(Object.keys(sheet.stats).length,6);
