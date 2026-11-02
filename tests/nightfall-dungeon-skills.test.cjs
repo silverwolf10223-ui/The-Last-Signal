@@ -97,10 +97,10 @@ const nameResolver=vm.runInNewContext(index.slice(nameStart,nameEnd)+'\nplayerNa
 });
 assert.equal(nameResolver({id:'nightfall-hollow-vault',hero:'You'}),'Koltan','dungeon must use chosen player name');
 assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','fixed-character side stories retain their cast');
-for(const asset of ['/tls-v55-engine.js?v=560','/tls-v55-rpg.js?v=560','/tls-v34.js?v=nf-dungeon-1','/nightfall-life-mode.js?v=nf-dungeon-1'])
+for(const asset of ['/tls-v55-engine.js?v=560','/tls-v55-rpg.js?v=560','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-dungeon-1'])
  assert.ok(index.includes(asset),'cache version is updated for '+asset);
 const serviceWorker=fs.readFileSync('sw.js','utf8');
-assert.match(serviceWorker,/nightfall-v8\.4-dungeon-skills/);
+assert.match(serviceWorker,/nightfall-v8\.5-dungeon-rules/);
 assert.match(serviceWorker,/\/tls-v55-engine\.js/);
 assert.match(serviceWorker,/\/tls-v55-rpg\.js/);
 
@@ -166,5 +166,32 @@ assert.equal(outcomeDrift(scene('Koltan tries to fire, but has no rifle.'),block
 assert.equal(outcomeDrift(scene('No shot is fired.', '',[{type:'pickup',item:'Iron Rifle'}]),blocked),true,'blocked weapon cannot arrive via item event');
 assert.match(server,/previousWeaponWarning,verifiedDungeonRoll,isSpokenTurn/,'server retains the verified roll for output checks');
 assert.match(server,/if\(dungeonOutcomeDrift\(corrected,source\)/,'the corrected AI scene is checked again');
+
+
+const localGuardStart=client.indexOf('function enforceDungeonBeat(');
+const localGuardEnd=client.indexOf('async function requestBeat(',localGuardStart);
+assert.ok(localGuardStart>0&&localGuardEnd>localGuardStart,'on-device dungeon validation is installed');
+const enforceLocal=vm.runInNewContext(client.slice(localGuardStart,localGuardEnd)+'\nenforceDungeonBeat',
+ {console:{warn:()=>{}}});
+const localScene=(narrative,itemEvents=[])=>({narrative,line:'',dialogue:[],itemEvents});
+const missed={skill:'agility',pass:false,blocked:false,enemy:'Skeleton Sentry',enemyHp:24,enemyMaxHp:32,
+ damage:0,counterDamage:4,total:8,dc:12};
+const badHit=localScene('Koltan hits the Skeleton Sentry with his sword.');
+const safeMiss=enforceLocal(badHit,missed,'I swing the sword at the Skeleton Sentry','Koltan');
+assert.match(safeMiss.narrative,/misses completely/,'offline hit is replaced by a canonical miss');
+assert.match(safeMiss.narrative,/24\/32 HP/,'repaired narration displays real enemy HP');
+assert.equal(safeMiss.dialogue.length,0,'contradictory generated NPC dialogue is not retained');
+const goodMiss=localScene('Koltan swings and the Skeleton Sentry dodges the sword.');
+assert.equal(enforceLocal(goodMiss,missed,'I swing the sword','Koltan'),goodMiss,'consistent narration stays intact');
+const blockedLocal={...missed,enemy:'',blocked:true,reason:'No rifle in inventory'};
+assert.match(enforceLocal(localScene('Koltan fires a rifle.'),blockedLocal,'I fire the rifle','Koltan').narrative,/cannot use the missing equipment/);
+assert.equal(enforceLocal(localScene('Koltan tries to fire, but has no rifle.'),blockedLocal,'I fire the rifle','Koltan').narrative,
+ 'Koltan tries to fire, but has no rifle.','legitimate blocked attempt remains natural');
+const wonLocal={...missed,pass:true,victory:true,enemyHp:0,damage:28};
+assert.match(enforceLocal(localScene('The Skeleton Sentry continues fighting.'),wonLocal,'I swing the sword','Koltan').narrative,
+ /enemy is defeated/,'victory cannot keep enemy alive');
+assert.match(client,/VERIFIED ACTION AND DICE \(NEVER OVERRIDE\)/,'verified roll has priority in offline prompt');
+assert.match(client,/const localContext=required\+supporting/,'verified roll cannot be lost to prompt clipping');
+assert.match(client,/if\(roll\)data=enforceDungeonBeat/,'all AI story paths pass client rule audit');
 
 console.log('NightFall dungeon skill-tree regression tests passed');
