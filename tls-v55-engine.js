@@ -2,6 +2,59 @@
    Rule/state changes originate here, not from unvalidated AI narration. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.TLSRPGEngine=api;})(typeof window!=='undefined'?window:typeof globalThis!=='undefined'?globalThis:null,function(){'use strict';
 const LIMITS={journal:160,memories:80,events:180,quests:40,combatLog:45,npcs:65,places:80};
+const SKILL_TREE=Object.freeze([
+ {id:'nimble_steps',branch:'Agility',name:'Nimble Steps',stat:'agility',bonus:1,level:1,cost:1,requires:[],description:'Move and dodge with better balance.'},
+ {id:'blade_training',branch:'Agility',name:'Blade Training',stat:'agility',bonus:2,level:2,cost:1,requires:['nimble_steps'],description:'Improve sword and dagger attack checks.'},
+ {id:'shadow_stride',branch:'Agility',name:'Shadow Stride',stat:'agility',bonus:2,level:4,cost:2,requires:['blade_training'],description:'Master stealth and evasive movement.'},
+ {id:'iron_grip',branch:'Might',name:'Iron Grip',stat:'strength',bonus:1,level:1,cost:1,requires:[],description:'Hold fast, lift, grapple and strike.'},
+ {id:'shield_wall',branch:'Might',name:'Shield Wall',stat:'strength',bonus:2,level:2,cost:1,requires:['iron_grip'],description:'Brace against powerful attacks.'},
+ {id:'titan_force',branch:'Might',name:'Titan Force',stat:'strength',bonus:2,level:4,cost:2,requires:['shield_wall'],description:'Overcome heavy barriers and enemies.'},
+ {id:'arcane_sense',branch:'Arcana',name:'Arcane Sense',stat:'magic',bonus:1,level:1,cost:1,requires:[],description:'Sense magic, runes and hidden energy.'},
+ {id:'spellweaver',branch:'Arcana',name:'Spellweaver',stat:'magic',bonus:2,level:2,cost:1,requires:['arcane_sense'],description:'Gain control over casting checks.'},
+ {id:'ward_master',branch:'Arcana',name:'Ward Master',stat:'magic',bonus:2,level:4,cost:2,requires:['spellweaver'],description:'Shape protective magical wards.'},
+ {id:'quick_wits',branch:'Insight',name:'Quick Wits',stat:'intellect',bonus:1,level:1,cost:1,requires:[],description:'Notice traps and solve simple puzzles.'},
+ {id:'trap_scholar',branch:'Insight',name:'Trap Scholar',stat:'intellect',bonus:2,level:2,cost:1,requires:['quick_wits'],description:'Disarm traps and decipher devices.'},
+ {id:'silver_tongue',branch:'Insight',name:'Silver Tongue',stat:'charisma',bonus:2,level:3,cost:1,requires:['quick_wits'],description:'Negotiate, deceive or persuade with skill.'}
+]);
+function skillAvailability(s,id){s=ensure(s);const node=SKILL_TREE.find(x=>x.id===id);if(!node)return {allowed:false,reason:'Unknown skill'};
+ if(s.hero.skills[id])return {allowed:false,reason:'Already unlocked'};
+ if(s.hero.level<node.level)return {allowed:false,reason:'Requires level '+node.level};
+ if(!node.requires.every(key=>!!s.hero.skills[key]))return {allowed:false,reason:'Requires '+node.requires.filter(key=>!s.hero.skills[key]).map(key=>SKILL_TREE.find(x=>x.id===key)?.name||key).join(', ')};
+ if(s.hero.skillPoints<node.cost)return {allowed:false,reason:'Needs '+node.cost+' skill point'+(node.cost===1?'':'s')};
+ return {allowed:true,reason:'Ready to unlock'};}
+function unlockSkill(s,id){const available=skillAvailability(s,id);if(!available.allowed)throw Error(available.reason);
+ const node=SKILL_TREE.find(x=>x.id===id);s.hero.skillPoints-=node.cost;s.hero.skills[id]=true;log(s,'skill','Unlocked '+node.name);return node;}
+function skillBonus(s,stat){s=ensure(s);return SKILL_TREE.filter(n=>n.stat===stat&&s.hero.skills[n.id]===true).reduce((sum,n)=>sum+n.bonus,0);}
+function seedDungeon(s,inventory){s=ensure(s);if(!Array.isArray(inventory))throw Error('Dungeon inventory is unavailable');
+ if(s.dungeonSeeded)return false;s.dungeonSeeded=true;s.dungeon={floor:0,visited:['Guild Academy'],cleared:[],seed:randomInt(999999)+1};
+ const existing=inventory.some(item=>item&&/training sword/i.test(String(item.name||''))&&Number(item.qty)>0);
+ if(!existing)inventory.push({id:'dungeon-starter-sword',name:'Training Sword',category:'Weapons',description:'A steel practice sword issued by the Guild Academy.',qty:1,equipped:true,rarity:'Starter',location:'held'});
+ const potion=inventory.some(item=>item&&/healing potion/i.test(String(item.name||''))&&Number(item.qty)>0);
+ if(!potion)inventory.push({id:'dungeon-starter-potion',name:'Healing Potion',category:'Consumables',description:'A single-use restorative from the Academy.',qty:1,equipped:false,rarity:'Starter',location:'bag'});
+ quest(s,'Enter the Hollow Vault','Reach the sealed vault below the academy',40);
+ fact(s,'Dungeon starting equipment: one Training Sword and one Healing Potion. No unearned weapons may appear.',true);
+ log(s,'dungeon','Guild Academy issued starting supplies');return true;}
+function descendDungeon(s){s=ensure(s);if(!s.dungeon)throw Error('This is not a dungeon playthrough');if(s.combat)throw Error('Resolve combat before descending');
+ const d=s.dungeon;d.floor=clamp(Number(d.floor)+1,1,99);const name='Hollow Vault · Floor '+d.floor;if(!d.visited.includes(name))d.visited.push(name);
+ d.visited=d.visited.slice(-100);change(s,'Explored '+name);return d.floor;}
+function resolveAttempt(s,action,options={}){s=ensure(s);const mode=String(options.mode||'Do');
+ if(mode!=='Do')return null;const text=trim(action,500).replace(/^\*+|\*+$/g,'').trim();
+ if(!/(?:\b(?:try|attempt|swing|slash|stab|strike|attack|shoot|fire|dodge|sneak|hide|climb|jump|pick|disarm|unlock|persuade|convince|cast|spell|break|smash|lift|push|force|escape|parry|block|search|investigate)\b)/i.test(text))return null;
+ let stat='intellect';
+ if(/\b(?:swing|slash|stab|sword|dagger|blade|dodge|sneak|hide|climb|jump|escape|parry|bow|aim)\b/i.test(text))stat='agility';
+ else if(/\b(?:break|smash|lift|push|force|punch|grapple|shield|axe|hammer)\b/i.test(text))stat='strength';
+ else if(/\b(?:cast|spell|magic|mana|rune|enchant)\b/i.test(text))stat='magic';
+ else if(/\b(?:persuade|convince|negotiate|charm|intimidate|deceive)\b/i.test(text))stat='charisma';
+ else if(/\b(?:attack|strike|fight)\b/i.test(text))stat='strength';
+ const weapon=/\b(sword|dagger|bow|gun|rifle|pistol|axe|spear|hammer)\b/i.exec(text);
+ if(weapon&&Array.isArray(options.inventory)){
+  const owned=options.inventory.some(item=>Number(item?.qty)>0&&new RegExp('\\b'+weapon[1]+'\\b','i').test(String(item?.name||'')));
+  if(!owned){const blocked={skill:stat,die:0,bonus:0,total:0,dc:clamp(options.difficulty??s.rules.difficulty,2,30),pass:false,blocked:true,reason:'No '+weapon[1]+' in inventory',outcome:'failure',action:text,at:Date.now()};
+   s.checks.unshift(blocked);s.checks=s.checks.slice(0,45);log(s,'dice','Action blocked: '+blocked.reason);return blocked;}
+ }
+ const result=roll(s,stat,options.difficulty);result.outcome=result.pass?'success':'failure';result.action=text;
+ return result;}
+
 const trim=(x,n=200)=>String(x??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
 const pick=(arr)=>arr[randomInt(arr.length)];
@@ -50,8 +103,8 @@ function change(s,description){const text=trim(description,320);if(text.length<3
 function quest(s,title,objective='Complete the objective',reward=25){const name=trim(title,120);if(!name)throw Error('Quest needs a name');const q={id:'quest-'+Date.now()+'-'+randomInt(9999),name,objective:trim(objective,220),reward:clamp(reward,0,500),status:'open',at:Date.now()};s.quests.unshift(q);s.quests=s.quests.slice(0,LIMITS.quests);log(s,'quest','Quest accepted: '+q.name);return q;}
 function completeQuest(s,id){const q=s.quests.find(q=>q.id===id);if(!q||q.status!=='open')return false;q.status='completed';exp(s,q.reward,'Completed quest '+q.name);s.hero.coins+=Math.ceil(q.reward/2);log(s,'quest','Completed '+q.name);return true;}
 function roll(s,skill='agility',difficulty=null){if(!s.hero.stats[skill])throw Error('Unknown skill');const dc=clamp(difficulty??s.rules.difficulty,2,30);
- const die=randomInt(20)+1,bonus=Math.floor((Number(s.hero.stats[skill])-10)/2),total=die+bonus,pass=s.rules.checks==='success'?true:total>=dc;
- const row={skill,die,bonus,total,dc,pass,at:Date.now()};s.checks.unshift(row);s.checks=s.checks.slice(0,45);log(s,'dice',`${skill} d20 ${die} ${bonus>=0?'+':''}${bonus} = ${total} / ${dc} · ${pass?'SUCCESS':'FAILURE'}`);return row;}
+ const die=randomInt(20)+1,training=skillBonus(s,skill),bonus=Math.floor((Number(s.hero.stats[skill])-10)/2)+training,total=die+bonus,pass=s.rules.checks==='success'?true:total>=dc;
+ const row={skill,die,bonus,training,total,dc,pass,at:Date.now()};s.checks.unshift(row);s.checks=s.checks.slice(0,45);log(s,'dice',`${skill} d20 ${die} ${bonus>=0?'+':''}${bonus} = ${total} / ${dc} · ${pass?'SUCCESS':'FAILURE'}`);return row;}
 function startBattle(s,name='Unknown enemy',difficulty=1,boss=false){if(s.combat)throw Error('A battle is already active');const tier=clamp(Math.round(difficulty),1,20),maxHp=(boss?75:38)+tier*16;
  s.combat={enemy:trim(name,80)||'Unknown enemy',level:tier,boss:!!boss,maxHp,hp:maxHp,phase:1,turn:1,guard:false,ended:false,log:[],at:Date.now()};log(s,'battle','Battle started against '+s.combat.enemy);return s.combat;}
 function battle(s,action){const b=s.combat;if(!b)throw Error('Start a battle first');if(s.hero.hp<=0)throw Error('Rest before fighting');const h=s.hero;let note='',won=false;
@@ -60,7 +113,7 @@ function battle(s,action){const b=s.combat;if(!b)throw Error('Start a battle fir
  else if(action==='heal'){if(h.coins<8)throw Error('Healing supplies cost 8 coins');h.coins-=8;h.hp=clamp(h.hp+25,0,h.maxHp);note='Recovered 25 HP. ';}
  else if(action==='defend'){b.guard=true;note='You brace for the next attack. ';}
  else if(action==='skill'){if(h.energy<10)throw Error('Not enough energy (requires 10)');h.energy-=10;const r=roll(s,'magic',11+b.level);const dmg=r.pass?Math.max(4,12+randomInt(12)+Math.floor(h.stats.magic/2)):3;b.hp=Math.max(0,b.hp-dmg);note=`Special skill inflicted ${dmg} damage. `;}
- else if(action==='attack'){const r=roll(s,'strength',9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
+ else if(action==='attack'){const attackStat=Array.isArray(arguments[2])&&arguments[2].some(i=>i?.equipped&&/sword|dagger|blade|bow/i.test(String(i.name)))?'agility':'strength';const r=roll(s,attackStat,9+b.level);let dmg=r.pass?6+randomInt(10)+Math.floor(h.stats.strength/3):0;if(r.die===20)dmg+=12;b.hp=Math.max(0,b.hp-dmg);note=r.pass?`Attack inflicted ${dmg} damage${r.die===20?' (critical hit)':''}. `:'Your attack missed. ';}
  else throw Error('Unknown battle action');
  if(b.hp<=0){s.combat=null;won=true;const gain=22+b.level*12;exp(s,gain,'Defeated '+b.enemy);h.coins+=6+b.level*4;note+='Victory! +'+gain+' XP.';}
  else {if(b.boss&&b.phase===1&&b.hp<=b.maxHp/2){b.phase=2;note+=' The boss entered phase two! ';}const dodge=roll(s,'agility',8+b.level+(b.phase-1)*2);const raw=5+b.level*2+(b.phase-1)*4+randomInt(7);const damage=dodge.pass?0:b.guard?Math.ceil(raw/2):raw;h.hp=Math.max(1,h.hp-damage);note+=dodge.pass?'You dodged the counterattack. ':`Enemy struck for ${damage} HP. `;b.guard=false;b.turn++;}
@@ -80,6 +133,8 @@ return [
  `MODE: ${s.mode} — ${instructions[s.mode]||instructions.campaign}`,
  `Hero: ${s.hero.name||legacy.name||'Protagonist'}; ${s.hero.species} ${s.hero.className}; outfit ${s.hero.outfit}; backstory ${s.hero.backstory}; powers ${s.hero.powers.join(', ')||'none'}.`,
  `Status: level ${s.hero.level}, HP ${s.hero.hp}/${s.hero.maxHp}, coins ${s.hero.coins}; ${s.world.weather}, day ${s.world.day} ${s.world.hour}:00.`,
+ 'UNLOCKED SKILLS: '+(SKILL_TREE.filter(x=>s.hero.skills[x.id]).map(x=>x.name).join(', ')||'none')+'.',
+ s.dungeon?'DUNGEON: Hollow Vault floor '+s.dungeon.floor+'; visited '+s.dungeon.visited.slice(-4).join(', ')+'. The Guild Academy provided the actual recorded starting gear.':'',
  'UNRESOLVED THREADS: '+(s.threads.filter(t=>t.status==='open').slice(0,5).map(x=>x.title).join('; ')||'none'),
  'CURRENT QUESTS: '+(s.quests.filter(q=>q.status==='open').slice(0,4).map(x=>x.name+': '+x.objective).join('; ')||'none'),
  'NPC MEMORIES: '+(Object.values(s.npcs).slice(-4).map(n=>n.name+' trust '+n.trust+': '+(n.memories[0]?.text||'met')).join('; ')||'none'),
@@ -87,5 +142,5 @@ return [
  'RECENT PLAYER EVENTS: '+(s.journal.filter(x=>['action','quest','travel','battle','relationship'].includes(x.type)).slice(0,3).map(x=>x.text).join('; ')||'none')
 ].join('\n').slice(0,2300);}
 
-return {make,ensure,log,fact,deleteFact,thread,resolveThread,npc,rememberNPC,exp,train,advance,place,travel,faction,change,quest,completeQuest,roll,startBattle,battle,rest,recipes,craft,buy,context};
+return {make,ensure,log,fact,deleteFact,thread,resolveThread,npc,rememberNPC,exp,train,advance,place,travel,faction,change,quest,completeQuest,roll,startBattle,battle,rest,recipes,craft,buy,context,SKILL_TREE,skillAvailability,unlockSkill,skillBonus,seedDungeon,descendDungeon,resolveAttempt};
 });
