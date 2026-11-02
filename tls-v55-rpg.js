@@ -13,7 +13,7 @@
  const notice=s=>{const x=$('tls55Notice');if(x)x.textContent=String(s||'');const y=$('status');if(y&&document.body.classList.contains('playing'))y.textContent=String(s||'');};
  const current=()=>{try{return typeof selected!=='undefined'&&typeof state!=='undefined'&&selected&&state?{world:selected,run:state}:null;}catch(_){return null}};
  let view='overview',modal=null,pending=null,contextMarker='',lastSeen='',lastSlot=null;
- const rpg=()=>{const c=current();if(!c)return null;if(!c.run.rpg55)c.run.rpg55=E.make(c.world.title||'New adventure');const a=E.ensure(c.run.rpg55,c.world.title);if(!a.hero.name)a.hero.name=safe(c.run.character?.name||c.world.hero||'Traveler',80);return a};
+ const rpg=()=>{const c=current();if(!c)return null;if(!c.run.rpg55)c.run.rpg55=E.make(c.world.title||'New adventure');const a=E.ensure(c.run.rpg55,c.world.title);if(!a.hero.name||/^(?:you|your hero|the protagonist|traveler)$/i.test(a.hero.name))a.hero.name=safe(c.run.character?.name||c.world.hero||'Traveler',80);return a};
  const persist=()=>{try{if(typeof saveProgress==='function')saveProgress()}catch(error){console.warn('RPG55 save:',error)}};
  const done=(message,refresh=true)=>{persist();notice(message);if(refresh)renderPanel();updateHUD();};
  const field=(parent,label,value,callback,{placeholder='',multiline=false,rows=2,type='text'}={})=>{const wrap=html('label','tls55-field'),heading=html('span','',label);const input=html(multiline?'textarea':'input');if(!multiline)input.type=type;else input.rows=rows;input.value=String(value??'');input.placeholder=placeholder;input.autocomplete='off';input.maxLength=multiline?900:230;wrap.append(heading,input);parent.append(wrap);if(callback)input.addEventListener('change',()=>callback(input.value));return input;};
