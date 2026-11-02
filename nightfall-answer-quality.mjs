@@ -87,3 +87,36 @@ export function questionCorrection(source) {
   if (kind === 'method') return 'The player asked HOW. Explain the actual method or admit you do not know, providing observed facts. Do not dodge with affection, warnings, or unrelated actions.';
   return 'The first NPC reply MUST answer the exact latest player question with known facts, or admit uncertainty with an observable reason. A comforting slogan, repeated warning, refusal to discuss, or action-only promise is not a substantive reply.';
 }
+
+// Only after a model AND its one corrective retry both evade a situational
+// question, answer from witnessed scene evidence. Never guess an attacker,
+// motive, hidden clue, missing object or event that was not already narrated.
+export function recoverGroundedSituationReply(result, source) {
+  if (source?.questionKind !== 'situation' || !questionNotAnswered(result,source)) return result;
+  const previous = text(source?.priorScene?.text || source?.current?.text);
+  const speaker = text(source?.spokenRecipient || result?.speaker);
+  if (!/^[A-Za-z][A-Za-z' -]{1,60}$/.test(speaker) ||
+      normalized(speaker) === normalized(source?.protagonist)) return result;
+  let answer='';
+  if (/\b(?:door|handle|lock|knob|entrance)\b/i.test(previous) &&
+      /\b(?:rattl|knock|pound|bang|forc|trying|tries|tug|turn|shak)\w*/i.test(previous)) {
+    const someone=/\b(?:someone|somebody|intruder|person|attacker|man|woman)\b[^.!?]{0,90}\b(?:door|lock|handle|knob)\b|\b(?:door|lock|handle|knob)\b[^.!?]{0,90}\b(?:someone|somebody|intruder|person|attacker)\b/i.test(previous);
+    answer=someone
+      ? "Someone's trying the door. I can hear the handle moving, but I don't know who it is."
+      : "The door handle keeps rattling. I don't know what's causing it yet.";
+  } else if (/\b(?:hatch|vault|rune|trap|stair|gate|portal)\b/i.test(previous) &&
+             /\b(?:open|glow|flash|flicker|creak|shif|trigger|activat|mov)\w*/i.test(previous)) {
+    answer="The hatch and runes are moving. I saw it happen, but I don't know what triggered it.";
+  } else if (/\b(?:fire|smoke|flame|alarm|siren)\b/i.test(previous) &&
+             /\b(?:burn|smok|ring|sound|flash|spread|flame)\w*/i.test(previous)) {
+    answer="There's smoke or an alarm going off. I can see the danger, but I can't tell what started it yet.";
+  } else if (/\b(?:intruder|attacker|monster|creature|raider|zombie|soldier)\b/i.test(previous) &&
+             /\b(?:attack|pursu|chase|charg|rush|break|strik|hit|shoot)\w*/i.test(previous)) {
+    answer="We're being attacked right now. I can see the threat, but I don't know its reason yet.";
+  }
+  if (!answer) return result;
+  const updated={...result,speaker,line:answer,repeatedNpcReply:false,
+    dialogue:[{speaker,text:answer,emotion:'alert'},
+      ...(Array.isArray(result.dialogue)?result.dialogue.filter(d=>d?.speaker&&normalized(d.speaker)!==normalized(speaker)).slice(0,1):[])]};
+  return questionNotAnswered(updated,source)?result:updated;
+}
