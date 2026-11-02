@@ -188,7 +188,7 @@
    if(h.hp<h.maxHp)area.append(button('Rest for 8 hours',action(()=>{E.rest(a);done('You recovered HP and energy.')})));
   }else{
    const b=a.combat;row(area,`⚔ ${b.enemy}`,`Level ${b.level} · Phase ${b.phase} · Enemy HP ${b.hp}/${b.maxHp} · Turn ${b.turn}`);
-   const actions=[['Attack','attack'],['Special skill (10 energy)','skill'],['Defend','defend'],['Heal (8 coins)','heal'],['Negotiate','talk'],['Escape','escape']];
+   const actions=[['Attack','attack'],['Special skill (10 energy)','skill'],['Defend','defend'],['Heal (1 potion)','heal'],['Negotiate','talk'],['Escape','escape']];
    const grid=html('div','tls55-actions');actions.forEach(([title,key])=>grid.append(button(title,action(()=>{const result=E.battle(a,key,ctx.run.items||[]);done(result.text)}))));area.append(grid);
    b.log.slice(0,10).forEach(text=>row(area,text));
   }
