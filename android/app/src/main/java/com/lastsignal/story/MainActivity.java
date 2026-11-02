@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
  private static final String WEB_HOST="the-last-signal-1.onrender.com";
  private final Object webLock=new Object();
  private volatile Map<String,byte[]> liveAssets=new HashMap<>();
- private volatile String liveVersion="Bundled v3.1";
+ private volatile String liveVersion="Bundled NightFall 8.4.0";
  private static final int FILE_PICKER=41;
  private static final int MODEL_PICKER=42;
  private static final int ZIP_PICKER=43;
@@ -114,6 +114,15 @@ public final class MainActivity extends Activity {
   if(file.endsWith(".json"))return "application/json";
   return "text/html";
  }
+ private boolean compatibleNightFallContent(byte[] index){
+  if(index==null)return false;
+  String page=new String(index,StandardCharsets.UTF_8);
+  java.util.regex.Matcher m=java.util.regex.Pattern
+    .compile("src=[\"']/tls-v34\\.js\\?v=nf-dungeon-(\\d+)")
+    .matcher(page);
+  if(!m.find())return false;
+  try{return Integer.parseInt(m.group(1))>=2;}catch(NumberFormatException ignored){return false;}
+ }
  private File webCache(){return new File(getFilesDir(),"tls_web_cache");}
  private void loadCachedWebAssets(){
   try{
@@ -129,7 +138,8 @@ public final class MainActivity extends Activity {
     if(sum>32000000||!validHash(bytes,hashes.getString(name)))throw new Exception("Cached file changed");
     cached.put("/"+name,bytes);
    }
-   if(cached.containsKey("/index.html")){liveAssets=cached;liveVersion=m.optString("version","Cached web update");}
+   if(compatibleNightFallContent(cached.get("/index.html"))){liveAssets=cached;liveVersion=m.optString("version","Cached web update");}
+   else Log.i("LastSignal","Ignoring older cached web UI; keeping NightFall 8.4.0 bundle");
   }catch(Exception e){Log.w("LastSignal","Using bundled files: corrupt cache",e);}
  }
  private void saveCachedWebAssets(JSONObject manifest,Map<String,byte[]> verified){
@@ -162,7 +172,7 @@ public final class MainActivity extends Activity {
      if(total>8000000||!validHash(content,expected))throw new Exception("Web update checksum mismatch");
      next.put("/"+file,content);
     }
-    if(!next.containsKey("/index.html"))throw new Exception("Release missing index.html");
+    if(!compatibleNightFallContent(next.get("/index.html")))throw new Exception("Hosted web update predates NightFall dungeon rules");
     saveCachedWebAssets(manifest,next);
     liveAssets=next;liveVersion=manifest.optString("version","Live web update");
     Log.i("LastSignal","Web release activated: "+liveVersion);
@@ -226,6 +236,8 @@ public final class MainActivity extends Activity {
     if(!expected.matches("[a-f0-9]{64}")||!validHash(item.getValue(),expected))
      throw new Exception("Content verification failed: "+filename);
    }
+   if(!compatibleNightFallContent(verified.get("/index.html")))
+    throw new Exception("This ZIP would downgrade NightFall dungeon and story features");
    zipStatus("installing","Verified "+verified.size()+" files. Saving the complete update…");
    synchronized(webLock){
     saveCachedWebAssets(manifest,verified);
