@@ -117,6 +117,8 @@ const nameResolver=vm.runInNewContext(index.slice(nameStart,nameEnd)+'\nplayerNa
 });
 assert.equal(nameResolver({id:'nightfall-hollow-vault',hero:'You'}),'Koltan','dungeon must use chosen player name');
 assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','fixed-character side stories retain their cast');
+assert.match(index,/fresh\.nfLife=\{age:18/,'new Life saves must start at the agreed adult age');
+assert.match(index,/Number\(saved\.nfLife\?\.age\)===17/,'legacy Life age-17 saves are upgraded without resetting progress');
 for(const asset of ['/tls-v55-engine.js?v=562','/tls-v55-rpg.js?v=562','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-boot-2'])
  assert.ok(index.includes(asset),'cache version is updated for '+asset);
 const serviceWorker=fs.readFileSync('sw.js','utf8');
