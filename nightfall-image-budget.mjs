@@ -129,7 +129,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     width:IMAGE_WIDTH,height:IMAGE_HEIGHT,steps:4,
     ...(reference?{inputs:{seedImage:reference},strength:0.72}:{}),
     ...(Number.isInteger(seed)&&seed>0&&seed<=4294967295?{seed}:{}),
-    numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:90,includeCost:true
+    numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:95,includeCost:true
   };
   let packet;
   try{packet=await runwareTask(task,30_000)}

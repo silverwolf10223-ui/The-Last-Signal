@@ -6,6 +6,7 @@ import { questionKind as classifyStoryQuestion, questionNotAnswered, questionCor
 import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
+import { buildSceneImagePrompt, buildSafeSceneRetryPrompt } from "./nightfall-image-plan.mjs";
 import { imageReady, imageEngine, fastImageBenchmarkStatus, alternativeImageBenchmarkStatus, benchmarkFastImageOnce, benchmarkFastAlternativesOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
@@ -920,139 +921,10 @@ app.post('/api/story-time-skip', async (req,res) => {
   }
 });
 
-function safeRomanceArtPrompt(body){
-  // Create an adult romance VISUAL plan from the actual scene geometry, without
-  // forwarding explicit prose to image models or changing the saved narration.
-  const declared=body?.storyAge!==null&&body?.storyAge!==undefined&&body?.storyAge!==''?Number(body.storyAge):null;
-  const inferred=Number.isInteger(declared)&&declared>=0&&declared<=100?declared:Number(body?.audience?.age);
-  const adult=Number.isInteger(inferred)&&inferred>=18&&inferred<=100&&
-    !(declared===null&&/my life[^.]*seventeen/i.test(String(body?.story||'')));
-  const originalLocation=String(body?.label||'').slice(0,90);
-  const location=originalLocation.replace(/\b(?:high school|secondary school)\b/gi,'university campus')
-    .replace(/\bacademy\b/gi,adult?'university academy':'academy');
-  const hero=String(body?.hero||'the protagonist').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the protagonist';
-  const speaker=String(body?.speaker||'the companion').replace(/[^\p{L}\p{N} .'-]/gu,'').slice(0,55)||'the companion';
-  const source=String(body?.narrative||'')+' '+String(body?.visualDirection||'');
-  const oldLabel=String(body?.previousLabel||'').toLowerCase().trim();
-  const samePlace=!oldLabel||oldLabel===originalLocation.toLowerCase().trim();
-  const previous=samePlace?String(body?.previousNarrative||'').slice(-1100):'';
-  const femaleNpc=/\b(?:she|her|woman|girl)\b/i.test(source+' '+previous);
-  const maleNpc=/\b(?:he|him|man|boy)\b/i.test(source+' '+previous)&&!femaleNpc;
-  const protagonistMale=/^(?:male|man)$/i.test(String(body?.heroGender||''))||
-    (femaleNpc&&/\b(?:him|his|he)\b/i.test(previous));
-  const companion=/^(?:narrator|you|player)$/i.test(speaker)?'their companion':
-    /^(?:classmate|student)$/i.test(speaker)?(adult?
-      (femaleNpc?'the adult female university classmate':maleNpc?'the adult male university classmate':'the adult university classmate'):'the classmate'):speaker;
-  const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(body?.narrative,body?.label));
-  const surface=String(position.surface||'').toLowerCase();
-  const covering=String(position.covering||'').toLowerCase();
-  const separated=/\b(?:stands? up|gets? up|steps? away|moves? away|pulls? away|breaks? (?:apart|the embrace))\b/i.test(source);
-  const removedCover=/\b(?:removes?|throws?|kicks?|pulls?)\b[^.!?]{0,28}\b(?:blanket|duvet|quilt)\b[^.!?]{0,15}\b(?:off|away|aside)\b/i.test(source);
-  const blanket=/\b(?:blanket|duvet|quilt|shared covers)\b/i.test(source+' '+covering)||
-    (!removedCover&&/\b(?:blanket|duvet|quilt)\b/i.test(previous));
-  const lapPose=/\b(?:straddl\w*|sits? (?:across|on) (?:his|her|their) lap|over (?:his|her|their) lap)\b/i;
-  const astride=lapPose.test(source)||(!separated&&lapPose.test(previous));
-  const hipTouch=/\b(?:hands?|palms?|fingers?)\b[^.!?]{0,90}\b(?:on|onto|at|against)\b[^.!?]{0,32}\bhips\b|\bhands?\b[^.!?]{0,45}\bhips\b/i.test(source);
-  const cuddling=/\b(?:cuddl\w*|snuggl\w*|embrac\w*|curled up together)\b/i.test(source)||
-    (!separated&&/\b(?:cuddl\w*|snuggl\w*|embrac\w*)\b/i.test(previous));
-  const kiss=/\bkiss(?:ed|es|ing)?\b/i.test(source);
-  const nearbyFigure=/\b(?:approaching|approaches|incoming)\b[^.!?]{0,70}\b(?:figure|person|stranger)\b/i.test(source);
-  const anchor=surface==='bed'?'on the same bed':surface==='couch'?'on the same couch':
-    surface==='ground'?'on the same ground':surface==='chair'?'on the same chair':'at the sheltered edge of the entrance';
-  const touch=adult&&hipTouch?hero+"'s hands are visibly resting on "+companion+"'s hips, and "+companion+
-    ' reacts with surprised playful eye contact. The hand-to-hip contact is the focus of this exact scene.':'';
-  const pose=adult&&astride?
-    companion+' is seated facing '+hero+' across '+hero+"'s lap "+anchor+
-      ', knees on either side of the seated position; '+hero+
-      ' remains seated, facing her closely. Both adults wear the same established outfits.':
-    adult&&cuddling?hero+' and '+companion+' are cuddled side by side '+anchor+', their bodies close in a relaxed embrace.':
-    adult&&kiss?hero+' and '+companion+' are sharing a gentle kiss '+anchor+'.':
-    adult&&hipTouch?hero+' and '+companion+' stand or sit face-to-face close enough for their hands to meet, in the established physical pose.':
-    adult?hero+' and '+companion+' are sharing a playful, teasing romantic moment '+anchor+'.':
-      hero+' and '+companion+' are having an ordinary, respectful conversation '+anchor+'.';
-  const coverScene=blanket?(adult?'ONE shared blanket covers BOTH adults together from the waist downward while their close-facing pose remains visible, with continuous fabric across both bodies.':'A folded blanket is visible nearby.'):'';
-  const distant=nearbyFigure?'A single indistinct approaching silhouette can be seen far behind them in the rainy distance.':'';
-  const weather=/\b(?:rain|wet|storm|alley)\b/i.test(source+' '+location)?
-    'Rain falling outside the entrance, wet paving stones and soft reflections; the original rainy location is unchanged.':'';
-  const cast=String(body?.castBible||'').replace(/\b(?:naked|nude|undress(?:ed|ing)?|lingerie|underwear|breasts?|boobs?|cleavage|sex(?:ual)?|erotic|fetish|seduc(?:e|ing)|thighs?|underage|minor|teenage?|high.school)\b/gi,'')
-    .replace(/\s+/g,' ').slice(0,580);
-  const shot=adult&&astride?'Three-quarter side view at seated eye level, clearly showing BOTH faces, hands, legs and the same shared blanket.':
-    "Medium-wide frame clearly showing each person's action, full pose and the environment.";
-  return [
-    'Detailed finished 2D anime visual-novel illustration, realistic human anatomy, clean facial features and sharp expressive eyes, precise hands, refined linework, crisp focus, detailed painted shading and cinematic lighting.',
-    adult?'All romantic characters are unmistakably adults, at least 18 years old, in an adult university setting.':
-      'Age-appropriate everyday scene, fully clothed characters and no romantic physical contact.',
-    adult&&femaleNpc?(protagonistMale?'The protagonist '+hero+' is an adult MAN; '+companion+' is a clearly adult WOMAN with a distinct feminine face and the established hair.':
-      companion+' is unmistakably an adult WOMAN, with her established hairstyle and feminine facial features.'):'',
-    'Exact established location: '+location+'.',pose,touch,coverScene,weather,distant,shot,
-    'Keep the existing character identity, hair, facial structure, proportions and clothing from the saved scene; no new costumes, no new characters.',
-    'Character continuity: '+cast+'.',
-    'This is scene '+(Number(body?.beat)||0)+' of a continuous story. Show the specific physical staging as a finished narrative illustration. No text or UI.'
-  ].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,2900);
-}
-function isEcchiRomanceArt(body){
-  return /\b(?:ecchi|ecci)\b/i.test(String(body?.genre||'')+' '+String(body?.story||''))||
-    /silk\s*(?:&|and)\s*starlight|velvet\s+roommates/i.test(String(body?.story||''))||
-    /^(?:silk-and-starlight|velvet-roommates)$/i.test(String(body?.storyId||''))||
-    /\b(?:straddl\w*|climax|undress\w*|naked|lingerie)\b/i.test(String(body?.narrative||'')+' '+String(body?.visualDirection||''));
-}
-function sceneImagePrompt(body) {
- if(isEcchiRomanceArt(body))return safeRomanceArtPrompt(body);
- const {story,genre,hero,mood,label,title,speaker,narrative,choice,visualDirection,castBible}=body||{};
- const position=cleanPlayerSpace(body?.playerSpace||{},inferPlayerSpace(narrative,label));
- const beat=Math.max(0,Number(body?.beat)||0);
- const cameraShots=[
-  'medium-wide frame showing the real interaction and its furniture',
-  'side view showing both bodies and the shared props',
-  'over-the-shoulder view toward the actual action',
-  'wide establishing shot with every person in their established position',
-  'three-quarter action view without changing the physical tableau'
- ];
- const lockedCast=body?.imageReference?
-   String(castBible||'').replace(/Monster:.*?(?=\s*\|\s*|\. Keep face)/is,
-    'Monster: EXACT creature from the supplied image, same body, head, eyes, skin, teeth and identifiable markings'):
-   String(castBible||'');
- const parts=[
-  'ORIGINAL 2D cinematic anime frame, realistic human anatomy, portrait 2:3. ONE specific ongoing story moment, not a cover or character portrait.',
-  'All people are fully clothed in an age-appropriate scene. Romance is visually non-explicit.',
-  body?.imageReference?'A real prior creature IMAGE REFERENCE is supplied. Match that creature identity precisely, but take the current pose and setting ONLY from this scene.':'',
-  'NON-NEGOTIABLE BODY AND PROP STATE: '+JSON.stringify(position)+'. Preserve exact bed/couch/floor, lying or seated pose, orientation, named companion, points of physical contact, clothes and every blanket. If the couple is cuddling side by side beneath one shared blanket, SHOW BOTH OF THEM LYING UNDER THAT BLANKET, never sitting upright uncovered.',
-  'IDENTITY LOCK: same recurring faces, eye shapes, hair, skin tones, body height, shoulder/hip proportions, builds, marks and signature outfits in EVERY picture. Camera framing never changes anatomy. No duplicated people or swapped actor roles.',
-  'RECURRING CAST: '+lockedCast.slice(0,1150),
-  'SCENE MOMENT: '+String(narrative||'').slice(0,530),
-  'Location: '+String(label||'').slice(0,80)+'. Story: '+String(story||'').slice(0,70)+'.',
-  'Visible action: '+String(choice||'').slice(0,130)+'.',
-  'Shot: '+cameraShots[beat%cameraShots.length]+'.',
-  'Scene: '+String(title||'').slice(0,75)+'. Mood: '+String(mood||'').slice(0,50)+'.',
-  'Additional stage direction: '+String(visualDirection||'').slice(0,230)+'.',
-  'Use ONLY characters present in this scene; distinguish protagonist '+String(hero||'').slice(0,55)+' from named NPCs. Keep who holds each weapon or object. No UI, caption, logo, collage or extra crowd.'
- ];
- return parts.join(' ').replace(/\s+/g,' ').trim().slice(0,2900);
-}
-
-function nonExplicitSceneImageFallback(body){
-  // Scene-safe alternative if the primary provider rejects a scene prompt:
-  // preserve the setting, identity and quality without repeating sensitive prose.
-  const short=(value,length)=>String(value||'').replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,length);
-  const adultAge=Number(body?.storyAge??body?.audience?.age);
-  const isAdult=Number.isInteger(adultAge)&&adultAge>=18&&adultAge<=100;
-  const site=short(body?.label||body?.title||'the established scene location',100)
-    .replace(/\b(?:high school|secondary school)\b/gi,isAdult?'university campus':'school');
-  const cast=short(body?.castBible,600)
-    .replace(/\b(?:naked|nude|undress\w*|lingerie|underwear|breasts?|boobs?|cleavage|sex\w*|erotic|fetish|seduc\w*|teenage|underage)\b[^.;|]{0,50}/gi,'')
-    .replace(/\b(?:girl|boy|classmate)\b/gi,isAdult?'adult person':'person').slice(0,360);
-  const hero=short(body?.hero||'protagonist',65),companion=short(body?.speaker,65);
-  return [
-    'A complete, polished cinematic 2D anime visual novel illustration, 2:3 portrait.',
-    'A fully clothed everyday character scene, realistic anatomy and beautifully finished faces, detailed surroundings, rich lighting.',
-    'Actual location:',site+'.','Protagonist:',hero+'.',
-    companion?'Other named character: '+companion+'.':'',
-    'Preserve the exact saved hair, face, eye color, clothing, body proportions and recurring character identity.',
-    cast?'Recognizable established character appearance: '+cast+'.':'',
-    'Show a calm, expressive moment between the characters in their established setting.',
-    'Accurate architecture and visible environment, finished clean line art, elegant shading, no collage, no captions.'
-  ].filter(Boolean).join(' ').slice(0,2900);
-}
+// One scene-specific visual plan for every story genre. A filtered retry must
+// preserve the same current action and identity, not invent a generic pose.
+function sceneImagePrompt(body){return buildSceneImagePrompt(body)}
+function nonExplicitSceneImageFallback(body){return buildSafeSceneRetryPrompt(body)}
 
 function publicImageFailure(error){
  const status=Number(error?.status)||502,code=String(error?.code||'');
