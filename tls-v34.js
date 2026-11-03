@@ -585,6 +585,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return result;
   }
+  function selectedRunTitle(w){
+    try{
+      const id=typeof activeSlotId!=='undefined'?activeSlotId:'';
+      const slot=id&&typeof getSlot==='function'?getSlot(id):null;
+      if(slot?.name)return String(slot.name).slice(0,120);
+    }catch(_){}
+    return String(w?.title||'Current story').slice(0,120);
+  }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
     const conversation=dialoguePlan(action,chosenMode,s,p);
@@ -593,7 +601,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const storyPremise=String(p.nfStoryPremise||p.storyOpening?.direction||w.storyIdea||w.desc||'').slice(0,800);
     const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
     return {
-      story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
+      story:selectedRunTitle(w),genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
       playerSpace:physicalTableau(p,s),
       blanketAuthorized:blanketAuthorized(p,s),
       resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
