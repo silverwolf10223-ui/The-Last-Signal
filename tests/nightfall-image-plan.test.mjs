@@ -17,6 +17,7 @@ for(const detail of ['Mara runs across','brass lantern','Theo remains','locked g
  assert.ok(rendered.includes(detail),'Current frame must preserve '+detail);
 assert.ok(!rendered.includes('lying down'),'Old player pose must not override a scene with actual movement');
 assert.ok(!rendered.includes('surface":"bed'),'Do not force a past bed into a bridge scene');
+assert.match(rendered,/INDEPENDENT STORY SAVE: Storm Crossing/,'image plan must identify the specific saved story');
 assert.ok(rendered.indexOf('RECURRING CHARACTER IDENTITY')<rendered.indexOf('CURRENT STAGE'),'Cast identity must survive prompt truncation');
 const filtered=buildSafeSceneRetryPrompt(scene);
 for(const detail of ['Mara runs across','brass lantern','Theo remains','locked gate','Old Stone Bridge'])
