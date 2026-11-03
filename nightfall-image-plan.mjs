@@ -17,6 +17,7 @@ function personAge(body){
 function sceneDetails(body){
   const location=clean(body?.label||'Current saved location',110);
   const title=clean(body?.title,120);
+  const runTitle=clean(body?.story,120);
   const hero=clean(body?.hero||'the protagonist',75);
   const speaker=clean(body?.speaker,75);
   const gender=clean(body?.heroGender,20);
@@ -31,7 +32,7 @@ function sceneDetails(body){
   const prior=body?.playerSpace&&typeof body.playerSpace==='object'&&!Array.isArray(body.playerSpace)?
     clean(JSON.stringify(body.playerSpace),380):'';
   const keepPriorSpatial=!currentMovement.test(narrative+' '+direction);
-  return {location,title,hero,speaker,gender,narrative,direction,line,cast,equipment,genre,previousNarrative,previousLabel,prior:keepPriorSpatial?prior:'',age:personAge(body)};
+  return {location,title,runTitle,hero,speaker,gender,narrative,direction,line,cast,equipment,genre,previousNarrative,previousLabel,prior:keepPriorSpatial?prior:'',age:personAge(body)};
 }
 function nonExplicitPoseCue(s){
   if(s.age!==null&&s.age<18)return '';
@@ -66,6 +67,7 @@ export function buildSceneImagePrompt(body={}){
     'FINISHED CINEMATIC REALISTIC ANIME STORY FRAME, 2D visual novel illustration, phone portrait 2:3.',
     'Premium finished artwork: expressive faces and hands, natural anatomy, clean linework, painted shadows, detailed environment, sharp focus.',
     'HIGHEST PRIORITY — SHOW THIS CURRENT SCENE, NOT A COVER, MEMORY OR GENERIC ROMANCE POSE:',
+    s.runTitle?'INDEPENDENT STORY SAVE: '+s.runTitle+'. Draw only this run’s actors, location, wardrobe and objects. Never mix scenes from another save.':'',
     'CURRENT ACTION AND ON-SCREEN FACTS: '+currentAction+'.',
     pose?pose:'',
     wardrobeRule(s),
@@ -101,6 +103,7 @@ export function buildSafeSceneRetryPrompt(body={}){
   return [
     'Finished realistic 2D anime visual novel frame in portrait 2:3; detailed clean linework and painted background.',
     'CURRENT SCENE LOCATION: '+s.location+'. Preserve its weather, lighting, architecture and setting.',
+    s.runTitle?'INDEPENDENT STORY SAVE: '+s.runTitle+'. No other story’s companions or objects.':'',
     'ESTABLISHED CAST: '+(s.cast||[s.hero,s.speaker].filter(Boolean).join(' and '))+'. Keep their exact established faces, hairstyles, body builds and clothes.',
     'KNOWN PROP OWNERSHIP: '+(violent?'Keep previously established clothing and relative positions; omit visible weapon handling in this nonviolent alternative.':(s.equipment||'No additional invented props')+'. Show no unmentioned guns, sprays or weapons.'),
     safeAction,
