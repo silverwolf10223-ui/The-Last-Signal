@@ -48,7 +48,7 @@ assert.match(result.narrative,/Kolt says, “Who goes there/);
 assert.match(result.narrative,/Kolt steadies their aim/);
 assert.equal(normalizeScope.contradiction(result,request),true);
 
-const physicalStart=client.indexOf('function physicalTableau(');
+const physicalStart=client.indexOf('function locationChanged(');
 const physicalEnd=client.indexOf('function mergePhysicalTableau(',physicalStart);
 const shortStart=client.indexOf('function shortNarration(');
 const shortEnd=client.indexOf('function playerActionLabel(',shortStart);
