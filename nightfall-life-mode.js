@@ -4,7 +4,7 @@
   if (window.NightFallLifeMode) return;
 
   const LIFE_ID = 'nightfall-my-life';
-  const SIDE_IDS = ['nightfall-koneko-vain', 'silk-and-starlight', 'velvet-roommates'];
+  const SIDE_IDS = ['nightfall-hollow-vault', 'nightfall-koneko-vain', 'silk-and-starlight'];
   const IMAGE_MODE_KEY = 'tls_scene_source_v27';
   const MAX_GENERATED_SCENES = 45;
   const $ = id => document.getElementById(id);
@@ -63,6 +63,21 @@
     }
   };
 
+  const dungeonWorld = {
+    id:'nightfall-hollow-vault',title:'The Hollow Vault · Dungeon Master',
+    genre:'Fantasy · Dungeon RPG',tone:'fantasy',hero:'You',start:'start',
+    desc:'Begin at the Guild Academy, descend into a changing dungeon, and earn your skills and equipment through real dice checks.',
+    tags:['Dungeon exploration','Skill tree','Dice & combat','Non-explicit'],stats:['AGILITY','QUESTS'],
+    scenes:{
+      start:{
+        label:'GUILD ACADEMY · FINAL PRACTICAL',title:'The Door Beneath the School',speaker:'Warden Ilyra',
+        line:'“Your training sword is yours to keep. What you do next is your decision.”',
+        text:'The final bell echoes through the Guild Academy while rain rattles the tall windows. Warden Ilyra places a training sword and a healing potion on your desk, then gestures toward a stone hatch in the classroom floor. The ancient Hollow Vault has awakened beneath the school. Your classmates stay back as blue runes illuminate a staircase descending into darkness. Ilyra waits for your decision instead of ordering you inside.',
+        visualPrompt:'Cinematic realistic anime fantasy school academy interior, rain against tall windows, stern female fantasy warden beside a classroom desk with a single practice sword and potion, glowing stone hatch and stairs to a dungeon, consistent characters, detailed atmospheric lighting',
+        choices:[]
+      }
+    }
+  };
   function lifeData() {
     if (!state.nfLife || typeof state.nfLife !== 'object') {
       // Very old saves may have the age in the saved scene but no nfLife object.
@@ -501,7 +516,7 @@
     const intro = $('storyLibraryInfo');if(intro)intro.textContent = 'Separate adventures. Your main life story stays untouched.';
     const count = $('storyLibraryCount');
     const available = SIDE_IDS.map(id => worlds.find(w => w.id === id)).filter(Boolean).filter(tlsStoryAllowed);
-    if(count)count.textContent = available.length ? available.length + ' available side stories' : 'Side stories are available to adults only.';
+    if(count)count.textContent = available.length ? available.length + ' available side stories' : 'No side stories available.';
     if ($('storyCategoryTabs')) $('storyCategoryTabs').classList.add('hide');
     if ($('startBtn')) $('startBtn').classList.add('hide');
     if ($('libraryPager')) $('libraryPager').classList.add('hide');
@@ -524,16 +539,24 @@
     selected = world;
     const saved = forceNew ? null : getSlotIndex().find(row => row.worldId === world.id && !!getSlot(row.id));
     if(saved){await launchSelectedStory(saved.id);return;}
-    const config=typeof requestNewStoryOpening==="function"
+    // Preset side stories have fixed openings; only My Life gets the chooser.
+    let config=world.id===LIFE_ID&&typeof requestNewStoryOpening==="function"
       ? await requestNewStoryOpening(world.title) : {mode:"classic",direction:""};
     if(!config)return;
-    try {
-      const scene=typeof prepareWorldOpening==="function"
-        ? await prepareWorldOpening(world,config) : null;
-      await launchSelectedStory(null,{...config,scene});
-    } catch(error) {
-      console.error("NIGHTFALL LIFE: opening setup failed",error);
-      alert("Could not prepare that opening: "+error.message+"\nChoose Original beginning or try again.");
+    let scene=null;
+    if(config.mode!=="classic"&&typeof prepareWorldOpening==="function") {
+      try { scene=await prepareWorldOpening(world,config); }
+      catch(error) {
+        console.warn("NIGHTFALL LIFE: custom opening unavailable, using the playable original opening",error);
+        const info=$('storyLibraryInfo');
+        if(info)info.textContent="The custom opening could not load. Starting the normal story instead.";
+        config={mode:"classic",direction:""};
+      }
+    }
+    await launchSelectedStory(null,{...config,scene});
+    if(!document.body.classList.contains('playing')) {
+      console.error("NIGHTFALL LIFE: story did not open; showing the home screen");
+      returnHome('entryOptions');
     }
   }
 
@@ -586,11 +609,12 @@
     }
     if(!worlds.some(w=>w.id===LIFE_ID))worlds.push(lifeWorld);
     if(!worlds.some(w=>w.id===konekoWorld.id))worlds.push(konekoWorld);
+    if(!worlds.some(w=>w.id===dungeonWorld.id))worlds.push(dungeonWorld);
     style();setupSettings();addComposer();addNewLifeAction();
     const hero=$('entryOptions');if(hero){
       const first=$('createOption'),second=$('selectOption');
       if(first){first.querySelector('b').textContent='Main Story · My Life';first.querySelector('small').textContent='Start at age 17, or continue your saved life.';first.onclick=()=>startWorld(lifeWorld);}
-      if(second){second.querySelector('b').textContent='Side Stories';second.querySelector('small').textContent='Koneko & Vain and selected extra adventures.';second.onclick=openSideStories;}
+      if(second){second.querySelector('b').textContent='Side Stories';second.querySelector('small').textContent='Dungeon Master, Koneko & Vain, and one adult romance.';second.onclick=openSideStories;}
     }
     const intro=document.querySelector('.tls-home-hero .tls-hero-content');
     if(intro){const h=intro.querySelector('h2'),p=intro.querySelector('p');if(h)h.innerHTML='One life.<br><em>Every possibility.</em>';if(p)p.textContent='Your story begins at seventeen and grows with every decision.';}
@@ -599,10 +623,15 @@
     const originalLibrary=renderLibrary;
     renderLibrary=function(...args){if($('storySelection')&&!$('storySelection').classList.contains('hide'))return renderSideStories();return originalLibrary.apply(this,args);};
     const homeBtn=$('libraryBtn');if(homeBtn)homeBtn.onclick=()=>{stopSpeaking();returnHome('entryOptions');updateStoryUi();};
+    $('nfStartupNotice')?.remove();
     window.NightFallLifeMode={version:'1.4',startMain:()=>startWorld(lifeWorld),openSideStories,downloadImageAiAvailable:false};
     console.info('NIGHTFALL LIFE: Main life story and Side Stories installed.');
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true});
+  // The needed DOM and engine already exist because this script runs after
+  // the main HTML's inline engine. Start the home UI now instead of waiting
+  // for unrelated scene-art and conversation scripts to finish loading.
+  if($('entryOptions') && typeof launchSelectedStory==='function')setTimeout(boot,0);
+  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true});
   else setTimeout(boot,0);
 })();
