@@ -468,6 +468,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // Recover small physical details in older saves without replacing their canon.
   // These details then live with the same per-save playerSpace record as the bed,
   // couch, posture and consciousness fields.
+  function locationChanged(from,to){
+    const norm=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const a=norm(from),b=norm(to);
+    return !!a&&!!b&&a!==b&&!a.includes(b)&&!b.includes(a);
+  }
+  function explicitBlanketAction(action){
+    return /\b(?:blanket|quilt|duvet|bedcovers|bed covers)\b/i.test(String(action||''));
+  }
+  function blanketTransported(action){
+    const t=String(action||'');
+    return /\b(?:carry|carrying|carries|bring|brings|bringing|pack|packs|packed|wrapped in|walking with)\b[^.!?]{0,65}\b(?:blanket|quilt|duvet)\b|\b(?:blanket|quilt|duvet)\b[^.!?]{0,35}\b(?:with me|with us|around us|around them)\b/i.test(t);
+  }
+  function blanketAuthorized(p,scene){
+    const owned=(Array.isArray(p?.items)?p.items:[]).some(item=>Number(item?.qty)>0&&
+      /\b(?:blanket|quilt|duvet|bedcovers)\b/i.test(String(item?.name||'')));
+    const playerEstablished=(Array.isArray(p?.nfMemories)?p.nfMemories:[])
+      .some(m=>explicitBlanketAction(m?.action));
+    const label=String(scene?.label||'');
+    const room=/\b(?:hotel room|bedroom|dorm room|guest room|sleeping quarters)\b/i.test(label);
+    const outdoors=/\b(?:alley|street|rooftop|garden|sidewalk|corridor|stairwell|schoolyard)\b/i.test(label);
+    if(outdoors)return !!(owned||blanketTransported(scene?.playerAction));
+    return !!(owned||playerEstablished||room);
+  }
   function physicalTableau(p,scene){
     const saved=p.nfPlayerSpace||scene?.playerSpace||{};
     const inferred={};
@@ -500,13 +523,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const latestInactive=recentActions.findLastIndex(a=>inactive.test(a)&&!active.test(a));
     if(result.consciousness==='unconscious'&&latestActive>latestInactive)
       result.consciousness='awake';
+    // Older saves kept bedding from a hotel scene after arriving on a roof or
+    // street. Never rebuild covering from nine past scenes across relocation.
+    const lastStep=Array.isArray(p.path)?p.path.at(-1):null;
+    const preceding=p.aiScenes?.[lastStep?.from]||null;
+    const moved=preceding&&locationChanged(preceding.label,scene?.label);
+    if(moved&&!blanketTransported(scene?.playerAction)){
+      result.covering='none';
+      if(/blanket|cuddling|lying together/i.test(String(result.contact||'')))result.contact='none';
+      if(/lying together|beside each other/i.test(String(result.orientation||'')))result.orientation='unknown';
+    }
+    if(!blanketAuthorized(p,scene)&&/\b(?:alley|street|rooftop|garden|sidewalk|corridor|stairwell|schoolyard)\b/i.test(String(scene?.label||'')))
+      result.covering='none';
     return result;
   }
-  function mergePhysicalTableau(previous,next){
+  function mergePhysicalTableau(previous,next,{fromLabel='',toLabel='',action='',allowBlanket=true}={}){
     const result={...previous};
     if(next&&typeof next==='object')for(const [key,value] of Object.entries(next)){
       if(typeof value==='string'&&value.trim()&&value.trim().toLowerCase()!=='unknown')result[key]=value.trim().slice(0,180);
     }
+    const relocated=locationChanged(fromLabel,toLabel);
+    if(relocated){
+      result.location=String(toLabel).slice(0,100);
+      if(!blanketTransported(action))result.covering='none';
+      if(!next?.surface||next.surface==='unknown')result.surface='unknown';
+      if(!next?.posture||next.posture==='unknown')result.posture='unknown';
+      if(!next?.orientation||next.orientation==='unknown')result.orientation='unknown';
+      if(!next?.contact||next.contact==='unknown')result.contact='none';
+    }
+    if(!allowBlanket&&!blanketTransported(action)&&
+       /\b(?:alley|street|rooftop|garden|sidewalk|corridor|stairwell|schoolyard)\b/i.test(String(toLabel)))
+      result.covering='none';
     return result;
   }
   function ongoingEncounterPressure(p,w){
@@ -538,6 +585,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return result;
   }
+  function selectedRunTitle(w){
+    try{
+      const id=typeof activeSlotId!=='undefined'?activeSlotId:'';
+      const slot=id&&typeof getSlot==='function'?getSlot(id):null;
+      if(slot?.name)return String(slot.name).slice(0,120);
+    }catch(_){}
+    return String(w?.title||'Current story').slice(0,120);
+  }
   function contextFor(action,chosenMode,roll,choiceMeta=null){
     const w=world(),p=progress(),s=current();
     const conversation=dialoguePlan(action,chosenMode,s,p);
@@ -546,8 +601,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const storyPremise=String(p.nfStoryPremise||p.storyOpening?.direction||w.storyIdea||w.desc||'').slice(0,800);
     const storyGenre=String(p.nfStoryGenre||w.genre||'Anime adventure').slice(0,110);
     return {
-      story:w.title,genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
+      story:selectedRunTitle(w),genre:storyGenre,storyPremise,hero:heroName,scene:p.scene,current:s,
       playerSpace:physicalTableau(p,s),
+      blanketAuthorized:blanketAuthorized(p,s),
       resolvedConflicts:(p.nfResolvedConflicts||[]).slice(-15),
        ongoingEncounters:ongoingEncounterPressure(p,w),
       continuity:{playerName:heroName,
@@ -882,7 +938,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const urgentDecision=data.decisionPoint===true||/^(yes|true)$/i.test(String(data.decisionPoint||''));
       const {quietBeats,showChoices}=decisionCadence(action,p.nfQuietBeats,urgentDecision);
       const labels=showChoices?choicesFor(narrative,data,{text:narrative,line:spoken,speaker:data.speaker||previous?.speaker}):[];
-      const stableSpace=mergePhysicalTableau(physicalTableau(p,previous),data.playerSpace);
+      const stableSpace=mergePhysicalTableau(physicalTableau(p,previous),data.playerSpace,{
+        fromLabel:previous?.label,toLabel:data.label||previous?.label,action,
+        allowBlanket:blanketAuthorized(p,previous)});
       visualPlan=String(data.visualPrompt||'').slice(0,430);
       const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
         title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),

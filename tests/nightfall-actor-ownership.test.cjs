@@ -111,6 +111,7 @@ const normalizedEnd=server.indexOf('function dungeonOutcomeDrift(',normalizedSta
 const normalizedScope={
  clean:(v,n=500)=>String(v??'').trim().slice(0,n),
  cleanPlayerSpace:value=>value||{},
+ sceneLocationChanged:()=>false,blanketTransported:()=>false,
  isWeaponWarning:()=>false,removeRepeatedWeaponWarning:value=>value,encounterEnded:()=>false
 };
 vm.runInNewContext(server.slice(normalizedStart,normalizedEnd)+'\nthis.normalize=normalizeStory;',normalizedScope);
