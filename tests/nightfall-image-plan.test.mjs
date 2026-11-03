@@ -56,6 +56,7 @@ for(const [label,prompt] of [
  ['non-explicit retry',buildSafeSceneRetryPrompt(hotelStraddle)]
 ]){
  assert.match(prompt,/ESSENTIAL BODY POSITION/,'hotel '+label+' must depict the straddling arrangement');
+ assert.match(prompt,/Claire sits astride Kolt/,'hotel '+label+' must preserve which actor straddles whom');
  assert.match(prompt,/knees to either side/,'hotel '+label+' must define the physical placement');
  assert.match(prompt,/not draw them standing, side by side or separated/,'hotel '+label+' must forbid the observed wrong pose');
  assert.match(prompt,/opaque underwear is the MINIMUM permitted coverage/,'adult '+label+' has underwear minimum');
