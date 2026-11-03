@@ -5,6 +5,7 @@ on:
     paths:
       - server.mjs
       - tls-v34.js
+      - tls-v35-visuals.js
       - nightfall-image-budget.mjs
       - nightfall-image-plan.mjs
       - nightfall-life-openai.mjs
@@ -32,6 +33,7 @@ jobs:
           node --check nightfall-image-plan.mjs
           node --check nightfall-life-openai.mjs
           node --check tls-v34.js
+          node --check tls-v35-visuals.js
           node --check nightfall-continuity.js
       - name: Story continuity regressions
         run: |
