@@ -43,9 +43,9 @@ app.get("/", (_req, res) => res.sendFile(indexPath));
 // Large artwork cover and ZIP-backed image packs stay in the bundled APK.
 app.get('/api/web-manifest', (_req,res) => {
  try {
-  const ignored=/^(?:tls35-pack-\\d+|tls39-cover-\\d+|tls46-cover-\\d+|tls47-cover-\\d+|tls48-cover-\\d+)\\.js$/;
+  const ignored=/^(?:tls35-pack-\d+|tls39-cover-\d+|tls46-cover-\d+|tls47-cover-\d+|tls48-cover-\d+)\.js$/;
   const candidates=['index.html',...fs.readdirSync(__dirname).filter(name =>
-   /^[A-Za-z0-9_-]+\\.(?:js|css)$/.test(name)&&!ignored.test(name)).sort()];
+   /^[A-Za-z0-9_-]+\.(?:js|css)$/.test(name)&&!ignored.test(name)).sort()];
   const assets={};let total=0;
   for(const name of candidates){
    const filepath=path.join(__dirname,name);
