@@ -216,6 +216,16 @@ function unauthorizedBlanket(result,source){
  const outdoors=/\b(?:alley|street|rooftop|garden|sidewalk|corridor|stairwell|schoolyard)\b/i.test(nextLabel);
  return outdoors&&source.blanketAuthorized===false&&!blanketTransported(source.latestAction);
 }
+function unearnedRelocation(result,source){
+ const prior=source.current?.label||source.playerSpace?.location;
+ const next=result?.label||result?.playerSpace?.location;
+ if(!sceneLocationChanged(prior,next))return false;
+ const action=String(source.latestAction||'');
+ if(/\b(?:walk|run|head to|go to|travel|climb|leave|exit|drive|follow|enter|stairs|move to|relocate|skip ahead|time skip|one year later|age up)\b/i.test(action))return false;
+ const narration=String(result.narrative||'');
+ const actualTrip=/\b(?:walk(?:s|ed|ing)?|ran|run(?:s|ning)?|climb(?:s|ed|ing)?|ascend(?:s|ed|ing)?|descend(?:s|ed|ing)?|enter(?:s|ed|ing)?|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|arriv(?:e|es|ed|ing)|head(?:s|ed|ing)? (?:out|to|toward)|take(?:s|n)? the stairs|cross(?:es|ed|ing)?)\b/i.test(narration);
+ return !actualTrip;
+}
 function recoverPhysicalDetails(playerSpace,previousScene,recentMemory){
  const p={...playerSpace},turns=[...(Array.isArray(recentMemory)?recentMemory:[]).slice(-9).map(m=>[m.action,m.result].join(' ')),String(previousScene?.text||'')];
  let covering='unknown',contact='unknown',orientation='unknown',companion='unknown';
@@ -810,6 +820,7 @@ function contradictoryPlayerState(result,source){
 async function enforceCommandOwnership(result,source,options){
  const spatialError=spatialDrift(result,source)||tableauDrift(result,source);
  const coveringError=unauthorizedBlanket(result,source);
+ const relocationError=unearnedRelocation(result,source);
  const encounterError=source.forceEncounterEnd&&!encounterEnded(result.narrative);
  const speechError=commandMisassignedToPlayer(result,source);
  const aimError=aimingFiredByPlayer(result,source);
@@ -821,14 +832,16 @@ async function enforceCommandOwnership(result,source,options){
  const repetitionError=!!result.repeatedNpcReply;
  const dungeonError=dungeonOutcomeDrift(result,source);
   const stateError=contradictoryPlayerState(result,source);
- if(!stateError&&!dungeonError&&!coveringError&&!speechError&&!aimError&&!topicError&&!whyError&&!unansweredError&&!friendlyFireError&&!spatialError&&!encounterError&&!repetitionError)return result;
- if(whyError&&!stateError&&!dungeonError&&!coveringError&&!spatialError&&!encounterError&&!speechError&&!aimError&&!friendlyFireError&&!topicError){
+ if(!stateError&&!dungeonError&&!coveringError&&!relocationError&&!speechError&&!aimError&&!topicError&&!whyError&&!unansweredError&&!friendlyFireError&&!spatialError&&!encounterError&&!repetitionError)return result;
+ if(whyError&&!stateError&&!dungeonError&&!coveringError&&!relocationError&&!spatialError&&!encounterError&&!speechError&&!aimError&&!friendlyFireError&&!topicError){
   const repaired=await recoverWhyAnswer(result,source,options);
   if(!whyResponseMissing(repaired,source))return repaired;
  }
  console.warn('NightFall action guard: regenerating incorrect actor or premature shot');
  const correction=stateError?'CRITICAL CHARACTER STATE CORRECTION: '+source.protagonist+' has deliberately taken a conscious physical action, so the previous unconscious flag is stale. Show recovery and the exact action. No NPC may claim the player is still out cold. Respond to their spoken words and physical action.':dungeonError?
    'CRITICAL DUNGEON CORRECTION: The authoritative game-engine roll and enemy HP are immutable: '+JSON.stringify(source.verifiedDungeonRoll)+'. A failed attack must miss without damage, a blocked item must not appear or be used, a defeated enemy stays down, and a surviving enemy stays alive. Rewrite the immediate narrative, dialogue, visual prompt and item events to match the actual check.':
+   relocationError?
+   'CRITICAL LOCATION CORRECTION: The player has not traveled to a new location, and the draft did not narrate a journey. Keep the scene in '+String(source.current?.label||source.playerSpace?.location||'the current location')+'. A room cannot suddenly become a rooftop or an alley. Preserve the exact last action and current actors.':
    coveringError?
    'CRITICAL PROP CONTINUITY CORRECTION: The last draft invented or carried a blanket into a new location without a player-approved transport. The current save must not borrow props from another story or from an earlier room. Remove the blanket from narrative, visual prompt and playerSpace. Preserve the current actors, location, and every other verified action.':
    spatialError?
@@ -849,13 +862,13 @@ async function enforceCommandOwnership(result,source,options){
  const retry=await client.responses.create({
    ...source.payload,
    instructions:source.payload.instructions+' '+combinedCorrection,
-   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(coveringError?'A blanket appeared without possession or was transferred to the new location without anyone carrying it.':dungeonError?'The draft contradicted the authoritative dice outcome or enemy HP.':spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':repetitionError?'The NPC repeated prior dialogue instead of saying something new.':unansweredError?'The direct player question received only a generic, evasive or off-topic NPC reply.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
+   input:source.payload.input+'\nINVALID PREVIOUS DRAFT: '+(relocationError?'The location changed with no physical travel.':coveringError?'A blanket appeared without possession or was transferred to the new location without anyone carrying it.':dungeonError?'The draft contradicted the authoritative dice outcome or enemy HP.':spatialError?'Saved body position, contact or blanket changed without a physical cause.':encounterError?'The same encounter continued without a conclusion.':topicError?'The WHO question was not answered.':whyError?'The WHY question received no explanation.':repetitionError?'The NPC repeated prior dialogue instead of saying something new.':unansweredError?'The direct player question received only a generic, evasive or off-topic NPC reply.':speechError?'Speech was mistaken for the players action.':'Aiming was mistaken for firing.')+' Write a corrected, action-accurate JSON scene.'
  },options);
  let corrected=normalizeStory(retry.output_text||'',source);
  if(questionNotAnswered(corrected,source))corrected=recoverGroundedSituationReply(corrected,source);
- const remaining={state:contradictoryPlayerState(corrected,source),dungeonOutcome:dungeonOutcomeDrift(corrected,source),covering:unauthorizedBlanket(corrected,source),spatial:spatialDrift(corrected,source),tableau:tableauDrift(corrected,source),encounter:!!source.forceEncounterEnd&&!encounterEnded(corrected.narrative),actor:commandMisassignedToPlayer(corrected,source),aim:aimingFiredByPlayer(corrected,source),friendlyFire:orderedNpcTurnsWeaponOnPlayer(corrected,source),why:whyResponseMissing(corrected,source),unanswered:questionNotAnswered(corrected,source),repetition:!!corrected.repeatedNpcReply,whoTopic:!!source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))};
+ const remaining={state:contradictoryPlayerState(corrected,source),dungeonOutcome:dungeonOutcomeDrift(corrected,source),covering:unauthorizedBlanket(corrected,source),relocation:unearnedRelocation(corrected,source),spatial:spatialDrift(corrected,source),tableau:tableauDrift(corrected,source),encounter:!!source.forceEncounterEnd&&!encounterEnded(corrected.narrative),actor:commandMisassignedToPlayer(corrected,source),aim:aimingFiredByPlayer(corrected,source),friendlyFire:orderedNpcTurnsWeaponOnPlayer(corrected,source),why:whyResponseMissing(corrected,source),unanswered:questionNotAnswered(corrected,source),repetition:!!corrected.repeatedNpcReply,whoTopic:!!source.whoQuestion&&/\b(?:gun|weapon|shoot|unload|ammunition)\b/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))&&!/(?:who|whose|person|someone|identity|name|know who|not sure who|can't tell who)/i.test([corrected.line,...(corrected.dialogue||[]).map(d=>d.text)].join(' '))};
 
- if(remaining.why&&!remaining.covering&&!remaining.spatial&&!remaining.tableau&&!remaining.encounter&&!remaining.actor&&!remaining.aim&&!remaining.friendlyFire&&!remaining.whoTopic){
+ if(remaining.why&&!remaining.covering&&!remaining.relocation&&!remaining.spatial&&!remaining.tableau&&!remaining.encounter&&!remaining.actor&&!remaining.aim&&!remaining.friendlyFire&&!remaining.whoTopic){
   corrected=await recoverWhyAnswer(corrected,source,options);
   remaining.why=whyResponseMissing(corrected,source);
   remaining.repetition=!!corrected.repeatedNpcReply;
