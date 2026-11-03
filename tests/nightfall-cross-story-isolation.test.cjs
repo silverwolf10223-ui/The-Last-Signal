@@ -4,6 +4,7 @@ const vm=require('node:vm');
 const client=fs.readFileSync('tls-v34.js','utf8');
 const server=fs.readFileSync('server.mjs','utf8');
 const memory=fs.readFileSync('nightfall-memory.js','utf8');
+const visuals=fs.readFileSync('tls-v35-visuals.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
 
 const start=client.indexOf('  function locationChanged(');
@@ -83,6 +84,25 @@ assert.match(server,/const coveringError=unauthorizedBlanket\(result,source\)/,
 assert.match(server,/CURRENT SAVE OBJECT CHECK/,'story AI receives per-save prop rules');
 assert.match(client,/blanketAuthorized:blanketAuthorized\(p,s\)/,
  'online story requests must carry physical item provenance');
+
+
+const imageStart=visuals.indexOf('function currentRunKey(');
+const imageEnd=visuals.indexOf('function accessCode(',imageStart);
+assert.ok(imageStart>0&&imageEnd>imageStart,'per-run image keys must be available');
+const visualScope={activeSlotId:'run-highschool',
+  getSlot:id=>({name:id==='run-highschool'?'Highschool Powerhouse':'Romance'})};
+vm.runInNewContext(visuals.slice(imageStart,imageEnd)+
+ '\nthis.sceneKey=sceneKey;this.title=currentRunTitle;',visualScope);
+const sameWorld={id:'nightfall-my-life',title:'My Life'};
+const sameOpening={title:'Age 18',label:'School',text:'The first day'};
+const firstArtKey=visualScope.sceneKey(sameWorld,'start',sameOpening,{count:0});
+assert.equal(visualScope.title(sameWorld),'Highschool Powerhouse');
+visualScope.activeSlotId='run-romance';
+assert.equal(visualScope.title(sameWorld),'Romance');
+const secondArtKey=visualScope.sceneKey(sameWorld,'start',sameOpening,{count:0});
+assert.notEqual(firstArtKey,secondArtKey,'two save slots with the same world and initial scene cannot share cached art');
+assert.match(client,/story:selectedRunTitle\(w\)/,'story AI must receive unique save names');
+assert.match(visuals,/story:currentRunTitle\(w\)/,'art AI must receive unique save names');
 
 assert.match(memory,/idx\.getAll\(IDBKeyRange\.only\(run\)\)/,
  'long-term memory queries must filter by the precise saved run');
