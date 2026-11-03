@@ -35,7 +35,7 @@ const guardStart=server.indexOf('function contradictoryPlayerState(');
 const guardEnd=server.indexOf('async function enforceCommandOwnership(',guardStart);
 const normalizeScope={clean:(v,n=500)=>String(v??'').trim().slice(0,n),
   isWeaponWarning:()=>false,removeRepeatedWeaponWarning:v=>v,encounterEnded:()=>false};
-vm.runInNewContext(server.slice(normStart,normEnd)+'\n'+server.slice(guardStart,guardEnd)+
+vm.runInNewContext(server.slice(helperStart,helperEnd)+'\n'+server.slice(normStart,normEnd)+'\n'+server.slice(guardStart,guardEnd)+
   '\nthis.normalize=normalizeStory;this.contradiction=contradictoryPlayerState;',normalizeScope);
 const result=normalizeScope.normalize(JSON.stringify({
   narrative:'Claire braces her shoulder harder against the door.',
