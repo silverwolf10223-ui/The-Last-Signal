@@ -17,6 +17,7 @@ try{
  process.env.TLS_IMAGE_ACCESS_CODE='test-only-nightfall-art-code';
  process.env.RUNWARE_API_KEY='test-only-runware-key';
  globalThis.fetch=async(url,options={})=>{
+   url=String(url).replace(/\/$/,'');
    calls.push({url,body:options.body});
    if(url==='https://budget.example.com'){
      const parts=JSON.parse(options.body);
@@ -67,6 +68,7 @@ try{
  }
  {
    globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
      calls.push({url,body:options.body});
      if(url==='https://budget.example.com')return new Response(JSON.stringify({result:-1}),{status:200});
      throw Error('Unexpected billable request after monthly allowance reached');
