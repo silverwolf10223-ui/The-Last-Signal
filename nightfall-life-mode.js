@@ -10,16 +10,16 @@
   const $ = id => document.getElementById(id);
 
   const lifeWorld = {
-    id: LIFE_ID, title: 'My Life · Seventeen', genre: 'Life simulation · Your story',
+    id: LIFE_ID, title: 'My Life · Eighteen', genre: 'Life simulation · Your story',
     tone: 'romance', hero: 'You', start: 'start',
-    desc: 'Start at age seventeen. Your friendships, decisions and relationships shape the years ahead.',
+    desc: 'Start at age eighteen. Your friendships, decisions and relationships shape the years ahead.',
     tags: ['Main story', 'Your decisions'], stats: ['AGE', 'MEMORIES'],
     scenes: {
       start: {
-        label: 'TEEN YEARS · AGE 17', title: 'Chapter One: The Year Before Everything Changes',
+        label: 'ADULTHOOD · AGE 18', title: 'Chapter One: The Year Everything Changes',
         speaker: 'Narrator', line: 'The last school bell rings, and someone calls your name.',
-        text: 'Rain slides down the windows of Greyhaven Secondary as the final bell rings. You are seventeen, caught between familiar school routines and a future everyone keeps asking you to decide. At your locker, a classmate pauses as if they have something important to say, while a message from home lights up your phone. The ordinary afternoon suddenly feels like the beginning of something new.',
-        choices: [], visualPrompt: 'Cinematic hand-painted anime scene in Greyhaven Secondary school, seventeen-year-old student seen from behind at school lockers, wet rainy windows, classmate waiting nearby, reflective late-afternoon lighting, subtle drama, no visible text.'
+        text: 'Rain slides down the windows of Greyhaven College as the final bell rings. You are eighteen, an adult student caught between familiar school routines and a future everyone keeps asking you to decide. At your locker, a classmate pauses as if they have something important to say, while a message from home lights up your phone. The ordinary afternoon suddenly feels like the beginning of something new.',
+        choices: [], visualPrompt: 'Cinematic hand-painted anime scene in Greyhaven College, eighteen-year-old adult student seen from behind at campus lockers, wet rainy windows, classmate waiting nearby, reflective late-afternoon lighting, subtle drama, no visible text.'
       }
     }
   };
