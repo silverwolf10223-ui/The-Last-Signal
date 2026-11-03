@@ -41,8 +41,12 @@ function nonExplicitPoseCue(s){
   const carriedPose=!currentPose&&samePlace&&!currentMovement.test(immediate)&&straddlingPose.test(s.previousNarrative);
   if(!currentPose&&!carriedPose)return '';
   const source=currentPose?immediate:s.previousNarrative;
+  const lowered=source.toLowerCase();
+  const targetName=[s.hero,s.speaker].find(name=>name&&['straddling ','straddles ','straddled ','astride '].some(verb=>lowered.includes(verb+name.toLowerCase())));
+  const otherName=targetName===s.hero?s.speaker:targetName===s.speaker?s.hero:'';
+  const namedArrangement=targetName&&otherName&&targetName.toLowerCase()!==otherName.toLowerCase()?otherName+' sits astride '+targetName+', facing '+targetName+'. ':'';
   return 'ESSENTIAL BODY POSITION — '+(carriedPose?'CONTINUE THE IMMEDIATELY PRIOR POSE: ':'CURRENT ACTION POSE: ')+
-    clean(source,330)+'. Render the explicitly named actor seated astride the other person’s lap or upper legs, facing that person, knees to either side and bodies close. This is fully covered, non-explicit affectionate contact, NOT a sexual act. Do not draw them standing, side by side or separated. Keep each character’s identity and clothing intact.';
+    clean(source,330)+'. '+namedArrangement+'Render the explicitly named actor seated astride the other person’s lap or upper legs, facing that person, knees to either side and bodies close. This is fully covered, non-explicit affectionate contact, NOT a sexual act. Do not draw them standing, side by side or separated. Keep each character’s identity and clothing intact.';
 }
 function wardrobeRule(s){
  if(s.age!==null&&s.age<18)return 'Under-18 characters must remain in age-appropriate everyday clothing, without sexualized poses or underwear-focused imagery.';
