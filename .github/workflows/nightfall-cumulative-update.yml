@@ -41,6 +41,7 @@ jobs:
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
+          node tests/nightfall-image-safe-retry.test.mjs
           node - <<'JS'
           const fs=require('fs');
           const index=fs.readFileSync('index.html','utf8');
