@@ -191,7 +191,7 @@ assert.equal(outcomeDrift(scene('Koltan fires the rifle into the corridor.'),blo
 assert.equal(outcomeDrift(scene('Koltan tries to fire, but has no rifle.'),blocked),false,'blocked weapon attempt can be narrated');
 assert.equal(outcomeDrift(scene('No shot is fired.', '',[{type:'pickup',item:'Iron Rifle'}]),blocked),true,'blocked weapon cannot arrive via item event');
 assert.match(server,/previousWeaponWarning,verifiedDungeonRoll,isSpokenTurn/,'server retains the verified roll for output checks');
-assert.match(server,/if\(dungeonOutcomeDrift\(corrected,source\)/,'the corrected AI scene is checked again');
+assert.match(server,/dungeonOutcome:dungeonOutcomeDrift\(corrected,source\)/,'the corrected AI scene is checked again');
 
 
 const localGuardStart=client.indexOf('function enforceDungeonBeat(');
