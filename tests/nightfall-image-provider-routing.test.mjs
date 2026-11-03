@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { streamPremiumImage, getImageBudget } from '../nightfall-image-budget.mjs';
+
+const before={};
+for(const key of ['OPENAI_API_KEY','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','TLS_IMAGE_ACCESS_CODE','RUNWARE_API_KEY'])before[key]=process.env[key];
+const oldFetch=globalThis.fetch;
+const calls=[];
+const image='x'.repeat(180);
+const event=(type)=>'data: '+JSON.stringify({type,b64_json:image,output_format:'jpeg'})+'\n\n';
+const openaiResult=()=>new Response(event('image_generation.partial_image')+event('image_generation.completed')+'data: [DONE]\n\n',{status:200,headers:{'Content-Type':'text/event-stream'}});
+const runwareResult=()=>new Response(JSON.stringify({data:[{taskType:'imageInference',imageBase64Data:image,NSFWContent:false}]}),{status:200,headers:{'Content-Type':'application/json'}});
+const req=(storyId,id)=>({ip:'route-test-'+id,body:{storyId,imageIdentitySeed:42}});
+try{
+ process.env.OPENAI_API_KEY='test-only-openai-secret';
+ process.env.UPSTASH_REDIS_REST_URL='https://budget.example.com';
+ process.env.UPSTASH_REDIS_REST_TOKEN='test-only-redis-token';
+ process.env.TLS_IMAGE_ACCESS_CODE='test-only-nightfall-art-code';
+ process.env.RUNWARE_API_KEY='test-only-runware-key';
+ globalThis.fetch=async(url,options={})=>{
+   url=String(url).replace(/\/$/,'');
+   calls.push({url,body:options.body});
+   if(url==='https://budget.example.com'){
+     const parts=JSON.parse(options.body);
+     return new Response(JSON.stringify({result:parts[0]==='GET'?0:10}),{status:200});
+   }
+   if(url==='https://api.openai.com/v1/images/generations')return openaiResult();
+   if(url==='https://api.runware.ai/v1')return runwareResult();
+   throw Error('Unexpected host: '+url);
+ };
+ {
+   const out=[];
+   await streamPremiumImage('Detailed real life story frame',req('nightfall-my-life','life'),part=>out.push(part));
+   assert.equal(calls.filter(c=>c.url==='https://budget.example.com').length,1);
+   assert.equal(calls.filter(c=>c.url==='https://api.openai.com/v1/images/generations').length,1);
+   assert.equal(calls.filter(c=>c.url==='https://api.runware.ai/v1').length,0);
+   const payload=JSON.parse(calls.find(c=>c.url==='https://api.openai.com/v1/images/generations').body);
+   assert.equal(payload.model,'gpt-image-2.5-flare');
+   assert.equal(payload.stream,true);
+   assert.equal(payload.size,'768x1152');
+   assert.equal(out.length,2);
+   assert.equal(out[0].kind,'partial');
+   assert.equal(out[1].kind,'final');
+   assert.equal(out[1].billingMode,'openai-capped');
+ }
+ {
+   const count=calls.length;
+   const out=[];
+   await streamPremiumImage('A dungeon adventurer raises a sword',req('nightfall-hollow-vault','dungeon'),part=>out.push(part));
+   assert.equal(calls.length,count+1,'Dungeon must only make a Runware request');
+   assert.equal(calls.at(-1).url,'https://api.runware.ai/v1');
+   assert.equal(JSON.parse(calls.at(-1).body)[0].model,'runware:100@1');
+   assert.equal(out[0].kind,'final');
+ }
+ {
+   const count=calls.length;
+   const info=await getImageBudget({query:{storyId:'nightfall-my-life'}});
+   assert.equal(info.billingMode,'openai-capped');
+   assert.equal(info.availableRequests,100);
+   assert.equal(calls.length,count+1);
+   assert.equal(calls.at(-1).url,'https://budget.example.com');
+ }
+ {
+   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+   const count=calls.length;
+   await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','missing'),()=>{}),e=>e.status===503);
+   assert.equal(calls.length,count,'No billable call without shared durable budget');
+   process.env.UPSTASH_REDIS_REST_TOKEN='test-only-redis-token';
+ }
+ {
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     calls.push({url,body:options.body});
+     if(url==='https://budget.example.com')return new Response(JSON.stringify({result:-1}),{status:200});
+     throw Error('Unexpected billable request after monthly allowance reached');
+   };
+   await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','spent'),()=>{}),e=>e.status===429);
+ }
+ console.log('NightFall Life/OpenAI and Dungeon/Runware image routing: PASS');
+}finally{
+ globalThis.fetch=oldFetch;
+ for(const [key,value] of Object.entries(before)){
+   if(value===undefined)delete process.env[key];else process.env[key]=value;
+ }
+}

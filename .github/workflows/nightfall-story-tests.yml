@@ -5,8 +5,10 @@ on:
     paths:
       - server.mjs
       - tls-v34.js
+      - tls-v35-visuals.js
       - nightfall-image-budget.mjs
       - nightfall-image-plan.mjs
+      - nightfall-life-openai.mjs
       - index.html
       - 'tests/**'
       - '.github/workflows/nightfall-story-tests.yml'
@@ -29,7 +31,9 @@ jobs:
           node --check server.mjs
           node --check nightfall-image-budget.mjs
           node --check nightfall-image-plan.mjs
+          node --check nightfall-life-openai.mjs
           node --check tls-v34.js
+          node --check tls-v35-visuals.js
           node --check nightfall-continuity.js
       - name: Story continuity regressions
         run: |
@@ -40,3 +44,4 @@ jobs:
           node tests/nightfall-dungeon-skills.test.cjs
           node tests/nightfall-image-safe-retry.test.mjs
           node tests/nightfall-image-plan.test.mjs
+          node tests/nightfall-image-provider-routing.test.mjs
