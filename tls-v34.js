@@ -344,6 +344,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function shortNarration(value){
     const input=String(value||'').replace(/\s+/g,' ').trim();
+    // Quoted player speech can contain multiple sentences. Keep it as one
+    // beat so the NPC's reaction is not truncated.
+    const roleplay=input.match(/^([^“]{1,90} says,\s*“[^”]{1,300}”)\s*(.*)$/);
+    if(roleplay){
+      const follow=(roleplay[2].match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]).slice(0,2).join(' ').trim();
+      return (roleplay[1]+' '+follow).trim().slice(0,600);
+    }
     const parts=input.match(/[^.!?]+[.!?]+(?:[”"'](?=\s|$))?|[^.!?]+$/g)||[input];
     let result='';for(const sentence of parts){
       if(result&&((result+' '+sentence).length>390||result.split(/[.!?]+/).length>2))break;
@@ -483,6 +490,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     const result={...saved};
     for(const [key,value] of Object.entries(inferred))if(!result[key]||result[key]==='unknown')result[key]=value;
+    // Recover legacy saves where an explicit later action was recorded while
+    // consciousness remained incorrectly locked to "unconscious".
+    const recentActions=(Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-8)
+      .map(m=>String(m?.action||''));
+    const active=/\b(?:aim|aiming|grab|grabs|shoot|shooting|reload|reloading|wake|waking|stand|standing|walk|walking|speak|speaking)\b/i;
+    const inactive=/\b(?:snor|snoring|sleep|sleeping|passes? out|unconscious|knocked out)\b/i;
+    const latestActive=recentActions.findLastIndex(a=>active.test(a)&&!inactive.test(a));
+    const latestInactive=recentActions.findLastIndex(a=>inactive.test(a)&&!active.test(a));
+    if(result.consciousness==='unconscious'&&latestActive>latestInactive)
+      result.consciousness='awake';
     return result;
   }
   function mergePhysicalTableau(previous,next){

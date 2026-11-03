@@ -103,6 +103,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
  let allowance=await reserveImage(req);
  const started=Date.now();
  let response;
+ let usedSafeFallback=false,emittedImage=false;
  try{
    let picturePrompt=prompt;
    for(let attempt=0;attempt<2;attempt++){
@@ -121,6 +122,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
      if(attempt===0&&failure.code==='content_filtered'&&safer.length>=80&&safer.length<=2900&&safer!==picturePrompt){
        // Reserve this second paid attempt independently; never bypass the Life monthly cap.
        allowance=await reserveImage(req);
+       usedSafeFallback=true;
        picturePrompt=safer;
        console.info('NightFall Life: one non-explicit scene-art retry reserved');
        continue;
@@ -150,6 +152,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
       await onImage({kind,image:'data:image/'+format+';base64,'+event.b64_json,
         generationMs:elapsedMs,firstPreviewMs,engine:STREAM_MODEL,billingMode:'openai-capped',
         ...(kind==='final'?{budget:allowance}: {})});
+      emittedImage=true;
     };
     for await(const chunk of response.body){
       buffer+=decoder.decode(chunk,{stream:true});
@@ -163,6 +166,15 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
     console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started,provider:'openai'});
     return {generationMs:Date.now()-started,firstPreviewMs};
   }catch(error){
+    const safer=String(options.safeFallbackPrompt||'').trim();
+    // Moderation can arrive as a streamed SSE error after HTTP 200, not just an
+    // HTTP rejection. Retry only when no image was sent, only once, and reserve
+    // a separate capped request. This fallback depicts a nonviolent moment.
+    if(error?.code==='content_filtered'&&!usedSafeFallback&&!emittedImage&&
+       safer.length>=80&&safer.length<=2900&&safer!==prompt){
+      console.info('NightFall Life: toned-down scene-art retry after streamed moderation');
+      return streamLifeImage(safer,req,onImage,{safeFallbackPrompt:''});
+    }
     console.error('NightFall streamed image provider error',{
       status:Number(error?.status)||502,code:String(error?.code||'stream_failed').slice(0,70),
       cause:String(error?.message||'unknown').slice(0,110)

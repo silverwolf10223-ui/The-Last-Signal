@@ -102,6 +102,8 @@ body.playing #stage .story-overlay #chapterTitle{display:none!important}
 /* The installed Life Story update may still inject its old action form.
    One cinematic composer remains; the old engine can still run behind it. */
 body.playing #stage .nf-legacy-action-hidden{display:none!important}
+/* Hide the older Life action form by stable ID even if its translated label changes. */
+body.playing #stage #nfActionComposer{display:none!important}
 body.playing #stage .story-overlay #narrative,
 body.playing #stage .story-overlay .caption p{
   font:normal clamp(15px,4.2vw,19px)/1.43 Georgia,'Times New Roman',serif!important;

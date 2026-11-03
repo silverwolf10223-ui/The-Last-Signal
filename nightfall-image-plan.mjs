@@ -58,15 +58,17 @@ export function buildSafeSceneRetryPrompt(body={}){
   const ageRule=s.age!==null&&s.age<18?
     'If any character is under 18, portray only age-appropriate non-romantic physical interaction.':
     'Every depicted romantic character is a visibly adult person aged 18 or older.';
+  const violent=/\b(?:aim\w*|shoot\w*|gunfire|gunshot|kill\w*|threat\w*|pistol|rifle|firearm|bullet|weapon|attack\w*)\b/i.test(s.narrative+' '+s.direction+' '+s.line);
   const sensitive=/\b(?:hips?|thighs?|breasts?|chest|lap|waist|cuddl\w*|snuggl\w*|kiss\w*|touch\w*|undress\w*|naked|nude|sexual\w*|blood\w*|gore|severed|tortur\w*)\b/i.test(s.narrative+' '+s.direction);
-  const safeAction=sensitive?
-    'Show the immediate nonsexual facial and environmental reaction to the current story beat; do not restage intimate or graphic contact.':
+  const safeAction=violent?
+    'Show the same doorway confrontation at the current location as a tense, nonviolent reaction shot. Characters exchange urgent looks and hold their positions; no attack, injury or threatening gesture.':
+    sensitive?'Show the immediate nonsexual facial and environmental reaction to the current story beat; do not restage intimate or graphic contact.':
     'ACTUAL NONEXPLICIT ACTION: '+s.narrative+'. CAMERA: '+s.direction+'.';
   return [
     'Finished realistic 2D anime visual novel frame in portrait 2:3; detailed clean linework and painted background.',
     'CURRENT SCENE LOCATION: '+s.location+'. Preserve its weather, lighting, architecture and setting.',
     'ESTABLISHED CAST: '+(s.cast||[s.hero,s.speaker].filter(Boolean).join(' and '))+'. Keep their exact established faces, hairstyles, body builds and clothes.',
-    'KNOWN PROP OWNERSHIP: '+(s.equipment||'No additional invented props')+'. Show no unmentioned guns, sprays or weapons.',
+    'KNOWN PROP OWNERSHIP: '+(violent?'Keep previously established clothing and relative positions; omit visible weapon handling in this nonviolent alternative.':(s.equipment||'No additional invented props')+'. Show no unmentioned guns, sprays or weapons.'),
     safeAction,
     'Show fully clothed characters with expressive eyes and distinct reactions, natural hands and believable anatomy.',
     'No sexualized pose, nudity, intimate touching or implied sexual activity. '+ageRule,
