@@ -36,6 +36,37 @@ const largePublishedAssets = await hydrateLargeWebAssets(__dirname);
 app.use(express.static(__dirname));
 if (largePublishedAssets) app.use(express.static(largePublishedAssets));
 app.get("/", (_req, res) => res.sendFile(indexPath));
+// The installed Android WebView updater requires a checked, flat web-asset manifest.
+// Previously this URL returned 404, so tapping "Update from NightFall server" (and
+// automatic checks) silently kept the older artwork controls on the phone.
+// Native update limits: at most 70 files, each <=1.8 MB, total <=8 MB.
+// Large artwork cover and ZIP-backed image packs stay in the bundled APK.
+app.get('/api/web-manifest', (_req,res) => {
+ try {
+  const ignored=/^(?:tls35-pack-\\d+|tls39-cover-\\d+|tls46-cover-\\d+|tls47-cover-\\d+|tls48-cover-\\d+)\\.js$/;
+  const candidates=['index.html',...fs.readdirSync(__dirname).filter(name =>
+   /^[A-Za-z0-9_-]+\\.(?:js|css)$/.test(name)&&!ignored.test(name)).sort()];
+  const assets={};let total=0;
+  for(const name of candidates){
+   const filepath=path.join(__dirname,name);
+   if(!fs.statSync(filepath).isFile())continue;
+   const bytes=fs.readFileSync(filepath);
+   if(bytes.length>1_800_000)throw Error('Web asset exceeds Android update limit: '+name);
+   total+=bytes.length;
+   if(total>8_000_000||Object.keys(assets).length>=70)throw Error('Web update exceeds Android limits');
+   assets[name]=tlsHash('sha256').update(bytes).digest('hex');
+  }
+  if(!assets['tls-v35-visuals.js']||!assets['update-center.js'])throw Error('Web update is missing artwork controls');
+  let version='Current live NightFall';
+  try{version='NightFall '+String(JSON.parse(fs.readFileSync(path.join(__dirname,'releases','latest.json'),'utf8')).versionName||'live')}catch(_){}
+  res.setHeader('Cache-Control','no-store');
+  res.json({version,assets});
+ }catch(error){
+  console.warn('NightFall web manifest unavailable',String(error?.message||error));
+  res.status(503).json({error:'Web update temporarily unavailable'});
+ }
+});
+
 app.get('/downloads/NightFall-latest-update.zip', (_req,res)=>{
   // This permanent link follows new cumulative releases without breaking on
   // version-number changes. The ZIP importer keeps the user's local saves.
@@ -1069,7 +1100,7 @@ app.post("/api/create-story", async (req, res) => {
    repository attached to Render. Content changes trigger Render auto-deploy.
    Requires TLS_ADMIN_PASSWORD and TLS_GITHUB_TOKEN (fine-grained Contents write).
    Do not place either secret in client-side HTML, JavaScript, or Android. */
-import { timingSafeEqual as tlsTimingEqual } from 'node:crypto';
+import { createHash as tlsHash, timingSafeEqual as tlsTimingEqual } from 'node:crypto';
 const tlsContentRoot=path.join(__dirname,'content');
 const tlsCatalogFile=path.join(tlsContentRoot,'story-catalog.json');
 const tlsLivePackFile=path.join(tlsContentRoot,'live-pack.json');
