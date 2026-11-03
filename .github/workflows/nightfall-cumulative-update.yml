@@ -3,8 +3,11 @@ on:
   push:
     branches: [main]
     paths:
-      - releases/latest.json
+      - releases/web-content-version.json
       - .github/workflows/nightfall-cumulative-update.yml
+      - index.html
+      - '*.js'
+      - '*.css'
   workflow_run:
     workflows: [Build The Last Signal Updated APK]
     types: [completed]
@@ -29,6 +32,15 @@ jobs:
           ref: main
           persist-credentials: true
 
+      - name: Validate current NightFall scripts
+        run: |
+          node --check server.mjs
+          node --check update-center.js
+          node --check tls-v35-visuals.js
+          node --check nightfall-image-budget.mjs
+          node tests/nightfall-actor-ownership.test.cjs
+          node tests/nightfall-continuity.test.cjs
+
       - name: Build and verify full cumulative web update
         shell: bash
         run: |
@@ -40,14 +52,12 @@ jobs:
           import zipfile
           from pathlib import Path
 
-          published = json.loads(Path("releases/latest.json").read_text(encoding="utf-8"))
-          version = published["versionName"]
+          published = json.loads(Path("releases/web-content-version.json").read_text(encoding="utf-8"))
+          version = published["version"]
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-              raise SystemExit("Invalid published version name")
-          gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
-          match = re.search(r"versionName\s+['\"]([^'\"]+)['\"]", gradle)
-          if not match or match.group(1) != version:
-              raise SystemExit("APK version and cumulative ZIP version disagree")
+              raise SystemExit("Invalid web content version name")
+          if 'web-content-version.json' not in Path('server.mjs').read_text(encoding='utf-8'):
+              raise SystemExit('Web manifest does not use the cumulative content version')
 
           files = [Path("index.html")]
           files += sorted(Path(".").glob("*.js"))

@@ -57,8 +57,14 @@ app.get('/api/web-manifest', (_req,res) => {
    assets[name]=tlsHash('sha256').update(bytes).digest('hex');
   }
   if(!assets['tls-v35-visuals.js']||!assets['update-center.js'])throw Error('Web update is missing artwork controls');
-  let version='Current live NightFall';
-  try{version='NightFall '+String(JSON.parse(fs.readFileSync(path.join(__dirname,'releases','latest.json'),'utf8')).versionName||'live')}catch(_){}
+  // Web content has its own version. The installed APK version can be older
+  // even when all save-preserving story and art fixes are current.
+  let version='NightFall web content';
+  try{
+   const web=JSON.parse(fs.readFileSync(path.join(__dirname,'releases','web-content-version.json'),'utf8'));
+   if(!/^\d+\.\d+\.\d+$/.test(String(web.version||'')))throw Error('Invalid web content version');
+   version='NightFall '+web.version;
+  }catch(_){try{version='NightFall '+String(JSON.parse(fs.readFileSync(path.join(__dirname,'releases','latest.json'),'utf8')).versionName||'live')}catch(_){}}
   res.setHeader('Cache-Control','no-store');
   res.json({version,assets});
  }catch(error){
