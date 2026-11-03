@@ -49,3 +49,4 @@ jobs:
           node tests/nightfall-image-safe-retry.test.mjs
           node tests/nightfall-image-plan.test.mjs
           node tests/nightfall-image-provider-routing.test.mjs
+          node tests/nightfall-scene270-regression.cjs
