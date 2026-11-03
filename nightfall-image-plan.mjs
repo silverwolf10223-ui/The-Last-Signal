@@ -6,7 +6,7 @@ const sexualTerms=/\b(?:naked|nude|undress(?:ed|ing)?|explicit(?:ly)?|porn(?:ogr
 const normalizeSafeText=(value,max)=>clean(value,max).replace(sexualTerms,'romantic').replace(/\s+/g,' ').trim();
 const currentMovement=/\b(?:stand(?:s|ing)?|stood|rise(?:s|n)?|gets? up|got up|sit(?:s|ting)?|sat|lie(?:s|ing)?|lay|move(?:s|d|ing)?|walk(?:s|ed|ing)?|run(?:s|ning)?|ran|enter(?:s|ed|ing)?|leave(?:s|s|ing)?|left|crouch(?:es|ed|ing)?|kneel(?:s|ing)?|climb(?:s|ed|ing)?|turn(?:s|ed|ing)?|pull(?:s|ed|ing)?|push(?:es|ed|ing)?)\b/i;
 function characterCast(body){
-  return normalizeSafeText(body?.castBible,1040);
+  return normalizeSafeText(body?.castBible,660);
 }
 function personAge(body){
   const explicit=body?.storyAge!==null&&body?.storyAge!==undefined?Number(body.storyAge):Number(body?.audience?.age);
@@ -18,9 +18,9 @@ function sceneDetails(body){
   const hero=clean(body?.hero||'the protagonist',75);
   const speaker=clean(body?.speaker,75);
   const gender=clean(body?.heroGender,20);
-  const narrative=normalizeSafeText(body?.narrative,1450);
-  const direction=normalizeSafeText(body?.visualDirection,1100);
-  const line=normalizeSafeText(body?.line,180);
+  const narrative=normalizeSafeText(body?.narrative,940);
+  const direction=normalizeSafeText(body?.visualDirection,500);
+  const line=normalizeSafeText(body?.line,100);
   const cast=characterCast(body);
   const genre=normalizeSafeText(body?.genre,85).replace(/\b(?:ecchi|ecci)\b/gi,'adult romance');
   const prior=body?.playerSpace&&typeof body.playerSpace==='object'&&!Array.isArray(body.playerSpace)?
@@ -35,19 +35,19 @@ export function buildSceneImagePrompt(body={}){
     'If romance appears, depict it non-explicitly with appropriate adult characters.';
   return [
     'FINISHED CINEMATIC REALISTIC ANIME STORY FRAME, 2D visual novel illustration, phone portrait 2:3.',
-    'Premium polished production artwork: detailed expressive faces and hands, coherent natural anatomy, precise clean linework, layered painted shadows, detailed environment, believable textures, sharp focus, complete finished rendering.',
+    'Premium finished artwork: expressive faces and hands, natural anatomy, clean linework, painted shadows, detailed environment, sharp focus.',
     'HIGHEST PRIORITY — SHOW THIS CURRENT SCENE, NOT A COVER, MEMORY OR GENERIC ROMANCE POSE:',
     'CURRENT ACTION AND ON-SCREEN FACTS: '+(s.narrative||s.title||'An unfolding story beat')+'.',
+    'RECURRING CHARACTER IDENTITY: '+(s.cast||'Use each established face, hairstyle, eye color, build and clothing')+'.',
     'CURRENT STAGE AND CAMERA DIRECTION: '+(s.direction||'Show the actors completing the described immediate action')+'.',
     'CURRENT LOCATION: '+s.location+'. '+(s.title?'Moment: '+s.title+'.':''),
     'ACTOR OWNERSHIP: The protagonist is '+s.hero+(s.gender?' ('+s.gender+')':'')+'. '+(s.speaker?'Current speaking character is '+s.speaker+'. ':'')+'Only the named actor performs each stated action. A person holding an object stays that person. Do not substitute a different tool or weapon.',
-    'EXACT PROPS AND BODY POSITIONS: Visualize the objects, doorways, furniture, clothing, active poses and gestures in the CURRENT ACTION. If a character stands or moves in this scene, show the changed pose; do not freeze the previous scene.',
-    'RECURRING CHARACTER IDENTITY: '+(s.cast||'Use each previously established face, hair, eye color, build and clothing consistently')+'.',
+    'PROPS AND POSE: Show the exact objects and current posture from the action. New movement overrides old pose. No invented or swapped tools.',
     s.prior?'UNCHANGED SPATIAL CONTEXT (only where the new action does not change it): '+s.prior+'.':'',
     'SETTING AND MOOD: '+(s.genre||'anime narrative')+'. '+(s.line?'Speaker emotion and expression should fit the spoken line; do not draw words: '+s.line+'.':''),
     audience,
-    'One clear camera shot with the actual people and props present, no duplicates, no missing limbs, no unfinished sketch, no subtitles, no text or collage.'
-  ].join(' ').replace(/\s+/g,' ').slice(0,4400);
+    'One clear finished frame with all mentioned people and props, no duplicate characters, no sketch, no subtitles.'
+  ].join(' ').replace(/\s+/g,' ').slice(0,2900);
 }
 export function buildSafeSceneRetryPrompt(body={}){
   const s=sceneDetails(body);
