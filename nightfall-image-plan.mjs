@@ -32,7 +32,7 @@ export function buildSceneImagePrompt(body={}){
   const s=sceneDetails(body);
   const audience=s.age!==null&&s.age<18?
     'All characters must be depicted age-appropriately, with no sexualized portrayal.':
-    'If romance appears, depict it non-explicitly with appropriate adult characters.';
+    'All characters in romance must visibly be adults age 18 or older. Show only non-explicit affection and the clothing or opaque bedding described by this exact scene. Do not depict sexual acts, including when obscured by bedding or light.';
   return [
     'FINISHED CINEMATIC REALISTIC ANIME STORY FRAME, 2D visual novel illustration, phone portrait 2:3.',
     'Premium finished artwork: expressive faces and hands, natural anatomy, clean linework, painted shadows, detailed environment, sharp focus.',
