@@ -27,7 +27,8 @@ export function isLifeImageReady(){
 }
 
 const month=()=>new Date().toISOString().slice(0,7);
-const monthKey=()=>`nightfall:image:reserved:${month()}`;
+// This is a Life-only image ledger. The legacy shared key counted Runware requests too.
+const monthKey=()=>`nightfall:life-openai:reserved:v2:${month()}`;
 function budget(spent,reserveCents=RESERVE_CENTS) {
   const cents=Math.max(0,Number(spent)||0);
   return {billingMode:'openai-capped',provider:'openai',month:month(),limitCents:LIMIT_CENTS,reservedCents:cents,
@@ -64,8 +65,8 @@ async function reserveImage(req,reserveCents=RESERVE_CENTS){
   try{total=Number(await command(['EVAL',RESERVE_SCRIPT,2,monthId,
     `nightfall:life-image:rate:${month()}:${clientId}`,reserveCents,LIMIT_CENTS,EXPIRE_SECONDS]))}
   catch(_){throw Object.assign(Error('Cannot verify the $10 allowance. No paid request was made.'),{status:503})}
-  if(total===-1)throw Object.assign(Error('Monthly artwork allowance reached. Existing saved images remain available.'),{status:429});
-  if(total===-2)throw Object.assign(Error('Too many artwork requests. Try again in one minute.'),{status:429});
+  if(total===-1)throw Object.assign(Error('Life artwork monthly allowance reached. Existing saved images remain available.'),{status:429,code:'monthly_limit'});
+  if(total===-2)throw Object.assign(Error('Too many artwork requests. Try again in one minute.'),{status:429,code:'rate_limited'});
   if(!Number.isSafeInteger(total)||total<reserveCents)
     throw Object.assign(Error('Artwork allowance check failed. No image was requested.'),{status:503});
   return budget(total,reserveCents);

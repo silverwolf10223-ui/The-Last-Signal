@@ -31,6 +31,9 @@ try{
    const out=[];
    await streamPremiumImage('Detailed real life story frame',req('nightfall-my-life','life'),part=>out.push(part));
    assert.equal(calls.filter(c=>c.url==='https://budget.example.com').length,1);
+   const reservation=JSON.parse(calls.find(c=>c.url==='https://budget.example.com').body);
+   assert.equal(reservation[0],'EVAL');
+   assert.match(reservation[3],/^nightfall:life-openai:reserved:v2:\d{4}-\d{2}$/,'Life must not reuse legacy mixed Runware reservations');
    assert.equal(calls.filter(c=>c.url==='https://api.openai.com/v1/images/generations').length,1);
    assert.equal(calls.filter(c=>c.url==='https://api.runware.ai/v1').length,0);
    const payload=JSON.parse(calls.find(c=>c.url==='https://api.openai.com/v1/images/generations').body);
@@ -73,7 +76,15 @@ try{
      if(url==='https://budget.example.com')return new Response(JSON.stringify({result:-1}),{status:200});
      throw Error('Unexpected billable request after monthly allowance reached');
    };
-   await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','spent'),()=>{}),e=>e.status===429);
+   await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','spent'),()=>{}),e=>e.status===429&&e.code==='monthly_limit');
+ }
+ {
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com')return new Response(JSON.stringify({result:-2}),{status:200});
+     throw Error('Unexpected billable request during rate limit');
+   };
+   await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','minute'),()=>{}),e=>e.status===429&&e.code==='rate_limited');
  }
  console.log('NightFall Life/OpenAI and Dungeon/Runware image routing: PASS');
 }finally{

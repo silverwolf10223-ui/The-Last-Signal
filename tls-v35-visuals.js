@@ -22,7 +22,9 @@ const previewListeners=new Map();
 const savingPictures=new Set();
 // A manual replacement must bypass both the exact bundled pack and the image cache.
 const forcedRegenerations=new Set();
-let rememberedArtCode='',artAuthRejected=false;
+let rememberedArtCode='',artAuthRejected=false,lifeBlockedMonth='';
+ const currentUtcMonth=()=>new Date().toISOString().slice(0,7);
+ const lifeLimitBlocked=w=>w?.id==='nightfall-my-life'&&lifeBlockedMonth===currentUtcMonth();
 // A streamed story beat supplies its binding visual plan before the rest of
 // the dialogue. Start exactly ONE image request and attach it to the eventual
 // scene ID. Never substitute an unrelated cached picture.
@@ -44,6 +46,7 @@ function reportArtError(error){
  const code=String(error?.code||'');
  if(code==='wallet_empty')return 'RUNWARE WALLET EMPTY · TAP HERE TO RETRY AFTER TOP-UP';
  if(code==='rate_limited')return 'ART RATE LIMITED · WAIT ONE MINUTE';
+ if(code==='monthly_limit'){lifeBlockedMonth=currentUtcMonth();return 'LIFE ART MONTHLY ALLOWANCE REACHED · SAVES SAFE';}
  if(code==='content_filtered'||code==='provider_rejected'||code==='invalid_scene')
    return 'THIS SCENE ART WAS REJECTED · CHECK ADMIN LOG';
  if(code==='access_denied')return 'CONNECT YOUR ART ACCESS CODE';
@@ -307,7 +310,7 @@ function monsterIdentitySeed(sceneText,run){
 }
 function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStartedAt}={}){
  const w=activeWorld(),s=activeState(),scene=getScene();
- if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
+ if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||lifeLimitBlocked(w)||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
  if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
  const previousScene=s.scene;
  const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,promise:null,
@@ -446,8 +449,11 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  a.style.filter='none';a.dataset.tlsSceneImage='pending:'+id;
  status('PREPARING THIS NEW SCENE…');
  // Restore previously generated art without waiting for a remote pack on mobile.
- const cached=forcedRegenerations.has(key)?null:await cacheGet(key);if(token!==visualToken)return;
- if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');log('Cached scene ready in',Math.round(performance.now()-started)+'ms');return}
+ const forced=forcedRegenerations.has(key),cached=await cacheGet(key);if(token!==visualToken)return;
+ if(cached){a.dataset.tlsSceneImage=(forced?'previous-during-repaint:':'cached:')+id;display(URL.createObjectURL(cached),true);
+  status(forced?'REPAINTING · PREVIOUS PICTURE KEPT':'');
+  if(!forced){log('Cached scene ready in',Math.round(performance.now()-started)+'ms');return;}}
+ if(lifeLimitBlocked(w)){forcedRegenerations.delete(key);status('LIFE ART MONTHLY ALLOWANCE REACHED · SAVES SAFE');return}
  // Bundled art may be used only if this exact story and scene have their OWN painting.
  if(!forcedRegenerations.has(key)&&!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
   const files=await getPack(w.id);if(token!==visualToken)return;
@@ -513,7 +519,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
    if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
    window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
   }
-  }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey='';status(reportArtError(err));console.warn('VISUAL: unique illustration unavailable:',err.message)}}
+  }catch(err){if(token===visualToken){lastRequestedKey='';currentArtKey=key;forcedRegenerations.delete(key);status(reportArtError(err));console.warn('VISUAL: unique illustration unavailable:',err.message)}}
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
@@ -527,12 +533,22 @@ async function setToggle(){
   if(pendingPictures.has(key)||savingPictures.has(key)||(prefetchedActions.get(id)?.promise&&!prefetchedActions.get(id)?.image)){
    alert('This scene picture is still generating or being saved. Please try again after it finishes.');return;
   }
+  if(lifeLimitBlocked(w)){alert('The monthly OpenAI Life picture allowance is exhausted. Previous pictures and saves stay available.');return;}
+  if(w.id==='nightfall-my-life'){
+   try{
+    const url=(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget')+'?storyId=nightfall-my-life';
+    const response=await fetch(url,{headers:{'X-TLS-Image-Code':accessCode()},signal:AbortSignal.timeout(8000)});
+    const budget=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(String(budget.error||'Life art allowance unavailable'));
+    if(Number(budget.availableRequests)<=0){lifeBlockedMonth=currentUtcMonth();alert('The OpenAI Life monthly image allowance is reached. Your saved picture will stay in place.');return;}
+   }catch(err){alert('Cannot verify your OpenAI Life image allowance. Your saved picture was not removed.');return;}
+  }
   const costHint=w.id==='nightfall-my-life'?'this uses one reserved OpenAI Life artwork request.':'this uses your prepaid Runware credits.';
   if(!confirm('Regenerate this scene picture? The story and save stay unchanged; '+costHint)){
    if(confirm('Change the saved NightFall picture access code instead?'))changeArtAccessCode();
    return;
   }
-  prefetchedActions.delete(id);forcedRegenerations.add(key);await cacheDelete(key);
+  prefetchedActions.delete(id);forcedRegenerations.add(key); // Keep the cached picture until its replacement succeeds.
   lastRequestedKey='';currentArtKey='';paint();return;
  }
  // Budget is separated by story mode: OpenAI Life allowance vs prepaid Dungeon.

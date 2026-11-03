@@ -120,7 +120,8 @@ assert.equal(nameResolver({id:'nightfall-koneko-vain',hero:'Koneko'}),'Koneko','
 for(const asset of ['/tls-v55-engine.js?v=562','/tls-v55-rpg.js?v=562','/tls-v34.js?v=nf-dungeon-2','/nightfall-life-mode.js?v=nf-boot-2'])
  assert.ok(index.includes(asset),'cache version is updated for '+asset);
 const serviceWorker=fs.readFileSync('sw.js','utf8');
-assert.match(serviceWorker,/nightfall-v8\.4\.3-dungeon-art/);
+const currentWebVersion=JSON.parse(fs.readFileSync('releases/web-content-version.json','utf8')).version;
+assert.ok(serviceWorker.includes('nightfall-v'+currentWebVersion+'-'),'service-worker cache must match current web release');
 assert.match(serviceWorker,/\/tls-v55-engine\.js/);
 assert.match(serviceWorker,/\/tls-v55-rpg\.js/);
 
