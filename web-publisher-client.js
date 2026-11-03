@@ -1,6 +1,6 @@
 /* Browser upload dashboard; passwords are used only for the request, never persisted. */
 (()=>{'use strict';const $=id=>document.getElementById(id),status=t=>{$('webUpdateFeedback').textContent=t};
-async function live(){try{const url=typeof tlsApiPath==='function'?tlsApiPath('/api/web-manifest'):'/api/web-manifest';const r=await fetch(url,{cache:'no-store'}),m=await r.json();if(!r.ok)throw Error(m.error||r.status);status('Live UI release: '+m.version+' · '+Object.keys(m.assets).length+' web files. Native-only code is excluded.');}catch(e){status('Could not check web release: '+e.message)}}
+async function live(){try{const url=typeof tlsApiPath==='function'?tlsApiPath('/api/web-manifest'):'/api/web-manifest';const r=await fetch(url,{cache:'no-store'}),m=await r.json();if(!r.ok)throw Error(m.error||r.status);status('Live UI release: '+(m.versionName||m.version)+' · '+Object.keys(m.assets).length+' web files. Native-only code is excluded.');}catch(e){status('Could not check web release: '+e.message)}}
 async function publish(){let btn=$('webUpdatePublish');btn.disabled=true;try{
  const f=$('webUpdateZip').files?.[0];if(!f||!f.name.toLowerCase().endsWith('.zip')||f.size>12000000)throw Error('Choose a ZIP under 12 MB.');
  const password=$('password').value;if(password.length<12)throw Error('Enter your Render admin publishing password above.');

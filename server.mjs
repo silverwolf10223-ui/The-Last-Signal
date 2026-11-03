@@ -68,7 +68,10 @@ app.get('/api/web-manifest', (_req,res) => {
    version='NightFall '+web.version;
   }catch(_){try{version='NightFall '+String(JSON.parse(fs.readFileSync(path.join(__dirname,'releases','latest.json'),'utf8')).versionName||'live')}catch(_){}}
   res.setHeader('Cache-Control','no-store');
-  res.json({version,assets});
+  // Android's native web updater and tls-v32 require a 16-character hex content ID.
+  // Human-readable release names stay separate, and a change to any asset changes the ID.
+  const updateId=tlsHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0,16);
+  res.json({version:updateId,versionName:version,assets});
  }catch(error){
   console.warn('NightFall web manifest unavailable',String(error?.message||error));
   res.status(503).json({error:'Web update temporarily unavailable'});
