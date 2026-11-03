@@ -987,6 +987,30 @@ function sceneImagePrompt(body) {
  return parts.join(' ').replace(/\s+/g,' ').trim().slice(0,2900);
 }
 
+function nonExplicitSceneImageFallback(body){
+  // Scene-safe alternative if the primary provider rejects a scene prompt:
+  // preserve the setting, identity and quality without repeating sensitive prose.
+  const short=(value,length)=>String(value||'').replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,length);
+  const adultAge=Number(body?.storyAge??body?.audience?.age);
+  const isAdult=Number.isInteger(adultAge)&&adultAge>=18&&adultAge<=100;
+  const site=short(body?.label||body?.title||'the established scene location',100)
+    .replace(/\b(?:high school|secondary school)\b/gi,isAdult?'university campus':'school');
+  const cast=short(body?.castBible,600)
+    .replace(/\b(?:naked|nude|undress\w*|lingerie|underwear|breasts?|boobs?|cleavage|sex\w*|erotic|fetish|seduc\w*|teenage|underage)\b[^.;|]{0,50}/gi,'')
+    .replace(/\b(?:girl|boy|classmate)\b/gi,isAdult?'adult person':'person').slice(0,360);
+  const hero=short(body?.hero||'protagonist',65),companion=short(body?.speaker,65);
+  return [
+    'A complete, polished cinematic 2D anime visual novel illustration, 2:3 portrait.',
+    'A fully clothed everyday character scene, realistic anatomy and beautifully finished faces, detailed surroundings, rich lighting.',
+    'Actual location:',site+'.','Protagonist:',hero+'.',
+    companion?'Other named character: '+companion+'.':'',
+    'Preserve the exact saved hair, face, eye color, clothing, body proportions and recurring character identity.',
+    cast?'Recognizable established character appearance: '+cast+'.':'',
+    'Show a calm, expressive moment between the characters in their established setting.',
+    'Accurate architecture and visible environment, finished clean line art, elegant shading, no collage, no captions.'
+  ].filter(Boolean).join(' ').slice(0,2900);
+}
+
 function publicImageFailure(error){
  const status=Number(error?.status)||502,code=String(error?.code||'');
  if(status===402||code==='wallet_empty')return {kind:'error',code:'wallet_empty',retryable:false,status:402,
@@ -1013,7 +1037,7 @@ app.post('/api/scene-image-stream', async (req,res)=>{
   try{
     await streamPremiumImage(sceneImagePrompt(req.body),req,part=>{
       if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(part)+'\n');
-    });
+    },{safeFallbackPrompt:nonExplicitSceneImageFallback(req.body)});
   }catch(error){
     console.error('Scene image stream error:',error.message);
     const failure=publicImageFailure(error);
@@ -1030,7 +1054,7 @@ app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => 
   if (!requireImageAccess(req,res)) return;
   try {
     const prompt=sceneImagePrompt(req.body);
-    res.json(await generatePremiumImage(prompt,req,client));
+    res.json(await generatePremiumImage(prompt,req,client,{safeFallbackPrompt:nonExplicitSceneImageFallback(req.body)}));
   } catch (e) {
     console.error("Scene image generation error:", e.message);
     const code = e?.status || 502;
