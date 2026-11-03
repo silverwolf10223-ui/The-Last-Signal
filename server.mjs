@@ -7,6 +7,7 @@ import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
 import { buildSceneImagePrompt, buildSafeSceneRetryPrompt } from "./nightfall-image-plan.mjs";
+import { isLifeImageReady } from "./nightfall-life-openai.mjs";
 import { imageReady, imageEngine, fastImageBenchmarkStatus, alternativeImageBenchmarkStatus, benchmarkFastImageOnce, benchmarkFastAlternativesOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
@@ -112,9 +113,13 @@ app.get('/api/image-status', (_req, res) => {
     fastImageProviderReady: Boolean(process.env.RUNWARE_API_KEY),
     providerBenchmark: fastImageBenchmarkStatus(),
     alternateBenchmarks: alternativeImageBenchmarkStatus(),
-    imageBillingMode: 'prepaid-runware',
+    imageBillingMode: 'by-story-mode',
+    lifeImageProvider: 'gpt-image-2.5-flare',
+    lifeImageConfigured: isLifeImageReady(),
+    dungeonImageProvider: 'runware:100@1',
+    lifeImageBudgetRequiresSharedStorage: true,
     // Older Android APKs require the former capped-art readiness sentinel.
-    // This compatibility field does NOT enforce a monthly spending limit.
+    // The $10 request-reservation allowance applies to Life images only.
     imageBudgetLimitUSD: 10,
     legacyCappedArtCompatibility: true,
     walletUrl: 'https://my.runware.ai/wallet'
@@ -123,7 +128,7 @@ app.get('/api/image-status', (_req, res) => {
 app.get(['/api/image-budget','/api/nightfall-image-budget'],async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(!requireImageAccess(req,res))return;
- try{res.json(await getImageBudget())}
+ try{res.json(await getImageBudget(req))}
  catch(err){res.status(err.status||503).json({error:err.message})}
 });
 
@@ -930,20 +935,22 @@ function publicImageFailure(error){
  const status=Number(error?.status)||502,code=String(error?.code||'');
  if(status===402||code==='wallet_empty')return {kind:'error',code:'wallet_empty',retryable:false,status:402,
    error:'Runware prepaid balance is insufficient. Add funds to your Runware wallet and retry.'};
- if(status===429)return {kind:'error',code:'rate_limited',retryable:false,status:429,
-   error:'Too many artwork requests. Wait one minute, then retry.'};
+ if(status===429)return {kind:'error',code:code==='monthly_limit'?'monthly_limit':'rate_limited',retryable:false,status:429,
+   error:String(error?.message||'Artwork allowance or request rate reached.').slice(0,160)};
  if(status===422||code==='provider_rejected'||code==='content_filtered')
    return {kind:'error',code:code==='content_filtered'?'content_filtered':'provider_rejected',
-     retryable:false,status:422,error:'Runware rejected this specific scene image. Check the scene description.'};
+     retryable:false,status:422,error:'The image provider rejected this specific scene. Check the scene description.'};
  if(status===400)return {kind:'error',code:'invalid_scene',retryable:false,status:400,
    error:'The scene image request needs correction before retrying.'};
  if(status===401)return {kind:'error',code:'access_denied',retryable:false,status:401,
    error:'Enter your NightFall art access code.'};
+ if(status===503)return {kind:'error',code:code||'provider_not_configured',retryable:false,status:503,
+   error:String(error?.message||'The selected story art provider is not configured.').slice(0,160)};
  return {kind:'error',code:'provider_unavailable',retryable:true,status:502,
-   error:'Runware could not finish this picture. The scene is saved; try again later.'};
+   error:'The selected image provider could not finish this picture. The scene is saved; try again later.'};
 }
 
-// Partial and final images are sent from one prepaid Runware generation call.
+// Stream the selected story provider: OpenAI for Life, prepaid Runware for Dungeon.
 app.post('/api/scene-image-stream', async (req,res)=>{
   if(!requireImageAccess(req,res))return;
   res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
