@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - server.mjs
+      - tls-v32.js
+      - web-publisher-client.js
       - tls-v34.js
       - tls-v35-visuals.js
       - nightfall-image-budget.mjs
@@ -38,6 +40,7 @@ jobs:
           node --check nightfall-continuity.js
       - name: Story continuity regressions
         run: |
+          node tests/nightfall-web-updater.test.cjs
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-v83-director.cjs
           node tests/nightfall-v83-continuity.cjs
