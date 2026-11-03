@@ -47,6 +47,7 @@ jobs:
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
           node tests/nightfall-image-safe-retry.test.mjs
+          node tests/nightfall-life-sse-retry.test.mjs
           node tests/nightfall-image-plan.test.mjs
           node tests/nightfall-image-provider-routing.test.mjs
           node tests/nightfall-scene270-regression.cjs
