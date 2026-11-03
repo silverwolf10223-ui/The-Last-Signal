@@ -1,8 +1,8 @@
-/* NightFall online artwork: prepaid Runware only.
- * The Runware wallet is the spending limit. No monthly reservation counter and
- * no OpenAI artwork fallback. Text and voice providers are unaffected.
+/* NightFall image routes: OpenAI with a monthly reservation allowance for Life;
+ * prepaid Runware for Dungeon and other story modes. No cross-provider fallback.
  */
 import { timingSafeEqual, randomUUID } from 'node:crypto';
+import { isLifeStory, isLifeImageReady, getLifeImageBudget, streamLifeImage } from './nightfall-life-openai.mjs';
 
 const FAST_MODEL='runware:100@1';
 const IMAGE_WIDTH=640,IMAGE_HEIGHT=960;
@@ -11,9 +11,9 @@ const recentRequests=new Map();
 let lastProviderStatus={state:'wallet-mode',model:FAST_MODEL};
 
 export function imageReady(){
-  return Boolean(process.env.RUNWARE_API_KEY&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
+  return Boolean((process.env.RUNWARE_API_KEY||isLifeImageReady())&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
 }
-export function imageEngine(){return 'runware-prepaid'}
+export function imageEngine(){return 'openai-life/runware-dungeon'}
 export function fastImageBenchmarkStatus(){return {...lastProviderStatus}}
 export function alternativeImageBenchmarkStatus(){return {message:'Benchmarks disabled to conserve prepaid credits'}}
 export async function benchmarkFastImageOnce(){return lastProviderStatus}
@@ -77,7 +77,9 @@ async function runwareTask(task,timeoutMs=15_000){
   }
   return data;
 }
-export async function getImageBudget(){
+export async function getImageBudget(req){
+  if(isLifeStory(req))return getLifeImageBudget();
+  if(!process.env.RUNWARE_API_KEY)throw Object.assign(Error('Runware Dungeon artwork is not configured.'),{status:503});
   if(!imageReady())throw Object.assign(Error('Runware artwork is not configured.'),{status:503});
   let amount=null;
   try{
@@ -116,8 +118,10 @@ function validateReference(raw){
 export async function streamPremiumImage(prompt,req,onImage,options={}){
   if(typeof prompt!=='string'||prompt.trim().length<10)
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400,code:'invalid_scene'});
-  if(!imageReady())throw Object.assign(Error('Runware prepaid artwork is not configured.'),{status:503,code:'provider_unavailable'});
+  if(!imageReady())throw Object.assign(Error('NightFall online artwork is not configured.'),{status:503,code:'provider_unavailable'});
   if(typeof onImage!=='function')throw Error('Image stream receiver required');
+  if(isLifeStory(req))return streamLifeImage(prompt,req,onImage);
+  if(!process.env.RUNWARE_API_KEY)throw Object.assign(Error('Runware Dungeon artwork is not configured.'),{status:503,code:'provider_unavailable'});
   const reference=validateReference(req?.body?.imageReference);
   rateCheck(req);
   const seed=Number(req?.body?.imageIdentitySeed);
@@ -164,5 +168,7 @@ export async function generatePremiumImage(prompt,req,_client,options={}){
   await streamPremiumImage(prompt,req,part=>{if(part.kind==='final')final=part;},options);
   if(!final)throw Object.assign(Error('Runware did not return a final image.'),{status:502});
   return {image:final.image,engine:final.engine,generateMs:final.generationMs,
-    imageSize:IMAGE_WIDTH+'x'+IMAGE_HEIGHT,billingMode:'prepaid-runware',providerCostUSD:final.providerCostUSD};
+    imageSize:isLifeStory(req)?'768x1152':IMAGE_WIDTH+'x'+IMAGE_HEIGHT,
+    billingMode:isLifeStory(req)?'openai-capped':'prepaid-runware',budget:final.budget||null,
+    providerCostUSD:final.providerCostUSD??null};
 }
