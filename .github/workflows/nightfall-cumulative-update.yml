@@ -45,7 +45,8 @@ jobs:
           node - <<'JS'
           const fs=require('fs');
           const index=fs.readFileSync('index.html','utf8');
-          if(!/src=["']\/tls-v34\\.js\\?v=nf-dungeon-(\\d+)/.test(index))throw Error('Missing Android 8.4.1 dungeon compatibility marker');
+          const marker=/src=["']\/tls-v34\.js\?v=nf-dungeon-(\d+)/.exec(index);
+          if(!marker||Number(marker[1])<2)throw Error('Missing Android 8.4.1 dungeon compatibility marker');
           if(!index.includes('/nightfall-save-transfer.js'))throw Error('Missing persistent save transfer module');
           if(!index.includes('/tls-v55-engine.js?v=562'))throw Error('Missing RPG skill engine version');
           JS
