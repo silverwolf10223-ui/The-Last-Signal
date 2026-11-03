@@ -56,7 +56,7 @@ export function buildSceneImagePrompt(body={}){
   const s=sceneDetails(body);
   const audience=s.age!==null&&s.age<18?
     'All characters must be depicted age-appropriately, with no sexualized portrayal.':
-    'All characters in romance must visibly be adults age 18 or older. Show non-explicit affectionate positioning, not sexual acts. Never imply sexual acts under bedding or lighting.';
+    'All characters in romance must visibly be adults age 18 or older. Show non-explicit affectionate positioning. Do not depict sexual acts, including when obscured by bedding or light.';
   const pose=nonExplicitPoseCue(s);
   const youngerPose=s.age!==null&&s.age<18&&straddlingPose.test(s.narrative+' '+s.direction);
   const youngerWardrobe=s.age!==null&&s.age<18&&/\b(?:underwear|panties|boxers|bra|changes clothing)\b/i.test(s.narrative+' '+s.direction);
