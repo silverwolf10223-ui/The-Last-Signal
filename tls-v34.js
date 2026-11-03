@@ -416,6 +416,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const synonyms={cry:['tear','sob','weep','wail','sniff'],laugh:['giggl','chuckl','smil'],hug:['embrac','arms','hold'],whisper:['quiet','murmur','softly'],attack:['strik','lunge','swing','fight'],run:['sprint','flee','dash'],kiss:['lips','lean','affection'],shout:['yell','raised voice','call out']};
     return Object.entries(synonyms).some(([word,alts])=>terms.some(t=>t.startsWith(word))&&alts.some(t=>text.includes(t)));
   }
+
+  function followActionUnresolved(data,action,mode,run){
+    if(mode!=='Do'||!/\bfollow(?:s|ing|ed)?\b/i.test(String(action||'')))return false;
+    const narration=String(data?.narrative||data?.text||'');
+    const hero=String(run?.character?.name||run?.playerName||'You').trim().split(/\s+/)[0].replace(/[^a-z]/gi,'');
+    // The player must really move, or be visibly blocked. An NPC saying
+    // "follow" is not itself a completed player choice.
+    const blocked=new RegExp('\\b'+hero+'\\b[^.!?]{0,130}\\b(?:attempts?|tries?|tried)\\s+to\\s+follow\\b[^.!?]{0,160}\\b(?:but|blocked|collapsed|sealed|prevented|stopped)','i');
+    if(blocked.test(narration))return false;
+    const playerMoves=new RegExp('\\b'+hero+'\\b(?:\\s+and\\s+[^.!?]{2,65})?\\s+(?:follows?|followed|runs?|ran|sprints?|sprinted|scrambles?|scrambled|crawls?|crawled|rushes?|rushed|moves?|moved|steps?|stepped|escapes?|escaped|enters?|entered|crosses?|crossed)\\b','i');
+    const groupMoves=/\b(?:the two|both|the pair|they)\b[^.!?]{0,85}\b(?:scramble|sprint|run|rush|crawl|move|cross|enter|escape|follow|make it)\b[^.!?]{0,100}\b(?:together|through|across|inside|past|into|out)\b/i;
+    return !playerMoves.test(narration)&&!groupMoves.test(narration);
+  }
+  function completeFollowBeat(data,action,run,oldScene){
+    if(!followActionUnresolved(data,action,'Do',run))return data;
+    const hero=String(run?.character?.name||run?.playerName||'You').trim().split(/\s+/)[0];
+    const target=String(action||'').replace(/[*]/g,'').match(/\bfollow(?:s|ed|ing)?\s+(?:the\s+)?([a-z][a-z\s'-]{0,45})/i)?.[1]?.trim()||'companion';
+    const who=/^classmate$/i.test(target)?'the Classmate':target;
+    const old=String(oldScene?.text||'')+' '+String(oldScene?.label||'');
+    const narrow=/\b(?:gap|opening|collapsed|corridor|rubble)\b/i.test(old);
+    const passage=narrow?'through the narrow opening':'into the next area';
+    const actionText=hero+' follows '+who+' '+passage+', reaching the other side before the scene shifts.';
+    const girls=/\bgirls\b/i.test(old)?'Both characters are GIRLS; preserve '+hero+' and her female classmate consistently. ':'';
+    return {...data,narrative:actionText,
+      visualPrompt:(girls+'Illustrate the completed follow action: '+actionText).slice(0,430)};
+  }
   function parseLocal(raw){
     const value=(typeof tlsParseGeneratedText==='function'?tlsParseGeneratedText(raw):String(raw||'')).trim();
     const take=(field)=>{const match=value.match(new RegExp('(?:^|\\n)\\s*'+field+'\\s*:\\s*([^\\n]+)','i'));return match?.[1]?.trim()||''};
@@ -513,6 +539,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       inventory:(p.inventory||[]).slice(0,15),power:p.power,focus:p.focus,
       availableScenes:Object.keys(w.scenes||{}).slice(0,40),
       audience:typeof tlsAudience==='function'?tlsAudience():{},
+      dungeonContext:(()=>{
+        if(w.id!=='nightfall-hollow-vault')return '';
+        const a=window.TLSRPG55?.rpg?.();if(!a)return '';
+        const tree=window.TLSRPG55?.engine?.SKILL_TREE||[];
+        const skills=tree.filter(node=>a.hero?.skills?.[node.id]).map(node=>node.name).slice(0,12);
+        const gear=(p.items||[]).filter(i=>i&&Number(i.qty)>0).slice(0,14).map(i=>String(i.name).slice(0,45)+' ×'+i.qty);
+        const facts=(a.canon||[]).filter(x=>x.locked).slice(0,3).map(x=>String(x.text).slice(0,100));
+        const quests=(a.quests||[]).filter(x=>x.status==='open').slice(0,2).map(x=>String(x.name).slice(0,70));
+        const people=Object.values(a.npcs||{}).slice(-2).map(x=>x.name+': '+String(x.goal||'no stated goal').slice(0,65));
+        return ('RULES-VERIFIED DUNGEON: Hero '+a.hero.name+', Floor '+(a.dungeon?.floor??0)+', level '+a.hero.level+
+          ', HP '+a.hero.hp+'/'+a.hero.maxHp+', unlocked '+(skills.join(', ')||'none')+
+          ', inventory '+(gear.join(', ')||'empty')+
+          ', room '+(a.dungeon?.currentRoom?.name||'Guild Academy')+
+          ', hazard '+(a.dungeon?.currentRoom?.hazard||'none')+
+          ', enemy '+(a.combat?.enemy||a.dungeon?.currentRoom?.enemy||'none')+
+          ', enemy HP '+(a.combat?.hp??'none')+'/'+(a.combat?.maxHp??'none')+
+          ', canon '+(facts.join('; ')||'none')+
+          ', quests '+(quests.join('; ')||'none')+
+          ', people '+(people.join('; ')||'none')+'. Never invent equipment, forget locked facts, or change numeric outcomes.').slice(0,950);
+      })(),
       storyAge:Number.isFinite(Number(p.nfLife?.age))?Number(p.nfLife.age):null,
       action:action.slice(0,500),actionMode:chosenMode,
       conversationIntent:{target:conversation.target,explicit:conversation.explicit,mentioned:conversation.mentioned,questions:conversation.questions},
@@ -538,6 +584,50 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return (moment+' Continuation of the same anime scene. Location: '+location+
       '. Surroundings: '+environment+'. Same established cast, faces and clothes; no assumed outcome or text in art.').slice(0,430);
   }
+  function enforceDungeonBeat(data,roll,action,hero){
+    if(!roll||!data||typeof data!=='object')return data;
+    const contents=[data.narrative,data.visualPrompt,data.line,...(data.dialogue||[]).map(d=>d.text)].join(' ');
+    const phrase=value=>String(value||'').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+    const actor=phrase(hero)?'(?:you|'+phrase(hero)+')':'you';
+    const enemy=phrase(roll.enemy),enemyName=String(roll.enemy||'').trim();
+    const attack=/\b(?:swing|slash|stab|strike|attack|punch|kick|shoot|fire)\b/i.test(action||'');
+    let wrong=false;
+    if(roll.blocked){
+      const used=new RegExp('\\b'+actor+'\\b[^.!?]{0,35}\\b(?:swings?|slashes?|stabs?|fires?|shoots?|draws?|wields?)\\b','i');
+      const denied=/\b(?:cannot|can.t|couldn.t|unable|no (?:sword|gun|rifle|pistol|bow|weapon)|empty hands|unarmed|tries? to|attempts? to|fails? to|without a)\b/i;
+      wrong=used.test(contents)&&!denied.test(contents);
+      if((data.itemEvents||[]).some(e=>/^(?:pickup|take|equip)$/i.test(String(e.type||''))&&
+        /\b(?:sword|dagger|bow|gun|rifle|pistol|axe|spear|hammer)\b/i.test(String(e.item||''))))wrong=true;
+    }
+    if(enemy){
+      if(roll.victory){
+        const alive=new RegExp('\\b'+enemy+'\\b[^.!?]{0,90}\\b(?:still\\s+(?:stands?|fights?)|(?:continues?|keeps?)\\s+(?:fighting|attacking)|gets?\\s+back\\s+up|lunges?\\s+again|attacks?\\s+again)\\b','i');
+        if(alive.test(contents))wrong=true;
+      }else if(Number(roll.enemyHp)>0){
+        const dead=new RegExp('\\b'+enemy+'\\b[^.!?]{0,80}\\b(?:dies?|dead|lifeless|slain|is defeated|collapses? dead)\\b','i');
+        if(dead.test(contents))wrong=true;
+      }
+      if(attack&&!roll.pass){
+        const hit=new RegExp('\\b'+actor+'\\b[^.!?]{0,90}\\b(?:hits?|wounds?|injures?|pierces?|impales?|kills?|slays?)\\s+(?:the\\s+)?'+enemy+'\\b','i');
+        const damage=new RegExp('\\b'+enemy+'\\b[^.!?]{0,60}\\b(?:takes?|suffers?)\\s+\\d+\\s+(?:damage|hp)\\b','i');
+        if(hit.test(contents)||damage.test(contents))wrong=true;
+      }
+    }else if(attack&&!roll.pass&&!roll.blocked&&
+      /\b(?:blade|sword|arrow|shot|attack|strike)\b[^.!?]{0,40}\b(?:hits?|connects?|lands?|pierces?|wounds?)\b/i.test(contents))wrong=true;
+    if(!wrong)return data;
+    const name=String(hero||'You').replace(/[\r\n]/g,' ').slice(0,70);
+    let narrative='';
+    if(roll.blocked)narrative=name+' cannot use the missing equipment: '+String(roll.reason||'item not owned').slice(0,110)+'. The attempted action fails; no unowned weapon appears.';
+    else if(attack&&enemyName){
+      narrative=roll.pass?
+        name+' strikes '+enemyName+' for '+Math.max(0,Number(roll.damage)||0)+' damage. '+(roll.victory?'The enemy is defeated and can no longer fight.':enemyName+' remains active at '+roll.enemyHp+'/'+roll.enemyMaxHp+' HP.'):
+        name+' attacks '+enemyName+' but misses completely. The enemy takes no damage and remains at '+roll.enemyHp+'/'+roll.enemyMaxHp+' HP.';
+      if(Number(roll.counterDamage)>0)narrative+=' The counterattack costs '+name+' '+roll.counterDamage+' HP.';
+    }else narrative=name+' attempts the action, but the '+String(roll.skill||'attribute')+' check '+(roll.pass?'succeeds':'fails')+' ('+roll.total+' vs DC '+roll.dc+'). The immediate consequence is settled by the dice.';
+    console.warn('NightFall: replaced an offline or uncorrected AI beat that contradicted the verified dungeon result');
+    return {...data,narrative,visualPrompt:'Illustrate exactly this verified dungeon outcome: '+narrative,
+      line:'',dialogue:[],choices:[],itemEvents:[]};
+  }
   async function requestBeat(action,chosenMode,roll,choiceMeta=null,onVisual=null,visualPlan=''){
     const c=contextFor(action,chosenMode,roll,choiceMeta);
     const dialogue=dialoguePlan(action,chosenMode,c.current,progress());
@@ -551,22 +641,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       // On modest Android hardware, processing a long prompt and emitting 220
       // tokens can take much longer than the network call. Keep the immediate
       // action and the essential continuity, then let choicesFor supply options.
-      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
-      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,hero:c.hero,scene:c.scene,
+      const system='Write the NEXT short beat of an original anime story, never an introduction or repeat. Direct mode is an out-of-story instruction: establish its specified world change NOW, without putting those words in the player’s mouth. Do executes only the attempted action and immediate consequences, no extra unrequested actions. Say uses the player’s exact spoken words, and the addressed person responds directly. If the player asks WHY, the first NPC reply must explain the specific cause; vague affection or “I am not going anywhere” is not an answer. Claims are not confirmed history until proven. Advance or resolve recurring conflict instead of resetting enemy reinforcements or repeating the same obstacle. Maintain all canonical director facts and possession records. Every physical detail persists: room, furniture, whether a person is lying or sitting, the person beside them, cuddling/contact, clothes and shared blanket; change a detail only when an action explicitly causes it. Never illustrate an upright couple if they are still lying together beneath a blanket. Characters react with distinct, concise speech, never filler. If verifiedRoll is supplied, its pass/blocked result is FINAL: failed weapon attacks miss and no missing equipment appears; successes must actually succeed. Output SPEAKER:, LINE:, NARRATIVE: (1-2 brief sentences), DIALOGUE1: Name | a specific short response; DIALOGUE2 only when necessary. No explicit content.';
+      const critical={action:c.action,mode:c.actionMode,hero:c.hero,verifiedRoll:c.roll||null,
+        dungeonContext:String(c.dungeonContext||'').slice(0,560)};
+      const compact={story:c.story,genre:c.genre,storyPremise:c.storyPremise,scene:c.scene,
         current:{label:c.current?.label,line:String(c.current?.line||'').slice(-140),text:String(c.current?.text||'').slice(-280)},
         playerSpace:c.playerSpace,resolvedConflicts:c.resolvedConflicts,
         action:c.action,mode:c.actionMode,direction:c.direction,directorFacts:c.directorFacts,
         addressed:dialogue.target,explicitAddressee:dialogue.explicit,questions:dialogue.questions,
         mentioned:dialogue.mentioned,recentDialogue:dialogue.prior.slice(-3),voiceExamples:dialogue.voiceExamples.slice(-3),
-        decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),
+        decisions:c.recentDecisions.slice(-3),remembered:remembered.slice(-470),relationships:c.continuity.relationships.slice(0,3),items:c.continuity.carried.slice(0,8),verifiedRoll:c.roll||null,
         choiceMeta:c.choiceMeta?{consequence:String(c.choiceMeta.consequence||'').slice(0,160)}:null};
-      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,JSON.stringify(compact).slice(0,1900)):(system+'\n'+JSON.stringify(compact).slice(0,1900));
+      const required='VERIFIED ACTION AND DICE (NEVER OVERRIDE): '+JSON.stringify(critical);
+      const supporting='\nSAVED STORY CONTEXT: '+JSON.stringify(compact).slice(0,Math.max(260,1900-required.length-24));
+      const localContext=required+supporting;
+      const prompt=typeof tlsLocalChatPrompt==='function'?tlsLocalChatPrompt(system,localContext):(system+'\n'+localContext);
       const started=performance.now();
       const raw=await window.TLSOfflineAI.generate(prompt,115);
       const ms=Math.round(performance.now()-started);
       console.info('AI OFFLINE STORY:',ms+'ms');
       window.dispatchEvent(new CustomEvent('nightfall:offline-performance',{detail:{kind:'story scene',ms}}));
-      return parseLocal(raw);
+      return enforceDungeonBeat(parseLocal(raw),c.roll,action,c.hero);
     };
     // Respect the setting. Connectivity does not grant permission to switch
     // from the selected on-device model to online text generation.
@@ -590,6 +685,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       chosenMode==='Say'?'Give the addressed person the FIRST meaningful answer. Address a concrete claim or question in the player’s words: they can disagree, explain, challenge, or show uncertainty. Then let others react to the exchange. Do not reply with off-topic banter or generic authority scolding. Do not present an unverified player claim as historical truth.':'Characters should visibly REACT to what the player did; allow interruption, comfort, resistance or independent action as fits their personalities.',
       c.playerSpace?'PLAYER PHYSICAL STATE (persist unless movement is explicitly narrated): '+JSON.stringify(c.playerSpace):'',
       c.resolvedConflicts.length?'COMPLETED CONFLICTS (do not repeat the same encounter): '+c.resolvedConflicts.join(', '):'',
+      c.dungeonContext?'DUNGEON STATE VERIFIED BY GAME ENGINE: '+c.dungeonContext:'',
       c.storyAge!==null?'PROTAGONIST CURRENT STORY AGE: '+c.storyAge+'. Never change age or time period unless the player explicitly grows older.':'',
       c.direction?'OUT-OF-CHARACTER STORY DIRECTION (not spoken): '+c.direction:'',
       c.directorFacts.length?'PERMANENT STORY FACTS ESTABLISHED BY PREVIOUS DIRECTOR CHANGES (do not reverse): '+JSON.stringify(c.directorFacts):'',
@@ -686,6 +782,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const actualMode=inferredActionMode(action,chosenMode);
     if(actualMode!==chosenMode){chosenMode=actualMode;setMode(actualMode)}
     const p=progress(),epoch=storyEpoch;
+    let dungeonSnapshot=null,dungeonItemsSnapshot=null;
+    const rollbackDungeon=()=>{if(dungeonSnapshot)p.rpg55=JSON.parse(dungeonSnapshot);
+      if(dungeonItemsSnapshot!==null){p.items=JSON.parse(dungeonItemsSnapshot);
+        p.inventory=p.items.filter(item=>Number(item?.qty)>0).map(item=>item.name);}};
+    const wantsDungeonDescent=chosenMode==='Do'&&world()?.id==='nightfall-hollow-vault'&&
+      /\b(?:descend|go down|climb down|enter (?:the )?(?:vault|dungeon)|take the stairs down)\b/i.test(action);
+    if(wantsDungeonDescent){
+      const rpg=window.TLSRPG55?.rpg?.(),engine=window.TLSRPG55?.engine;
+      if(rpg?.combat)return showStatus('Finish, negotiate or escape the current encounter before descending.',true);
+      if(rpg&&engine?.descendDungeon){
+        dungeonSnapshot=JSON.stringify(rpg);dungeonItemsSnapshot=JSON.stringify(p.items||[]);
+        try{engine.descendDungeon(rpg);}
+        catch(error){rollbackDungeon();return showStatus(String(error.message||error).slice(0,150),true);}
+      }
+    }
     if(chosenMode==='Direct')p.nfDirectorNote=action;
     // The Life Story age engine still handles its dedicated Grow button.
     // Regular Do/Say actions use the faster cloud-first one-scene engine so
@@ -699,12 +810,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // disagreed with the eventual scene and spent a picture on the wrong pose.
     let visualPlan='';
     let roll=null;
-    // Story outcomes come from the action and scene, not optional dice.
+    // Only the dungeon side story uses enforced, save-contained RPG checks.
+    // The result is calculated once before AI generation and passed to the server.
+    if(world()?.id==='nightfall-hollow-vault'&&chosenMode==='Do'){
+      const rpg=window.TLSRPG55?.rpg?.();
+      const engine=window.TLSRPG55?.engine;
+      if(rpg&&engine?.resolveAttempt){
+        if(!dungeonSnapshot){dungeonSnapshot=JSON.stringify(rpg);dungeonItemsSnapshot=JSON.stringify(p.items||[]);}
+        try{
+          roll=engine.resolveAttempt(rpg,action,{mode:chosenMode,inventory:Array.isArray(p.items)?p.items:[],difficulty:rpg.rules?.difficulty});
+          // Defer saving the roll, HP and floor until the scene commits.
+        }catch(error){
+          rollbackDungeon();
+          busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');
+          return showStatus('RPG rule error: '+String(error.message||error).slice(0,120),true);
+        }
+      }
+    }
+    // Story outcomes come from the authoritative roll when a dungeon check exists.
     const cloud=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     showStatus(roll?'Fate: '+roll.die+'/20 · '+roll.outcome+' · '+(cloud?'Online':'Offline')+' AI is writing…':(cloud?'Online AI is writing the next scene…':'Offline AI is writing the next scene…'));
     try{
-      const data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
-      if(!active()||storyEpoch!==epoch)return;
+      let data=await requestBeat(action,chosenMode,roll,choiceMeta,null,'');
+      if(chosenMode==='Do')data=completeFollowBeat(data,action,p,previous);
+      if(roll)data=enforceDungeonBeat(data,roll,action,p.character?.name||world()?.hero);
+      if(!active()||storyEpoch!==epoch){rollbackDungeon();return;}
       if(progress()!==p||p.scene!==originalScene)throw Error('The story changed during generation; please retry your action.');
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
@@ -780,11 +910,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.scene=nextId;p.count=(Number(p.count)||0)+1;
       try{addLog(chosenMode+': '+action)}catch(_){}
       try{render()}catch(e){p.scene=originalScene;throw e}
+      if(world()?.id==='nightfall-hollow-vault'){
+        if(roll&&!roll.blocked)window.TLSRPG55?.engine?.exp?.(window.TLSRPG55.rpg(),roll.pass?12:4,roll.pass?'Successful dungeon check':'Learned from a failed check');
+        window.TLSRPG55?.syncHero?.();
+        if(typeof syncInventory==='function')syncInventory();
+        if(typeof saveProgress==='function')saveProgress();
+      }
       input.value='';toggleReader(false);
       if(chosenMode==='Direct')setMode('Do');
-      showStatus(roll?'Fate rolled '+roll.die+'/20 · '+roll.outcome:'');
+      showStatus(roll?(roll.blocked?'Blocked: '+roll.reason:roll.skill+' '+roll.total+'/'+roll.dc+' · '+roll.outcome+(typeof roll.damage==='number'?' · '+roll.damage+' damage':'')+(roll.enemy?' · '+roll.enemy+' HP '+roll.enemyHp+'/'+roll.enemyMaxHp:'')):'');
     }catch(e){window.TLSVisuals?.cancelPrefetch?.(nextId);
       if(chosenMode==='Direct'&&p.nfDirectorNote===action)p.nfDirectorNote='';
+      if(dungeonSnapshot&&progress()===p){rollbackDungeon();if(typeof saveProgress==='function')saveProgress();}
       if(!active()||storyEpoch!==epoch)return;
       console.warn('NightFall action did not advance:',e);showStatus(String(e?.message||e).slice(0,180),true);}
     finally{busy=false;send.disabled=false;input.disabled=false;document.body.classList.remove('nf-generating');}
