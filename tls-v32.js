@@ -25,7 +25,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* v3.2.1: automatic WEB updates, not silent APK installation.
    Only refresh while safely at home. Never interrupt story decisions or editing. */
 (()=>{'use strict';
-const manifest='/api/web-manifest',LAST='tls_web_seen_version_v321';
+const manifest=()=>typeof tlsApiPath==='function'?tlsApiPath('/api/web-manifest'):'/api/web-manifest',LAST='tls_web_seen_version_v321';
 let busy=false,waiting=false,lastCheck=0;
 const gameActive=()=>document.body.classList.contains('playing')||
   (!!document.querySelector('#game:not(.hide)'));
@@ -36,7 +36,7 @@ async function check(){
  if(busy||document.visibilityState==='hidden'||!navigator.onLine)return;
  busy=true;lastCheck=Date.now();
  try{
-  const r=await fetch(manifest,{cache:'no-store'});
+  const r=await fetch(manifest(),{cache:'no-store'});
   if(!r.ok)return;
   const m=await r.json();if(!/^[0-9a-f]{16}$/.test(m.version||''))return;
   if(native()){

@@ -157,6 +157,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     try{window.speechSynthesis?.cancel?.()}catch(_){}
     playingVoice=false;if(readerPlay)readerPlay.textContent='▶ Listen';
   }
+  function spokenOnly(value){
+    // NPC stage directions belong in the emotion field, not the spoken caption.
+    return String(value||'').replace(/^(?:\s*\*[^*\n]{2,65}\*\s*)+/g,'').trim();
+  }
   function sceneSegments(s=current()){
     if(!s)return [];
     const mood=String(s.mood||world()?.genre||'natural');
@@ -164,9 +168,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const latest=typeof tlsVisibleSceneBeat==='function'?tlsVisibleSceneBeat(s):String(s.text||'');
     if(latest.trim())segments.push({speaker:'Narrator',text:latest.trim().slice(0,265),mood:'narration',gender:''});
     const dialogue=Array.isArray(s.dialogue)?s.dialogue.filter(d=>d&&d.speaker&&d.text).slice(-4):[];
-    const opening=String(s.line||'').trim();
+    const opening=spokenOnly(s.line);
     if(opening&&!dialogue.length)segments.push({speaker:String(s.speaker||'Character').slice(0,60),text:opening.slice(0,220),mood,gender:String(s.gender||s.speakerGender||'')});
-    for(const d of dialogue)segments.push({speaker:String(d.speaker).slice(0,60),text:String(d.text).slice(0,220),mood:String(d.emotion||mood).slice(0,70),gender:String(d.gender||'')});
+    for(const d of dialogue)segments.push({speaker:String(d.speaker).slice(0,60),text:spokenOnly(d.text).slice(0,220),mood:String(d.emotion||mood).slice(0,70),gender:String(d.gender||'')});
     return segments;
   }
   function speakSegments(raw){
@@ -241,7 +245,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function updateReader(){
     const s=current(),w=world();if(!s)return;
-    const voices=Array.isArray(s.dialogue)&&s.dialogue.length?s.dialogue.slice(-4).map(d=>d.speaker+': '+d.text).join('\n'):s.line;
+    const voices=Array.isArray(s.dialogue)&&s.dialogue.length?s.dialogue.slice(-4).map(d=>d.speaker+': '+spokenOnly(d.text)).join('\n'):spokenOnly(s.line);
     if(readerCopy)readerCopy.textContent=[typeof tlsVisibleSceneBeat==='function'?tlsVisibleSceneBeat(s):s.text,voices].filter(Boolean).join('\n\n');
     if(readerTitle)readerTitle.textContent='NARRATOR · '+String(w?.title||'NIGHTFALL').toUpperCase();
   }
@@ -268,14 +272,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const title=head?.querySelector('.nf-cinema-title');if(title)title.textContent=s.label||s.title||w.title;
     const count=head?.querySelector('.nf-cinema-count');if(count)count.textContent=String((Number(p.count)||0)+1);
     const actionEcho=$('nfCinemaActionEcho');
-    if(actionEcho){const echo=s.playerAction?playerActionAnchor(s.playerAction,s.playerActionMode||'Do'):'';actionEcho.textContent=echo;actionEcho.hidden=!echo}
+    // Player actions stay in the save and transcript, but are integrated into
+    // narration rather than repeated as a separate "You:" line.
+    if(actionEcho){actionEcho.textContent='';actionEcho.hidden=true}
     const dialogue=$('nfCinemaDialogue');
     if(dialogue){
       const lines=Array.isArray(s.dialogue)?s.dialogue.filter(d=>d&&d.speaker&&d.text).slice(-4):[];
       dialogue.replaceChildren();dialogue.hidden=!lines.length;
       for(const line of lines){
         const row=el('div','nf-dialogue-line');
-        row.append(el('span','nf-dialogue-speaker',String(line.speaker).slice(0,60)),el('p','nf-dialogue-text',String(line.text).slice(0,300)));
+        row.append(el('span','nf-dialogue-speaker',String(line.speaker).slice(0,60)),el('p','nf-dialogue-text',spokenOnly(line.text).slice(0,300)));
         dialogue.append(row);
       }
       if(document.body.classList.contains('nf-has-dialogue')!==!!lines.length)document.body.classList.toggle('nf-has-dialogue',!!lines.length);
@@ -667,6 +673,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // from the selected on-device model to online text generation.
     const online=(typeof tlsOnlineAI==='function'?tlsOnlineAI():true)&&navigator.onLine!==false;
     if(!online)return generateOffline();
+    // Retrieve the relevant lifetime archive for THIS save before each online turn.
+    // Recent prompt snippets alone lose early relationships and item handoffs.
+    let longTermRecall='';
+    try{longTermRecall=await window.NightFallMemory?.recall?.({
+      action,sceneText:String(c.current?.text||'').slice(-450),limit:10
+    })||''}catch(e){console.warn('NIGHTFALL MEMORY: online recall unavailable',String(e?.name||'error'))}
     // Keep older hosted /api/story deployments compatible until the new action
     // endpoint is deployed. The new endpoint also receives the action directly.
     const actionLabel=playerActionLabel(action,chosenMode);
@@ -694,7 +706,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       'Each beat: 1–2 concise narration sentences, 1 specific NPC reaction (2 only if necessary), then a meaningful change in circumstance. Never pad a single attack, chase, standoff or argument across endless scenes: by the third beat, resolve it or materially change the stakes. Do not restock defeated enemies without explicit story justification. Respect the player’s exact action scope and ownership. Preserve established character identities and facts. Options must fit the scene and never spoil outcomes.',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
-    const context={...c,visualPlan,
+    const context={...c,visualPlan,remembered:longTermRecall.slice(-3400),
       priorScene:{label:String(c.current?.label||'').slice(0,100),
         text:String(c.current?.text||'').slice(-850),line:String(c.current?.line||'').slice(0,310),
         speaker:String(c.current?.speaker||'').slice(0,75)},
@@ -839,7 +851,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const generated=shortNarration(data.narrative||data.text);
       const spoken=String(data.line||'').trim();
       const rawDialogue=Array.isArray(data.dialogue)?data.dialogue.filter(d=>d&&typeof d.speaker==='string'&&typeof d.text==='string').slice(0,2):[];
-      const replies=rawDialogue.map(d=>({speaker:d.speaker.slice(0,60),text:d.text.slice(0,190),emotion:String(d.emotion||'').slice(0,50)}));
+      const replies=rawDialogue.map(d=>({speaker:d.speaker.slice(0,60),text:spokenOnly(d.text).slice(0,190),emotion:String(d.emotion||'').slice(0,50)}));
       if(!replies.length&&spoken)replies.push({speaker:String(data.speaker||previous?.speaker||'Character').slice(0,60),text:spoken.slice(0,240),emotion:''});
       // Even if an older server forgets to mention an unusual roleplay action,
       // the chosen attempt cannot disappear from the new visible scene.

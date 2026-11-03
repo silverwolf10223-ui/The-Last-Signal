@@ -96,26 +96,37 @@ function classifyProviderFailure(status,payload={},requestId=''){
  return Object.assign(Error(message),{status:publicStatus,code,upstreamCode});
 }
 
-export async function streamLifeImage(prompt,req,onImage){
+export async function streamLifeImage(prompt,req,onImage,options={}){
  if(typeof prompt!=='string'||prompt.trim().length<10)throw Object.assign(Error('A meaningful Life scene is required.'),{status:400,code:'invalid_scene'});
  if(typeof onImage!=='function')throw Error('Image stream receiver required');
  if(!isLifeImageReady())throw Object.assign(Error('OpenAI Life artwork needs the server API key and durable monthly budget storage configured.'),{status:503,code:'life_not_configured'});
- const allowance=await reserveImage(req);
+ let allowance=await reserveImage(req);
  const started=Date.now();
-  let response;
-  try{
-    response=await fetch('https://api.openai.com/v1/images/generations',{
-      method:'POST',
-      headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:STREAM_MODEL,prompt:prompt.slice(0,4400),size:IMAGE_SIZE,
-        quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,
-        stream:true,partial_images:1}),
-      signal:AbortSignal.timeout(90000)
-    });
-    if(!response.ok){
-      let payload={};try{payload=await response.json()}catch(_){}
-      throw classifyProviderFailure(response.status,payload,response.headers?.get?.('x-request-id'));
-    }
+ let response;
+ try{
+   let picturePrompt=prompt;
+   for(let attempt=0;attempt<2;attempt++){
+     response=await fetch('https://api.openai.com/v1/images/generations',{
+       method:'POST',
+       headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
+       body:JSON.stringify({model:STREAM_MODEL,prompt:picturePrompt.slice(0,4400),size:IMAGE_SIZE,
+         quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,
+         stream:true,partial_images:1}),
+       signal:AbortSignal.timeout(90000)
+     });
+     if(response.ok)break;
+     let payload={};try{payload=await response.json()}catch(_){}
+     const failure=classifyProviderFailure(response.status,payload,response.headers?.get?.('x-request-id'));
+     const safer=String(options.safeFallbackPrompt||'').trim();
+     if(attempt===0&&failure.code==='content_filtered'&&safer.length>=80&&safer.length<=2900&&safer!==picturePrompt){
+       // Reserve this second paid attempt independently; never bypass the Life monthly cap.
+       allowance=await reserveImage(req);
+       picturePrompt=safer;
+       console.info('NightFall Life: one non-explicit scene-art retry reserved');
+       continue;
+     }
+     throw failure;
+   }
     if(!response.body)throw Object.assign(Error('OpenAI did not open an image stream.'),{status:502,code:'provider_unavailable'});
     let buffer='',finalImage=false,firstPreviewMs=null;
     const decoder=new TextDecoder();

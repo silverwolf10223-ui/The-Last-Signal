@@ -288,13 +288,44 @@
   }
   function memoryPanel(area) {
     const ctx=context(),c=ensure(ctx);if(!c)return;
+    const facts=Array.isArray(ctx.run.nfDirectorFacts)?ctx.run.nfDirectorFacts:[];
     area.replaceChildren();
-    area.append(node('h3','','Story Memories'),node('p','tls-section-note','Events are saved in this playthrough, including small moments and conversations.'));
-    if (!c.memories.length) area.append(node('p','tls-card','The first new story moment will appear here.'));
-    for (const m of c.memories.slice(0,45)) {
+    area.append(node('h3','','Story Memories'),node('p','tls-section-note','Events stay in this save. Lock a verified important fact to require the story AI to preserve it in future scenes.'));
+    const pinned=node('section','nf-locked-facts');
+    pinned.append(node('h4','','Locked Important Facts'));
+    if(!facts.length)pinned.append(node('p','tls-section-note','No facts locked yet. Choose a memory below to pin a specific event, person, item or promise.'));
+    for(const fact of facts.slice(-40)){
+      const row=node('article','nf-memory-card');
+      const unlock=node('button','btn','Unlock');
+      unlock.type='button';unlock.setAttribute('aria-label','Unlock fact: '+String(fact).slice(0,80));
+      unlock.onclick=()=>{
+        ctx.run.nfDirectorFacts=facts.filter(value=>value!==fact);
+        if(typeof saveProgress==='function')saveProgress();
+        memoryPanel(area);
+      };
+      row.append(node('p','',fact),unlock);pinned.append(row);
+    }
+    area.append(pinned);
+    if(!c.memories.length)area.append(node('p','tls-card','The first new story moment will appear here.'));
+    for(const m of c.memories.slice(0,45)){
       const card=node('article','nf-memory-card');
       card.append(node('strong','',m.title),node('small','',m.action||'Story progressed'),node('p','',m.narrative));
-      area.append(card);
+      const lock=node('button','btn','Lock important fact');
+      lock.type='button';
+      lock.onclick=()=>{
+        const suggestion=String(m.narrative||m.action||m.title||'').replace(/\s+/g,' ').trim().slice(0,200);
+        const raw=window.prompt('State one true, permanent fact from this memory. It will be enforced in future scenes of this save.',suggestion);
+        if(raw===null)return;
+        const fact=clip(raw,210);
+        if(fact.length<12){window.alert('Enter a clear fact of at least 12 characters.');return}
+        const latest=Array.isArray(ctx.run.nfDirectorFacts)?ctx.run.nfDirectorFacts:[];
+        if(!latest.some(value=>String(value).toLowerCase()===fact.toLowerCase())){
+          ctx.run.nfDirectorFacts=[...latest,fact].slice(-40);
+          if(typeof saveProgress==='function')saveProgress();
+        }
+        memoryPanel(area);
+      };
+      card.append(lock);area.append(card);
     }
   }
   function peoplePanel(area) {

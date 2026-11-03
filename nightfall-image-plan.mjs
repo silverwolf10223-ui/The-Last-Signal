@@ -22,11 +22,12 @@ function sceneDetails(body){
   const direction=normalizeSafeText(body?.visualDirection,500);
   const line=normalizeSafeText(body?.line,100);
   const cast=characterCast(body);
+  const equipment=normalizeSafeText(body?.equipment,800);
   const genre=normalizeSafeText(body?.genre,85).replace(/\b(?:ecchi|ecci)\b/gi,'adult romance');
   const prior=body?.playerSpace&&typeof body.playerSpace==='object'&&!Array.isArray(body.playerSpace)?
     clean(JSON.stringify(body.playerSpace),380):'';
   const keepPriorSpatial=!currentMovement.test(narrative+' '+direction);
-  return {location,title,hero,speaker,gender,narrative,direction,line,cast,genre,prior:keepPriorSpatial?prior:'',age:personAge(body)};
+  return {location,title,hero,speaker,gender,narrative,direction,line,cast,equipment,genre,prior:keepPriorSpatial?prior:'',age:personAge(body)};
 }
 export function buildSceneImagePrompt(body={}){
   const s=sceneDetails(body);
@@ -39,6 +40,7 @@ export function buildSceneImagePrompt(body={}){
     'HIGHEST PRIORITY — SHOW THIS CURRENT SCENE, NOT A COVER, MEMORY OR GENERIC ROMANCE POSE:',
     'CURRENT ACTION AND ON-SCREEN FACTS: '+(s.narrative||s.title||'An unfolding story beat')+'.',
     'RECURRING CHARACTER IDENTITY: '+(s.cast||'Use each established face, hairstyle, eye color, build and clothing')+'.',
+    'KNOWN ITEM OWNERSHIP (not every owned item must be shown): '+(s.equipment||'Only previously established items')+'. Never invent an extra gun, pepper spray, knife or other weapon. A pistol never becomes pepper spray, and one weapon must not become two.',
     'CURRENT STAGE AND CAMERA DIRECTION: '+(s.direction||'Show the actors completing the described immediate action')+'.',
     'CURRENT LOCATION: '+s.location+'. '+(s.title?'Moment: '+s.title+'.':''),
     'ACTOR OWNERSHIP: The protagonist is '+s.hero+(s.gender?' ('+s.gender+')':'')+'. '+(s.speaker?'Current speaking character is '+s.speaker+'. ':'')+'Only the named actor performs each stated action. A person holding an object stays that person. Do not substitute a different tool or weapon.',
@@ -51,16 +53,23 @@ export function buildSceneImagePrompt(body={}){
 }
 export function buildSafeSceneRetryPrompt(body={}){
   const s=sceneDetails(body);
-  // A provider-filtered request may be retried once with a safe visual wording;
-  // keep the concrete scene and object ownership, never replace it with a generic chat.
+  // This is a distinct, non-sexual composition after a provider rejection.
+  // Deliberately omit the rejected raw intimate action and stage direction.
+  const ageRule=s.age!==null&&s.age<18?
+    'If any character is under 18, portray only age-appropriate non-romantic physical interaction.':
+    'Every depicted romantic character is a visibly adult person aged 18 or older.';
+  const sensitive=/\b(?:hips?|thighs?|breasts?|chest|lap|waist|cuddl\w*|snuggl\w*|kiss\w*|touch\w*|undress\w*|naked|nude|sexual\w*|blood\w*|gore|severed|tortur\w*)\b/i.test(s.narrative+' '+s.direction);
+  const safeAction=sensitive?
+    'Show the immediate nonsexual facial and environmental reaction to the current story beat; do not restage intimate or graphic contact.':
+    'ACTUAL NONEXPLICIT ACTION: '+s.narrative+'. CAMERA: '+s.direction+'.';
   return [
-    'Complete finished, beautifully detailed 2D anime visual novel illustration, portrait 2:3.',
-    'Crisp expressive faces, accurate anatomy, polished color, detailed background, clean final shading.',
-    'Depict the current location '+s.location+'.',
-    'Current action and physical objects: '+normalizeSafeText(s.narrative,700)+'.',
-    'Stage direction: '+normalizeSafeText(s.direction,430)+'.',
-    'Character identities: '+(s.cast||s.hero+' and '+s.speaker)+'.',
-    'Show each named character in their described position holding only their own props. Fully clothed, non-explicit depiction.',
-    'The CURRENT action takes precedence over earlier positions. No invented objects, duplicate people, captions or unfinished art.'
+    'Finished realistic 2D anime visual novel frame in portrait 2:3; detailed clean linework and painted background.',
+    'CURRENT SCENE LOCATION: '+s.location+'. Preserve its weather, lighting, architecture and setting.',
+    'ESTABLISHED CAST: '+(s.cast||[s.hero,s.speaker].filter(Boolean).join(' and '))+'. Keep their exact established faces, hairstyles, body builds and clothes.',
+    'KNOWN PROP OWNERSHIP: '+(s.equipment||'No additional invented props')+'. Show no unmentioned guns, sprays or weapons.',
+    safeAction,
+    'Show fully clothed characters with expressive eyes and distinct reactions, natural hands and believable anatomy.',
+    'No sexualized pose, nudity, intimate touching or implied sexual activity. '+ageRule,
+    'This is the same story and place, not a cover image or unrelated scene. No captions, text, duplicate people or unfinished sketches.'
   ].join(' ').replace(/\s+/g,' ').slice(0,2900);
 }

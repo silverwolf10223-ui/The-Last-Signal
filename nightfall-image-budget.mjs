@@ -120,7 +120,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400,code:'invalid_scene'});
   if(!imageReady())throw Object.assign(Error('NightFall online artwork is not configured.'),{status:503,code:'provider_unavailable'});
   if(typeof onImage!=='function')throw Error('Image stream receiver required');
-  if(isLifeStory(req))return streamLifeImage(prompt,req,onImage);
+  if(isLifeStory(req))return streamLifeImage(prompt,req,onImage,{safeFallbackPrompt:options.safeFallbackPrompt});
   if(!process.env.RUNWARE_API_KEY)throw Object.assign(Error('Runware Dungeon artwork is not configured.'),{status:503,code:'provider_unavailable'});
   const reference=validateReference(req?.body?.imageReference);
   rateCheck(req);

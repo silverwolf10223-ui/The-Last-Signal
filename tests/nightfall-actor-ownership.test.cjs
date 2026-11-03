@@ -106,4 +106,31 @@ const streamRoute=server.slice(server.indexOf("app.post('/api/story-stream'"));
 assert.ok(streamRoute.indexOf('await enforceCommandOwnership(')>=0&&
   streamRoute.indexOf('await enforceCommandOwnership(')<streamRoute.indexOf("kind:'visual'"),
   'the story must be validated before displaying its art');
+const normalizedStart=server.indexOf('function normalizeStory(');
+const normalizedEnd=server.indexOf('function dungeonOutcomeDrift(',normalizedStart);
+const normalizedScope={
+ clean:(v,n=500)=>String(v??'').trim().slice(0,n),
+ cleanPlayerSpace:value=>value||{},
+ isWeaponWarning:()=>false,removeRepeatedWeaponWarning:value=>value,encounterEnded:()=>false
+};
+vm.runInNewContext(server.slice(normalizedStart,normalizedEnd)+'\nthis.normalize=normalizeStory;',normalizedScope);
+const correctedAim=normalizedScope.normalize(JSON.stringify({
+ narrative:"Claire braces against the hotel room door as the handle twists and wood begins to crack.",
+ speaker:'Claire',line:'*grim determination* They are trying to break in.',
+ dialogue:[{speaker:'Claire',text:'*grim determination* They are trying to break in.'}],
+ visualPrompt:'Claire braces the door with pepper spray.'
+}),{
+ allowed:[],aimingOnly:true,latestAction:'*aiming at the door*',protagonist:'Kolt',
+ recentUtterances:[],playerSpace:{},current:{speaker:'Claire'}
+});
+assert.match(correctedAim.narrative,/Kolt steadies their aim on the door/,'player aiming is acknowledged even when NPC acts');
+assert.match(correctedAim.visualPrompt,/Kolt aims at the door/,'image prompt depicts player aim');
+assert.equal(correctedAim.dialogue[0].text,'They are trying to break in.','NPC stage directions do not render as speech');
+assert.equal(correctedAim.line,'','identical secondary NPC line is not duplicated');
+assert.match(client,/actionEcho\.hidden=true/,'the app hides separate repeated player action captions');
+const continuityUI=fs.readFileSync('nightfall-continuity.js','utf8');
+assert.match(continuityUI,/Locked Important Facts/,'Memory drawer must support explicit fact locks');
+assert.match(continuityUI,/nfDirectorFacts=\[\.\.\.latest,fact\]/,'Locked fact must persist with this save');
+assert.match(client,/remembered:longTermRecall\.slice/,'Online generation receives recalled lifetime events');
+assert.match(server,/rememberedEvents,playerSpace/,'Server passes recalled lifetime events to the story model');
 console.log('NightFall NPC command, driver, actor ownership and friendly-fire regressions passed');
