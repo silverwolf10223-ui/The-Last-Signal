@@ -77,18 +77,32 @@ async function runwareTask(task,timeoutMs=15_000){
 }
 export async function getImageBudget(){
   if(!imageReady())throw Object.assign(Error('Runware artwork is not configured.'),{status:503});
-  const task={taskType:'accountManagement',taskUUID:randomUUID(),operation:'getDetails'};
-  const response=await runwareTask(task,12_000);
-  const details=response?.data?.find?.(x=>x?.taskType==='accountManagement');
-  const amount=Number(details?.balance?.amount),currency=details?.balance?.currency;
-  if(!Number.isFinite(amount)||currency!=='USD')
-    throw Object.assign(Error('Runware wallet balance is temporarily unavailable.'),{status:503});
-  return {billingMode:'prepaid-runware',provider:'runware',balanceUSD:amount,
-    remainingCents:Math.max(0,Math.round(amount*100)),limitCents:null,reservedCents:null,
-    // Legacy APKs display these fields in their old budget dialog.
-    // Informational only; all artwork spending remains prepaid at Runware.
-    availableRequests:'Prepaid wallet $'+amount.toFixed(2),month:'No monthly cap',autoTopUpManagedBy:'Runware Dashboard',
-    note:'One-time prepaid wallet. No NightFall monthly artwork limit. Artwork stops when Runware credits run out.'};
+  let amount=null;
+  try{
+    const task={taskType:'accountManagement',taskUUID:randomUUID(),operation:'getDetails'};
+    const response=await runwareTask(task,8_000);
+    const details=response?.data?.find?.(x=>x?.taskType==='accountManagement');
+    const raw=details?.balance?.amount,reported=Number(raw),currency=details?.balance?.currency;
+    if(raw===undefined||raw===null||!Number.isFinite(reported)||currency!=='USD')
+      throw Object.assign(Error('Runware did not provide wallet balance details.'),{status:503,code:'balance_unavailable'});
+    amount=reported;
+  }catch(error){
+    // Balance introspection is informational. An unavailable account-management
+    // endpoint must never disable paid generation or invalidate the device code.
+    // Runware enforces prepaid credits on the actual imageInference request.
+    console.warn('NightFall prepaid balance lookup unavailable',{
+      code:String(error?.code||'unknown').slice(0,55),status:Number(error?.status)||null
+    });
+  }
+  const balanceAvailable=amount!==null;
+  return {billingMode:'prepaid-runware',provider:'runware',
+    balanceUSD:amount,balanceUnavailable:!balanceAvailable,
+    remainingCents:balanceAvailable?Math.max(0,Math.round(amount*100)):null,
+    limitCents:null,reservedCents:null,
+    // Older Android APKs display this message in the legacy budget dialog.
+    availableRequests:balanceAvailable?'Prepaid wallet $'+amount.toFixed(2):'Prepaid wallet (balance check unavailable)',
+    month:'No monthly cap',autoTopUpManagedBy:'Runware Dashboard',
+    note:'One-time prepaid wallet. Generation requests check remaining credits at Runware. No NightFall monthly artwork limit.'};
 }
 function validateReference(raw){
   if(raw==null||raw==='')return null;

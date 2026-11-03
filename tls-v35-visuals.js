@@ -20,6 +20,7 @@ const hotArt=new Map();let writesSinceSweep=0;
 const pendingPictures=new Map();
 const previewListeners=new Map();
 const savingPictures=new Set();
+let rememberedArtCode='',artAuthRejected=false;
 // A streamed story beat supplies its binding visual plan before the rest of
 // the dialogue. Start exactly ONE image request and attach it to the eventual
 // scene ID. Never substitute an unrelated cached picture.
@@ -209,7 +210,27 @@ async function pinCreatureReference(w,run,sceneText,image){
 function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||''].join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
-function accessCode(){try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||''}catch(_){return ''}}
+function accessCode(){
+ try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||rememberedArtCode||''}
+ catch(_){return rememberedArtCode||''}
+}
+function rememberArtCode(raw){
+ const code=String(raw||'').trim();if(code.length<16)return false;
+ rememberedArtCode=code;artAuthRejected=false;
+ try{
+  localStorage.setItem(CODE,code);localStorage.setItem(STUDIO_CODE,code);
+  return localStorage.getItem(CODE)===code;
+ }catch(_){return false}
+}
+function changeArtAccessCode(){
+ const entered=prompt('Enter your NightFall picture access code. NightFall will remember it on this phone. Do not enter your Runware API key.');
+ if(entered===null)return false;
+ if(entered.trim().length<16){alert('The picture access code needs at least 16 characters.');return false}
+ const persisted=rememberArtCode(entered);
+ if(!persisted)alert('Phone storage could not save the picture code; it will work only until this page closes. Check Android app storage settings.');
+ lastRequestedKey='';currentArtKey='';updateButton();
+ return true;
+}
 function canGenerate(){try{return accessCode().length>=16&&navigator.onLine!==false}catch(_){return false}}
 function requestPicture(key,payload,onPreview){
  if(pendingPictures.has(key)){
@@ -229,13 +250,17 @@ function requestPicture(key,payload,onPreview){
     method:'POST',headers,body:JSON.stringify(payload)
    });
    const data=await response.json();
-   if(!response.ok||!data.image){const failure=Error(data.error||'Picture generation failed');failure.code=data.code||'';throw failure;}
+   if(!response.ok||!data.image){
+    if(response.status===401)artAuthRejected=true;
+    const failure=Error(data.error||'Picture generation failed');failure.code=response.status===401?'invalid_access_code':(data.code||'');throw failure;
+   }
    if(!safePicture(data.image))throw Error('Invalid picture response');
    return data;
   }
   if(!response.ok){
    const data=await response.json().catch(()=>({}));
-   const failure=Error(data.error||'Picture generation failed');failure.code=data.code||'';throw failure;
+   if(response.status===401)artAuthRejected=true;
+   const failure=Error(data.error||'Picture generation failed');failure.code=response.status===401?'invalid_access_code':(data.code||'');throw failure;
   }
   if(!response.body?.getReader)throw Error('This Android WebView cannot read live scene images');
   const reader=response.body.getReader(),decoder=new TextDecoder();
@@ -489,35 +514,37 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
 }
 function updateButton(){if(!button)return;button.textContent=accessCode().length<16?'✦ Art: Connect':'✦ Art: Online';button.setAttribute('aria-pressed',canGenerate()?'true':'false')}
 async function setToggle(){
- if(accessCode().length<16){
-  const entered=prompt('Enter the NightFall picture access code from your online art server. This is NOT your OpenAI API key.');
-  if(entered===null)return;
-  if(entered.trim().length<16){alert('The picture access code must be at least 16 characters. Configure TLS_IMAGE_ACCESS_CODE on the server first.');return}
-  localStorage.setItem(CODE,entered.trim());localStorage.setItem(STUDIO_CODE,entered.trim());lastRequestedKey='';currentArtKey='';updateButton();paint();return;
+ if(accessCode().length<16||artAuthRejected){
+  if(changeArtAccessCode()){lastRequestedKey='';currentArtKey='';paint();}
+  return;
  }
- try{
-  if(!await cappedGatewayReady())throw Error(gatewayMessage||'The Runware prepaid artwork server needs an update.');
-  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget',{headers:{'X-TLS-Image-Code':accessCode()}});
-  const info=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(info.error||'Picture server is not ready');
-  alert('NightFall Runware prepaid artwork\nWallet balance: $'+(Number(info.balanceUSD)||0).toFixed(2)+'\nNo NightFall monthly artwork limit. Top up only when needed; keep automatic top-up disabled in Runware if you want a strict spending limit.');
-  const w=activeWorld(),s=activeState(),scene=getScene();
-  if(!w||!s||!scene||!document.body.classList.contains('playing'))return;
+ const w=activeWorld(),s=activeState(),scene=getScene();
+ if(w&&s&&scene&&document.body.classList.contains('playing')&&s.aiScenes?.[s.scene||w.start||'start']){
   const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);
   if(pendingPictures.has(key)||savingPictures.has(key)||(prefetchedActions.get(id)?.promise&&!prefetchedActions.get(id)?.image)){
-   alert('Scene artwork is still generating or saving. Please try again when it finishes.');return;
+   alert('This scene picture is still generating or being saved. Please try again after it finishes.');return;
   }
-  if(!s.aiScenes?.[id]){alert('This is bundled story art, not generated art. Only custom scene images can be regenerated here.');return;}
-  if(!confirm('Regenerate the artwork for this scene? This replaces only its saved picture, keeps the story and saves untouched, and spends a small amount of your Runware balance.'))return;
-  prefetchedActions.delete(id);
-  await cacheDelete(key);
-  lastRequestedKey='';currentArtKey='';paint();
- }catch(error){
-  const message=String(error.message).slice(0,180);
-  alert('Online art setup: '+message+'\nCheck the image service settings on Render.');
-  if(!/UPDATE THE RENDER|ENABLE IMAGE BUDGET|IMAGE SERVER UNAVAILABLE/i.test(message)&&confirm('Replace the saved picture access code?')){
-   localStorage.removeItem(CODE);localStorage.removeItem(STUDIO_CODE);updateButton();
+  if(!confirm('Regenerate this scene picture? The story and save stay unchanged; this uses your prepaid Runware credits.')){
+   if(confirm('Change the saved NightFall picture access code instead?'))changeArtAccessCode();
+   return;
   }
+  prefetchedActions.delete(id);await cacheDelete(key);
+  lastRequestedKey='';currentArtKey='';paint();return;
+ }
+ // Wallet information is optional: an account lookup must never erase the
+ // saved code or prevent a legitimate imageInference request.
+ try{
+  const response=await fetch(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget',
+   {headers:{'X-TLS-Image-Code':accessCode()},signal:AbortSignal.timeout(5000)});
+  const info=await response.json().catch(()=>({}));
+  if(response.status===401){artAuthRejected=true;alert('Your saved picture access code was rejected. Enter an updated code.');changeArtAccessCode();return;}
+  if(!response.ok||info.balanceUnavailable||info.balanceUSD===null||info.balanceUSD===undefined){
+   alert('Runware prepaid art is connected. Your wallet balance is temporarily unavailable, but image generation can still be attempted. Your access code remains saved.');return;
+  }
+  alert('NightFall Runware prepaid artwork'+String.fromCharCode(10)+'Wallet balance: $'+Number(info.balanceUSD).toFixed(2)+
+   String.fromCharCode(10)+'No monthly limit. Credits are used only when an image successfully generates.');
+ }catch(_){
+  alert('Wallet balance could not be checked right now. Your picture access code is still saved; try generating artwork normally.');
  }
 }
 function attach(){if(attached)return;const a=artElement();if(!a)return;attached=true;
@@ -543,7 +570,7 @@ function attach(){if(attached)return;const a=artElement();if(!a)return;attached=
  bodyObserver=new MutationObserver(()=>{if(!document.body.classList.contains('playing')){if(packId||currentObjectUrl||currentArtKey)clearScene();return}paint()});
  bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const toolbar=document.querySelector('#stage');
- if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Connect Runware or check prepaid wallet balance';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
+ if(toolbar&&!document.getElementById('tlsLiveSceneArtButton')){button=document.createElement('button');button.id='tlsLiveSceneArtButton';button.className='btn';button.type='button';button.style.cssText='position:absolute;right:13px;top:calc(140px + env(safe-area-inset-top));z-index:36;font-size:11px;padding:7px 9px;min-height:34px;background:#14243b88;backdrop-filter:blur(9px)';button.title='Regenerate this scene picture or manage the remembered art access code';button.addEventListener('click',setToggle);toolbar.append(button);updateButton()}
  paint();log('Per-story image pack engine ready');
 }
 window.TLSVisuals={paintScene:paint,packImages,sceneKey,clear:clearScene,attach,
