@@ -65,7 +65,7 @@ const svStart=server.indexOf('function sceneLocationChanged(');
 const svEnd=server.indexOf('function recoverPhysicalDetails(',svStart);
 assert.ok(svStart>0&&svEnd>svStart,'server drift helpers must exist');
 const serverScope={clean:(v,max=500)=>String(v??'').trim().slice(0,max)};
-vm.runInNewContext(server.slice(svStart,svEnd)+'\nthis.invalid=unauthorizedBlanket;',serverScope);
+vm.runInNewContext(server.slice(svStart,svEnd)+'\nthis.invalid=unauthorizedBlanket;this.relocated=unearnedRelocation;',serverScope);
 const source={current:hotel,playerSpace:{location:hotel.label,covering:'one shared blanket over both people'},
  latestAction:'What do you think we should do?',blanketAuthorized:true};
 assert.equal(serverScope.invalid({label:rooftop.label,
@@ -79,6 +79,17 @@ assert.equal(serverScope.invalid({label:hotel.label,narrative:'Claire tucks the 
 assert.equal(serverScope.invalid({label:rooftop.label,narrative:'Kolt carries the blanket from the hotel up the stairs.'},
  {...source,latestAction:'Carry the blanket with me'}),false,
  'explicitly transporting an existing blanket must be allowed');
+assert.equal(serverScope.relocated({label:rooftop.label,
+ narrative:'Claire pulls the blanket closer while looking toward the distant skyline.'},source),true,
+ 'a spoken question must not instantly teleport the story from hotel to rooftop');
+assert.equal(serverScope.relocated({label:rooftop.label,narrative:'Kolt and Claire climb the stairs to the rooftop.'},source),false,
+ 'an on-page physical journey can legitimately change the setting');
+assert.equal(serverScope.relocated({label:rooftop.label,narrative:'Claire scans the rooftop.'},
+ {...source,latestAction:'Walk upstairs with Claire'}),false,
+ 'player-approved travel can change the setting');
+assert.match(server,/const relocationError=unearnedRelocation\(result,source\)/,
+ 'server must validate location jumps before committing a scene');
+
 assert.match(server,/const coveringError=unauthorizedBlanket\(result,source\)/,
  'the provider correction path must invoke the prop guard');
 assert.match(server,/CURRENT SAVE OBJECT CHECK/,'story AI receives per-save prop rules');
