@@ -1,0 +1,128 @@
+/* NightFall Life / New Life artwork: earlier OpenAI image stream,
+ * with durable, atomic request allowance. No keys in Android code.
+ * Reservation ceiling is NOT an OpenAI billing guarantee.
+ */
+const LIMIT_CENTS=1000;
+const RESERVE_CENTS=10; // At most 100 reserved Life images per UTC month.
+const STREAM_MODEL='gpt-image-2.5-flare';
+const IMAGE_SIZE='768x1152';
+const IMAGE_FORMAT='jpeg';
+const IMAGE_COMPRESSION=90;
+const EXPIRE_SECONDS=120*24*60*60;
+const RESERVE_SCRIPT=`
+local spent = tonumber(redis.call('GET', KEYS[1]) or '0')
+local reserve = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+if spent + reserve > limit then return -1 end
+local rate = tonumber(redis.call('GET', KEYS[2]) or '0')
+if rate >= 4 then return -2 end
+local newRate = redis.call('INCR', KEYS[2])
+if newRate == 1 then redis.call('EXPIRE', KEYS[2], 60) end
+local total = redis.call('INCRBY', KEYS[1], reserve)
+if spent == 0 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3])) end
+return total`;
+export const isLifeStory=req=>String(req?.body?.storyId??req?.query?.storyId??'')==='nightfall-my-life';
+export function isLifeImageReady(){
+ return Boolean(process.env.OPENAI_API_KEY&&process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
+}
+
+const month=()=>new Date().toISOString().slice(0,7);
+const monthKey=()=>`nightfall:image:reserved:${month()}`;
+function budget(spent,reserveCents=RESERVE_CENTS) {
+  const cents=Math.max(0,Number(spent)||0);
+  return {billingMode:'openai-capped',provider:'openai',month:month(),limitCents:LIMIT_CENTS,reservedCents:cents,
+    remainingCents:Math.max(0,LIMIT_CENTS-cents),
+    reservationPerImageCents:reserveCents,
+    availableRequests:Math.max(0,Math.floor((LIMIT_CENTS-cents)/reserveCents)),
+    note:'Conservative monthly request reservations, not an actual billing ceiling. Check OpenAI account usage and set provider-side limits.'};
+}
+
+async function command(parts){
+  const endpoint=new URL(process.env.UPSTASH_REDIS_REST_URL||'https://missing.invalid');
+  if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password)throw Error('Invalid Upstash URL');
+  const response=await fetch(endpoint,{method:'POST',headers:{
+    Authorization:'Bearer '+process.env.UPSTASH_REDIS_REST_TOKEN,
+    'Content-Type':'application/json'
+  },body:JSON.stringify(parts),signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error('Budget database is unavailable');
+  const result=await response.json();
+  if(result.error)throw Error('Budget database rejected the operation');
+  return result.result;
+}
+
+export async function getLifeImageBudget(){
+  if(!isLifeImageReady())throw Object.assign(Error('Capped artwork is not configured'),{status:503});
+  try{return budget(await command(['GET',monthKey()]))}
+  catch(_){throw Object.assign(Error('Cannot check artwork allowance. No image was requested.'),{status:503})}
+}
+
+async function reserveImage(req,reserveCents=RESERVE_CENTS){
+  const monthId=monthKey();
+  // Rate limit is global per month + caller IP, not per JavaScript instance.
+  const clientId=String(req.ip||req.socket?.remoteAddress||'unknown').slice(0,150);
+  let total;
+  try{total=Number(await command(['EVAL',RESERVE_SCRIPT,2,monthId,
+    `nightfall:life-image:rate:${month()}:${clientId}`,reserveCents,LIMIT_CENTS,EXPIRE_SECONDS]))}
+  catch(_){throw Object.assign(Error('Cannot verify the $10 allowance. No paid request was made.'),{status:503})}
+  if(total===-1)throw Object.assign(Error('Monthly artwork allowance reached. Existing saved images remain available.'),{status:429});
+  if(total===-2)throw Object.assign(Error('Too many artwork requests. Try again in one minute.'),{status:429});
+  if(!Number.isSafeInteger(total)||total<reserveCents)
+    throw Object.assign(Error('Artwork allowance check failed. No image was requested.'),{status:503});
+  return budget(total,reserveCents);
+}
+
+
+export async function streamLifeImage(prompt,req,onImage){
+ if(typeof prompt!=='string'||prompt.trim().length<10)throw Object.assign(Error('A meaningful Life scene is required.'),{status:400,code:'invalid_scene'});
+ if(typeof onImage!=='function')throw Error('Image stream receiver required');
+ if(!isLifeImageReady())throw Object.assign(Error('OpenAI Life artwork needs the server API key and durable monthly budget storage configured.'),{status:503,code:'life_not_configured'});
+ const allowance=await reserveImage(req);
+ const started=Date.now();
+  let response;
+  try{
+    response=await fetch('https://api.openai.com/v1/images/generations',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:STREAM_MODEL,prompt:prompt.slice(0,4400),size:IMAGE_SIZE,
+        quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,
+        stream:true,partial_images:1}),
+      signal:AbortSignal.timeout(90000)
+    });
+    if(!response.ok||!response.body)throw Error('Provider did not open a stream');
+    let buffer='',finalImage=false,firstPreviewMs=null;
+    const decoder=new TextDecoder();
+    const processEvent=async block=>{
+      const dataLines=block.split(/\r?\n/).filter(line=>line.startsWith('data:'));
+      if(!dataLines.length)return;
+      const data=dataLines.map(line=>line.slice(5).trimStart()).join('');
+      if(data==='[DONE]')return;
+      let event;try{event=JSON.parse(data)}catch(_){return}
+      if(event.type!=='image_generation.partial_image'&&event.type!=='image_generation.completed')return;
+      if(typeof event.b64_json!=='string'||event.b64_json.length>8_000_000||
+        event.b64_json.length<100||!/^[A-Za-z0-9+/=]+$/.test(event.b64_json))
+        throw Error('Provider returned an invalid image');
+      const kind=event.type==='image_generation.completed'?'final':'partial';
+      const format=['jpeg','png','webp'].includes(event.output_format)?event.output_format:IMAGE_FORMAT;
+      const elapsedMs=Date.now()-started;
+      if(kind==='partial'&&firstPreviewMs===null)firstPreviewMs=elapsedMs;
+      if(kind==='final')finalImage=true;
+      await onImage({kind,image:'data:image/'+format+';base64,'+event.b64_json,
+        generationMs:elapsedMs,firstPreviewMs,engine:STREAM_MODEL,billingMode:'openai-capped',
+        ...(kind==='final'?{budget:allowance}: {})});
+    };
+    for await(const chunk of response.body){
+      buffer+=decoder.decode(chunk,{stream:true});
+      if(buffer.length>12_000_000)throw Error('Provider image stream exceeded size limit');
+      let split;
+      while((split=/\r?\n\r?\n/.exec(buffer))){const block=buffer.slice(0,split.index);buffer=buffer.slice(split.index+split[0].length);await processEvent(block)}
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim())await processEvent(buffer);
+    if(!finalImage)throw Error('Provider finished without a final image');
+    console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started,provider:'openai'});
+    return {generationMs:Date.now()-started,firstPreviewMs};
+  }catch(error){
+    console.error('NightFall streamed image provider error',error?.status||'',String(error?.code||''));
+    throw Object.assign(Error('OpenAI Life image stream failed. The request allowance was reserved.'),{status:502,code:'provider_unavailable'});
+  }
+}
