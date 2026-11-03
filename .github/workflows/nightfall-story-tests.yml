@@ -35,3 +35,5 @@ jobs:
           node tests/nightfall-v83-director.cjs
           node tests/nightfall-v83-continuity.cjs
           node tests/nightfall-continuity.test.cjs
+          node tests/nightfall-dungeon-skills.test.cjs
+          node tests/nightfall-image-safe-retry.test.mjs
