@@ -73,6 +73,29 @@ async function reserveImage(req,reserveCents=RESERVE_CENTS){
 }
 
 
+function classifyProviderFailure(status,payload={},requestId=''){
+ const detail=payload?.error&&typeof payload.error==='object'?payload.error:{};
+ const upstreamCode=String(detail.code||'unknown').slice(0,70);
+ const upstreamType=String(detail.type||'unknown').slice(0,70);
+ const filtered=/^(?:moderation_blocked|content_policy_violation|safety_violation)$/.test(upstreamCode);
+ const quota=/^(?:insufficient_quota|billing_hard_limit_reached|quota_exceeded)$/.test(upstreamCode);
+ const code=filtered?'content_filtered':quota?'provider_quota':status===429?'rate_limited':
+   status===400?'invalid_scene':status===401||status===403?'provider_not_configured':'provider_unavailable';
+ const publicStatus=filtered?422:quota?503:status===429?429:status===400?400:
+   status===401||status===403?503:502;
+ console.warn('NightFall OpenAI image request rejected',{
+   httpStatus:status,providerCode:upstreamCode,providerType:upstreamType,
+   requestId:String(requestId||'').slice(0,70)
+ });
+ const message=filtered?'OpenAI filtered this scene illustration. The saved scene is unchanged.':
+   quota?'OpenAI image account quota needs attention. The saved scene is unchanged.':
+   status===429?'OpenAI is rate-limiting image requests; try again later.':
+   status===400?'OpenAI rejected the scene image request. Check the saved scene.':
+   status===401||status===403?'OpenAI image access needs attention on the server.':
+   'OpenAI could not finish this image.';
+ return Object.assign(Error(message),{status:publicStatus,code,upstreamCode});
+}
+
 export async function streamLifeImage(prompt,req,onImage){
  if(typeof prompt!=='string'||prompt.trim().length<10)throw Object.assign(Error('A meaningful Life scene is required.'),{status:400,code:'invalid_scene'});
  if(typeof onImage!=='function')throw Error('Image stream receiver required');
@@ -89,7 +112,11 @@ export async function streamLifeImage(prompt,req,onImage){
         stream:true,partial_images:1}),
       signal:AbortSignal.timeout(90000)
     });
-    if(!response.ok||!response.body)throw Error('Provider did not open a stream');
+    if(!response.ok){
+      let payload={};try{payload=await response.json()}catch(_){}
+      throw classifyProviderFailure(response.status,payload,response.headers?.get?.('x-request-id'));
+    }
+    if(!response.body)throw Object.assign(Error('OpenAI did not open an image stream.'),{status:502,code:'provider_unavailable'});
     let buffer='',finalImage=false,firstPreviewMs=null;
     const decoder=new TextDecoder();
     const processEvent=async block=>{
@@ -98,6 +125,8 @@ export async function streamLifeImage(prompt,req,onImage){
       const data=dataLines.map(line=>line.slice(5).trimStart()).join('');
       if(data==='[DONE]')return;
       let event;try{event=JSON.parse(data)}catch(_){return}
+      if(event.type==='error'||event.error)
+        throw classifyProviderFailure(Number(event.status)||502,event,'');
       if(event.type!=='image_generation.partial_image'&&event.type!=='image_generation.completed')return;
       if(typeof event.b64_json!=='string'||event.b64_json.length>8_000_000||
         event.b64_json.length<100||!/^[A-Za-z0-9+/=]+$/.test(event.b64_json))
@@ -123,7 +152,11 @@ export async function streamLifeImage(prompt,req,onImage){
     console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started,provider:'openai'});
     return {generationMs:Date.now()-started,firstPreviewMs};
   }catch(error){
-    console.error('NightFall streamed image provider error',error?.status||'',String(error?.code||''));
-    throw Object.assign(Error('OpenAI Life image stream failed. The request allowance was reserved.'),{status:502,code:'provider_unavailable'});
+    console.error('NightFall streamed image provider error',{
+      status:Number(error?.status)||502,code:String(error?.code||'stream_failed').slice(0,70),
+      cause:String(error?.message||'unknown').slice(0,110)
+    });
+    if(error?.status&&error?.code)throw error;
+    throw Object.assign(Error('OpenAI Life image stream failed. The scene is saved.'),{status:502,code:'provider_unavailable'});
   }
 }
