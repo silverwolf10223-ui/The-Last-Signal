@@ -213,8 +213,19 @@ async function pinCreatureReference(w,run,sceneText,image){
   await fetch(image).then(r=>r.blob()):null);
  if(blob&&blob.size<=3200000)await cachePut(key,w.id,blob);
 }
+function currentRunKey(){
+ try{return typeof activeSlotId!=='undefined'&&activeSlotId?String(activeSlotId).slice(0,100):''}
+ catch(_){return ''}
+}
+function currentRunTitle(w){
+ try{
+  const id=currentRunKey(),slot=id&&typeof getSlot==='function'?getSlot(id):null;
+  if(slot?.name)return String(slot.name).slice(0,120);
+ }catch(_){}
+ return String(w?.title||'Current story').slice(0,120);
+}
 function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||''].join('|');let hash=2166136261;
- for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return w.id+'|'+scene+'|'+(hash>>>0).toString(36);
+ for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return (currentRunKey()||'legacy')+'|'+w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
 function accessCode(){
  try{return localStorage.getItem(CODE)||localStorage.getItem(STUDIO_CODE)||rememberedArtCode||''}
@@ -327,7 +338,7 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
  prefetchedActions.set(sceneId,record);
  const payload={
    storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
-   story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
+   story:currentRunTitle(w),genre:w.genre,hero:s.character?.name||w.hero,
    heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
    previousNarrative:String(scene.nfNow||scene.text||'').slice(-1000),previousLabel:String(scene.label||'').slice(0,90),
     mood:scene.mood||w.tone,scene:sceneId,playerSpace:playerSpace||s.nfPlayerSpace||scene.playerSpace||null,
@@ -365,7 +376,7 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
    window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
   }
  };
- const key='prewarm|'+w.id+'|'+sceneId;
+ const key='prewarm|'+(currentRunKey()||'legacy')+'|'+w.id+'|'+sceneId;
  record.promise=(async()=>{
    const reference=await imageReferenceForMonster(w,s,visualPrompt);
    if(reference){payload.imageReference=reference;delete payload.imageIdentitySeed;}
@@ -486,7 +497,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const data=await requestPicture(key,{
     ...(reference?{imageReference:reference}:{}),
     key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
-    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
+    story:currentRunTitle(w),genre:w.genre,hero:s.character?.name||w.hero,
     heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
     previousNarrative:before?.narrative||'',previousLabel:before?.label||'',mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
