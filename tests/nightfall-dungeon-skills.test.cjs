@@ -60,7 +60,7 @@ assert.equal(combatRun.combat.enemy,combatRun.dungeon.currentRoom.enemy,'floor e
 const oldHP=combatRun.combat.hp;const bareGear=combatGear.filter(x=>!x.name.includes('Sword'));
 assert.equal(E.resolveAttempt(combatRun,'I swing the sword at the enemy',{mode:'Do',inventory:bareGear}).blocked,true);
 assert.equal(combatRun.combat.hp,oldHP,'unowned sword cannot inflict damage');
-combatRun.combat.hp=1;combatRun.hero.stats.agility=40;
+combatRun.combat.hp=1;combatRun.hero.stats.agility=42;
 const winningHit=E.resolveAttempt(combatRun,'I swing the sword at the enemy',{mode:'Do',inventory:combatGear});
 assert.equal(winningHit.pass,true);assert.equal(winningHit.victory,true);
 assert.equal(combatRun.combat,null);assert.equal(combatRun.dungeon.currentRoom.cleared,true);
@@ -76,17 +76,17 @@ assert.equal(progressRun.quests.filter(q=>q.status==='open').length,2,'vault ent
 E.descendDungeon(progressRun);
 assert.equal(progressRun.quests.find(q=>q.name==='Enter the Hollow Vault').status,'completed',
  'entering the first floor completes its quest');
-progressRun.combat.hp=1;progressRun.hero.stats.agility=40;
+progressRun.combat.hp=1;progressRun.hero.stats.agility=42;
 E.resolveAttempt(progressRun,'I swing the sword at the enemy',{mode:'Do',inventory:progressItems});
 assert.equal(progressItems.find(i=>i.name==='Vault Relic Shard').qty,1,'winning awards a real inventory shard');
 assert.equal(progressRun.dungeon.currentRoom.lootClaimed,true,'floor reward can only be collected once');
 const third=make(),thirdItems=[];E.seedDungeon(third,thirdItems);E.descendDungeon(third);
 third.combat=null;E.descendDungeon(third);third.combat=null;E.descendDungeon(third);
-third.combat.hp=1;third.hero.stats.agility=40;
+third.combat.hp=1;third.hero.stats.agility=42;
 E.resolveAttempt(third,'I swing the sword',{mode:'Do',inventory:thirdItems});
 assert.equal(thirdItems.find(i=>i.name==='Healing Potion').qty,2,'every third cleared floor rewards a healing potion');
 const boss=make(),bossItems=[];E.seedDungeon(boss,bossItems);boss.dungeon.floor=98;
-E.descendDungeon(boss);boss.combat.hp=1;boss.hero.stats.agility=40;
+E.descendDungeon(boss);boss.combat.hp=1;boss.hero.stats.agility=42;
 E.resolveAttempt(boss,'I swing the sword',{mode:'Do',inventory:bossItems});
 assert.equal(boss.quests.find(q=>q.name==='Defeat the Hollow Monarch').status,'completed','boss victory finishes campaign quest');
 assert.ok(boss.canon.some(f=>/Hollow Monarch fell/.test(f.text)),'boss defeat becomes a locked world fact');
