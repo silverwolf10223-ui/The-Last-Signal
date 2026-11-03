@@ -67,6 +67,8 @@ async function runwareTask(task,timeoutMs=15_000){
     console.warn('NightFall Runware rejection',{http:response.status,code,model:String(task.model||'account').slice(0,60)});
     if(code==='insufficientCredits'||response.status===402)
       throw Object.assign(Error('Runware wallet has insufficient credits. Top up your prepaid balance.'),{status:402,code:'wallet_empty'});
+    if(['sensitiveContentDetected','nsfwContentDetected','contentFiltered'].includes(code))
+      throw Object.assign(Error('Runware filtered this scene image.'),{status:422,code:'content_filtered'});
     if(response.status===429)
       throw Object.assign(Error('Runware is busy. Wait before trying again.'),{status:429,code:'rate_limited'});
     if(response.status>=400&&response.status<500)
@@ -129,7 +131,18 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     ...(Number.isInteger(seed)&&seed>0&&seed<=4294967295?{seed}:{}),
     numberResults:1,outputType:'base64Data',outputFormat:'JPG',outputQuality:90,includeCost:true
   };
-  const packet=await runwareTask(task,30_000);
+  let packet;
+  try{packet=await runwareTask(task,30_000)}
+  catch(error){
+    // If Runware rejects a scene as sensitive, make ONE new request with an
+    // explicitly non-sexual composition based on the same place and cast.
+    // Never repeat the rejected prompt or switch providers to evade filtering.
+    const safe=String(options?.safeFallbackPrompt||'').trim();
+    if(error?.code!=='content_filtered'||safe.length<80||safe.length>2900)throw error;
+    const retry={...task,taskUUID:randomUUID(),positivePrompt:safe};
+    packet=await runwareTask(retry,30_000);
+    console.info('NightFall non-explicit scene fallback completed');
+  }
   const picture=packet.data?.find?.(x=>x?.taskType==='imageInference');
   const encoded=picture?.imageBase64Data;
   if(picture?.NSFWContent===true)

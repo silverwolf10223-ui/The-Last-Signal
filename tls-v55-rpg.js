@@ -6,15 +6,19 @@
  const modes={campaign:'Story Campaign',endless:'Endless Adventure',character:'Character Chat',group:'Group Roleplay',free:'Free-Roam World',gm:'AI Game Master',observer:'Observer Mode',challenge:'Challenge Mode'};
  const styles={novel:'Illustrated Novel',visual:'Visual Novel',webtoon:'Vertical Webtoon',messages:'Messaging Roleplay',jrpg:'JRPG Adventure'};
  const species=['Human','Elf','Demon','Vampire','Android','Dragonborn','Spirit','Custom'];
- const classes=['Wanderer','Mage','Assassin','Knight','Hunter','Necromancer','Healer','Engineer','Summoner','Custom'];
+ const classes=['Wanderer','Adventurer','Mage','Assassin','Knight','Hunter','Necromancer','Healer','Engineer','Summoner','Custom'];
  const safe=(value,max=180)=>String(value??'').trim().slice(0,max);
  const html=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=String(text);return n};
  const button=(label,click,cls='btn')=>{const b=html('button',cls,label);b.type='button';b.addEventListener('click',click);return b};
  const notice=s=>{const x=$('tls55Notice');if(x)x.textContent=String(s||'');const y=$('status');if(y&&document.body.classList.contains('playing'))y.textContent=String(s||'');};
  const current=()=>{try{return typeof selected!=='undefined'&&typeof state!=='undefined'&&selected&&state?{world:selected,run:state}:null;}catch(_){return null}};
  let view='overview',modal=null,pending=null,contextMarker='',lastSeen='',lastSlot=null;
- const rpg=()=>{const c=current();if(!c)return null;if(!c.run.rpg55)c.run.rpg55=E.make(c.world.title||'New adventure');const a=E.ensure(c.run.rpg55,c.world.title);if(!a.hero.name)a.hero.name=safe(c.run.character?.name||c.world.hero||'Traveler',80);return a};
- const persist=()=>{try{if(typeof saveProgress==='function')saveProgress()}catch(error){console.warn('RPG55 save:',error)}};
+ const rpg=()=>{const c=current();if(!c)return null;if(!c.run.rpg55)c.run.rpg55=E.make(c.world.title||'New adventure');const a=E.ensure(c.run.rpg55,c.world.title);if(!a.hero.name||/^(?:you|your hero|the protagonist|traveler)$/i.test(a.hero.name))a.hero.name=safe(c.run.character?.name||c.world.hero||'Traveler',80);return a};
+ const syncHero=()=>{const c=current();if(!c||c.world.id!=='nightfall-hollow-vault')return;
+  const a=rpg();if(!a)return;c.run.character=c.run.character||{};
+  c.run.character.level=a.hero.level;c.run.character.experience=a.hero.xp;
+ };
+ const persist=()=>{try{syncHero();if(typeof saveProgress==='function')saveProgress()}catch(error){console.warn('RPG55 save:',error)}};
  const done=(message,refresh=true)=>{persist();notice(message);if(refresh)renderPanel();updateHUD();};
  const field=(parent,label,value,callback,{placeholder='',multiline=false,rows=2,type='text'}={})=>{const wrap=html('label','tls55-field'),heading=html('span','',label);const input=html(multiline?'textarea':'input');if(!multiline)input.type=type;else input.rows=rows;input.value=String(value??'');input.placeholder=placeholder;input.autocomplete='off';input.maxLength=multiline?900:230;wrap.append(heading,input);parent.append(wrap);if(callback)input.addEventListener('change',()=>callback(input.value));return input;};
  const select=(parent,label,options,value,onchange)=>{const wrap=html('label','tls55-field');wrap.append(html('span','',label));const el=html('select');Object.entries(options).forEach(([value,label])=>{const opt=html('option','',label);opt.value=value;el.append(opt)});el.value=value;el.addEventListener('change',()=>onchange(el.value));wrap.append(el);parent.append(wrap);return el;};
@@ -26,10 +30,10 @@
  function updateHUD(){const c=current();const pill=$('tls55HUD');if(!pill)return;const a=c&&document.body.classList.contains('playing')?rpg():null;if(!a){pill.hidden=true;return;}pill.hidden=false;
   pill.textContent=`${modes[a.mode]} · Lv ${a.hero.level} · HP ${a.hero.hp}/${a.hero.maxHp} · ${a.hero.coins} coins · Day ${a.world.day}`;
   document.body.dataset.tls55Style=a.style;}
- function onLaunch(){const c=current();if(!c||!document.body.classList.contains('playing'))return;const a=rpg();if(pending&&(!lastSlot||lastSlot!==String(typeof activeSlotId!=='undefined'?activeSlotId:''))){a.mode=pending.mode;a.style=pending.style;pending=null;}
+ function onLaunch(){const c=current();if(!c||!document.body.classList.contains('playing'))return;const a=rpg();if(c.world.id==='nightfall-hollow-vault'){c.run.items=Array.isArray(c.run.items)?c.run.items:[];if(E.seedDungeon(a,c.run.items)){a.hero.className='Adventurer';if(typeof syncInventory==='function')syncInventory();}}if(pending&&(!lastSlot||lastSlot!==String(typeof activeSlotId!=='undefined'?activeSlotId:''))){a.mode=pending.mode;a.style=pending.style;pending=null;}
   lastSlot=String(typeof activeSlotId!=='undefined'?activeSlotId:'');lastSeen='';E.log(a,'session','Opened '+c.world.title);persist();updateHUD();}
  function onScene(){const c=current();if(!c||!document.body.classList.contains('playing'))return;
-  const a=rpg();if(!a)return;const scene=typeof tlsScene==='function'?tlsScene(c.run.scene):c.world.scenes?.[c.run.scene];
+  const a=rpg();if(!a)return;if(c.world.id==='nightfall-hollow-vault'&&!a.dungeonSeeded){c.run.items=Array.isArray(c.run.items)?c.run.items:[];if(E.seedDungeon(a,c.run.items)&&typeof syncInventory==='function')syncInventory();}syncHero();const scene=typeof tlsScene==='function'?tlsScene(c.run.scene):c.world.scenes?.[c.run.scene];
   const id=c.world.id+'|'+c.run.scene;if(id!==lastSeen){lastSeen=id;const label=safe(scene?.label||scene?.title||c.run.scene,90);if(label&&!a.map.some(x=>x.name===label)){
     // Discover scenes without inventing routes; travel destinations are stored separately.
     a.map.push({id:'seen-'+c.run.scene,name:label,discovered:true,travel:1});a.map=a.map.slice(-80);
@@ -80,14 +84,9 @@
   c.run.history=c.run.history||[];c.run.history.unshift(line);c.run.history=c.run.history.slice(0,28);persist();
   const ai=$('aiBtn');if(ai&&!ai.disabled){ai.click();notice('Action saved. AI continuation requested.');}else notice('Action saved to journal. AI continue is busy or unavailable.');
  }
- function addQuickAction(){const game=$('game'),ai=$('aiBtn');if(!game||!ai||$('tls55Quick'))return;
- const panel=html('section','panel tls55-quick');panel.id='tls55Quick';panel.append(html('h3','','✦ Your next action'));
- paragraph(panel,'Type anything. Choose whether uncertain actions need dice checks in RPG Rules. Your actions become part of the saved story.');
- const line=html('div','tls55-inputrow'),input=html('textarea');input.rows=2;input.maxLength=500;input.placeholder='Example: I ask the knight about her missing sister, then investigate the strange symbol.';input.id='tls55PlayerAction';
- const submit=button('▶ Do Action',()=>{const t=input.value;input.value='';doAction(t)},'btn primary');line.append(input,submit);panel.append(line);
- const menu=html('div','tls55-quickbuttons');menu.append(button('🎲 Roll',()=>{const r=E.roll(rpg(),'agility');done('Rolled '+r.total+' / '+r.dc+(r.pass?' · Success':' · Failure'))}));menu.append(button('⚙ RPG World',()=>open('overview')));panel.append(menu);
- ai.closest('section.panel')?.after(panel);
- const bar=game.querySelector('.tools');if(bar){bar.append(button('⚔ RPG World',()=>open('overview'),'btn tls55-open'));const chip=html('small','tls55-hud');chip.id='tls55HUD';chip.hidden=true;bar.after(chip);}
+ function addQuickAction(){const game=$('game');if(!game||$('tls55HUD'))return;
+  // NightFall already has a Do / Say / Direct composer; avoid a second action field.
+  const bar=game.querySelector('.tools');if(bar){bar.append(button('⚔ RPG World',()=>open('overview'),'btn tls55-open'));const chip=html('small','tls55-hud');chip.id='tls55HUD';chip.hidden=true;bar.after(chip);}
  }
  function addStorySetup(){const target=$('storySelection'),start=$('startBtn');if(!target||!start||$('tls55StorySetup'))return;
  const block=html('section','tls55-story-options');block.id='tls55StorySetup';block.append(html('h3','','Adventure options'));
@@ -97,7 +96,7 @@
  }
  function createModal(){if($('tls55Modal'))return $('tls55Modal');modal=html('section','tls55-modal');modal.id='tls55Modal';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','RPG World');
  const card=html('div','tls55-card');const header=html('div','tls55-header');header.append(html('div','tls55-title','✦ RPG WORLD'),button('✕ Close',close,'tls55-close'));card.append(header);
- const nav=html('div','tls55-tabs');nav.id='tls55Tabs';for(const [id,name] of Object.entries({overview:'Play',hero:'Character',canon:'Memory',npcs:'People',world:'World',combat:'Combat',shop:'Gear',journal:'Journal'})){
+ const nav=html('div','tls55-tabs');nav.id='tls55Tabs';for(const [id,name] of Object.entries({overview:'Play',hero:'Character',skills:'Skills',dungeon:'Dungeon',canon:'Memory',npcs:'People',world:'World',combat:'Combat',shop:'Gear',journal:'Journal'})){
   const b=button(name,()=>open(id),'tls55-tab');b.dataset.tab=id;nav.append(b)}card.append(nav);
  const body=html('div','tls55-content');body.id='tls55Body';card.append(body);
  const status=html('p','tls55-notice');status.id='tls55Notice';status.setAttribute('role','status');card.append(status);
@@ -119,7 +118,7 @@
   area.append(button('✦ Continue Story',()=>{close();$('aiBtn')?.click()},'btn primary full'));
  }
  if(view==='hero'){
-  heading(area,'Your character',`Level ${h.level} · ${h.xp}/${h.level*100} XP to next level · ${h.skillPoints} attribute points`);
+  heading(area,'Your character',`Level ${h.level} · ${h.xp}/${h.level*100} XP to next level · ${h.skillPoints} unspent points`);
   field(area,'Character name',h.name,saveField(h,'name',70));
   select(area,'Species',Object.fromEntries(species.map(s=>[s,s])),h.species,v=>{h.species=v;done('Species saved.',false)});
   select(area,'Class',Object.fromEntries(classes.map(s=>[s,s])),h.className,v=>{h.className=v;done('Class saved.',false)});
@@ -127,10 +126,41 @@
   field(area,'Custom powers (separate with commas)',h.powers.join(', '),v=>{h.powers=v.split(',').map(x=>safe(x,70)).filter(Boolean).slice(0,12);persist()});
   heading(area,'Stats and training',`${h.hp}/${h.maxHp} HP · ${h.energy}/${h.maxEnergy} energy · ${h.coins} coins`);
   Object.entries(h.stats).forEach(([k,n])=>row(area,k.toUpperCase(),String(n),action(()=>done(E.train(a,k))),'Train'));
-  field(area,'Unlock a new ability (costs 1 skill point)','',value=>{}, {placeholder:'Ability name'});
-  const unlock=button('Unlock ability',action(()=>{const input=area.querySelector('input[placeholder="Ability name"]');const name=safe(input?.value,70);if(!name)throw Error('Enter an ability');if(h.skillPoints<1)throw Error('Level up to earn skill points');if(h.abilities.includes(name))throw Error('Ability already unlocked');h.skillPoints--;h.abilities.push(name);done('Unlocked ability: '+name)}));area.append(unlock);
-  if(h.abilities.length)paragraph(area,'Abilities: '+h.abilities.join(' · '));
+  area.append(button('🌿 Open Skill Tree',()=>open('skills'),'btn primary full'));
+  if(h.abilities.length)paragraph(area,'Legacy abilities: '+h.abilities.join(' · '));
  }
+ if(view==='skills'){
+  heading(area,'Persistent skill tree',`Level ${h.level} · ${h.skillPoints} points available. Unlock prerequisites in order; skill bonuses apply automatically to real dice rolls.`);
+  for(const branch of ['Agility','Might','Arcana','Insight']){
+   heading(area,branch);
+   for(const node of E.SKILL_TREE.filter(n=>n.branch===branch)){
+    const status=E.skillAvailability(a,node.id);
+    const bonus='+'+node.bonus+' '+node.stat+' checks';
+    row(area,(h.skills[node.id]?'✓ ':'🔒 ')+node.name,
+       node.description+' · '+bonus+' · Level '+node.level+' · '+node.cost+' point(s) · '+status.reason,
+       status.allowed?action(()=>{E.unlockSkill(a,node.id);done('Unlocked '+node.name)}):null,'Unlock');
+   }
+  }
+ }
+ if(view==='dungeon'){
+  if(!a.dungeon){heading(area,'Dungeon campaign','Start The Hollow Vault from Side Stories to enable floor progress and equipment checks.');}
+  else{
+   heading(area,'The Hollow Vault',`Floor ${a.dungeon.floor} · ${a.dungeon.visited.length} discovered locations`);
+   paragraph(area,'Your Guild Academy supplies stay in the same saved inventory used by the story. Risky actions use dice checks; failed checks must have consequences.');
+   row(area,'Current floor',a.dungeon.floor?'Floor '+a.dungeon.floor:'Guild Academy · vault entrance');
+   if(a.dungeon.currentRoom)row(area,a.dungeon.currentRoom.name,(a.dungeon.currentRoom.cleared?'Cleared · ':'Active threat · ')+a.dungeon.currentRoom.enemy+' · Hazard: '+a.dungeon.currentRoom.hazard);
+   paragraph(area,'Cleared rooms: '+a.dungeon.cleared.length+' · Vault relic shards: '+((ctx.run.items||[]).find(x=>x.name==='Vault Relic Shard')?.qty||0));
+   if(a.dungeon.floor<99)area.append(button('Descend to the next floor',action(()=>{
+     if(a.combat)throw Error('Finish, negotiate or escape the current encounter first');
+     if(document.body.classList.contains('nf-generating'))throw Error('Wait for the current story beat');
+     if(typeof window.NightFallCinema?.generate!=='function')throw Error('The story generator is not ready');
+     close();window.NightFallCinema.generate('Descend the stairs into the Hollow Vault','Do');
+   }),'btn primary full'));
+   else paragraph(area,'The Vault Heart has been reached. Resolve the Hollow Monarch encounter to finish the campaign.');
+   heading(area,'Explored places');a.dungeon.visited.slice(-20).forEach(place=>row(area,place));
+  }
+ }
+
  if(view==='canon'){
   heading(area,'Locked facts & unfinished plots','These notes are saved with the current playthrough and included as context in AI requests.');
   const f=field(area,'New locked fact','',null,{placeholder:'The queen is secretly a dragon…',multiline:true});area.append(button('＋ Lock fact',action(()=>{E.fact(a,f.value);done('Fact locked.')}),'btn primary'));
@@ -170,8 +200,8 @@
    if(h.hp<h.maxHp)area.append(button('Rest for 8 hours',action(()=>{E.rest(a);done('You recovered HP and energy.')})));
   }else{
    const b=a.combat;row(area,`⚔ ${b.enemy}`,`Level ${b.level} · Phase ${b.phase} · Enemy HP ${b.hp}/${b.maxHp} · Turn ${b.turn}`);
-   const actions=[['Attack','attack'],['Special skill (10 energy)','skill'],['Defend','defend'],['Heal (8 coins)','heal'],['Negotiate','talk'],['Escape','escape']];
-   const grid=html('div','tls55-actions');actions.forEach(([title,key])=>grid.append(button(title,action(()=>{const result=E.battle(a,key);done(result.text)}))));area.append(grid);
+   const actions=[['Attack','attack'],['Special skill (10 energy)','skill'],['Defend','defend'],['Heal (1 potion)','heal'],['Negotiate','talk'],['Escape','escape']];
+   const grid=html('div','tls55-actions');actions.forEach(([title,key])=>grid.append(button(title,action(()=>{const result=E.battle(a,key,ctx.run.items||[]);if(typeof syncInventory==='function')syncInventory();done(result.text)}))));area.append(grid);
    b.log.slice(0,10).forEach(text=>row(area,text));
   }
   heading(area,'Last dice checks');a.checks.slice(0,9).forEach(x=>row(area,`${x.skill}: ${x.total} against DC ${x.dc}`,x.pass?'Success':'Failure'));
@@ -200,7 +230,7 @@
   const send=$('sendBtn');if(send)send.addEventListener('click',e=>{const v=$('words')?.value.trim()||'';if(v.startsWith('/')){e.preventDefault();e.stopImmediatePropagation();$('words').value='';command(v);return;}if(v)preAI()},true);
   window.addEventListener('tls-v27-chat',e=>{const d=e.detail,c=current();if(!d||!c||d.story!==String(c.world.id))return;const a=rpg();if(d.role==='character')E.rememberNPC(a,d.speaker,'Said: '+safe(d.text,190),1);if(d.role==='player')E.log(a,'chat','Player: '+safe(d.text,200));persist()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden){close();e.preventDefault()}});
-  window.TLSRPG55={version:'5.5.0',current,rpg,open,close,command,doAction,engine:E};
+  window.TLSRPG55={version:'5.6.2',current,rpg,open,close,command,doAction,engine:E,syncHero};
   if(document.body.classList.contains('playing'))onScene();console.info('The Last Signal RPG update 5.5 initialized');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();

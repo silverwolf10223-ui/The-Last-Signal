@@ -178,6 +178,7 @@ html.tls38-android-webview body.playing .story-stats{top:max(132px,calc(env(safe
 <button class="btn full" id="saveProfileBtn" type="button">Next · Choose anime character →</button><p id="profileStatus" class="log" role="status" aria-live="polite">Your name and age are saved on this device.</p><button class="btn full tls-setup-close hide" id="closeProfileBtn" type="button">← Back to Main Menu</button></section>
 <section class="tls-home-hero" aria-label="Game welcome banner"><div class="tls-hero-sparks" aria-hidden="true"></div><div class="tls-hero-content"><div class="tls-eyebrow">✧ INTERACTIVE ANIME RPG · 3.0</div><h2>Every choice<br><em>changes your world.</em></h2><p>Build your legend. Live a thousand stories.</p><span class="tls-hero-chip"><span class="tls-pulse"></span> YOUR ADVENTURE AWAITS</span></div></section>
 <div class="tls-menu-title"><span>CHOOSE YOUR PATH</span><span class="tls-menu-rule"></span><span>01 / HOME</span></div>
+<p id="nfStartupNotice" role="status" aria-live="polite" style="grid-column:1/-1;text-align:center;padding:20px 12px;margin:0;border:1px solid #6371af66;border-radius:12px;background:#141d38;color:#d7e6ff">Loading your NightFall stories… Your saves are safe.</p>
 <div class="choice-entry tls-main-menu" id="entryOptions">
 <button class="btn tls-menu-card tls-menu-create" id="createOption"><span class="tls-menu-icon" aria-hidden="true">✦</span><span class="tls-menu-copy"><b>Create Story</b><small>Write your idea. Watch a new world awaken.</small></span><span class="tls-menu-arrow" aria-hidden="true">↗</span></button>
 <button class="btn tls-menu-card tls-menu-select" id="selectOption"><span class="tls-menu-icon" aria-hidden="true">◈</span><span class="tls-menu-copy"><b>Select Story</b><small>Explore the original 100 and new age-appropriate adventures.</small></span><span class="tls-menu-arrow" aria-hidden="true">→</span></button>
@@ -377,7 +378,7 @@ function saveProgress(){
 function readSave(id){try{return JSON.parse(localStorage.getItem(SAVE_PREFIX+id)||"null")}catch(e){return null}}
 function playerNameForWorld(w){
  const custom=window.NightFallCharacter?.get?.();
- return (w.id==='nightfall-my-life'||String(w.id||'').startsWith('custom-'))&&custom?.name
+ return (w.id==='nightfall-my-life'||w.id==='nightfall-hollow-vault'||String(w.id||'').startsWith('custom-'))&&custom?.name
    ? String(custom.name).slice(0,40) : (w.hero||"The protagonist");
 }
 function makeDefaultState(w){
@@ -1027,7 +1028,7 @@ $("#aiBtn").onclick=async()=>{
    const line=generated.match(/(?:^|\n)LINE:\s*([^\n]+)/i),narrative=generated.match(/(?:^|\n)NARRATIVE:\s*([\s\S]+)/i);
    d={line:line?.[1]||current.line,narrative:(narrative?.[1]||generated).slice(0,1100)};
   }else{
-   const r=await fetch(tlsApiPath('/api/story'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:selected.title,genre:selected.genre,hero:selected.hero,scene:state.scene,current,history:state.history,inventory:state.inventory,power:state.power,focus:state.focus,availableScenes:Object.keys(selected.scenes),audience:tlsAudience(),storyAge:selected.id==='nightfall-my-life'?(Number(state.nfLife?.age)||17):null,recentDecisions:state.path||[]})});
+   const r=await fetch(tlsApiPath('/api/story'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:selected.title,genre:selected.genre,hero:selected.hero,scene:state.scene,current,history:state.history,inventory:state.inventory,power:state.power,focus:state.focus,availableScenes:Object.keys(selected.scenes),audience:tlsAudience(),recentDecisions:state.path||[]})});
    if(!r.ok)throw Error('Online AI backend unavailable');d=await r.json();
   }
   // Copy into THIS playthrough only. Never mutate the global story template;
@@ -1536,7 +1537,7 @@ function diagnostics(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",diagnostics);else diagnostics();
 })();
-</script><script src="/admin-workspace.js"></script><script src="/update-center.js"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
+</script><script src="/admin-workspace.js"></script><script src="/update-center.js?v=nf-no-reload-2"></script><script src="/tls-v26.js"></script><script src="/tls-v27.js"></script>
 <script src="/nightfall-memory.js?v=nf-memory-reset-2"></script>
-<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-age17-1"></script><script src="/nightfall-character-creator.js?v=nf-picker-800"></script><script src="/tls-v34.js?v=nf-dialogue-839"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=550"></script><script src="/tls-v55-rpg.js?v=550"></script><script src="/tls-v61-story-art.js?v=nf-dialogue-839"></script><script src="/tls-v64-conversation.js?v=820"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-833"></script></body></html>
+<script src="/tls-v28.js"></script><script src="/conversation-generator.js?v=nf-memory-1"></script><script src="/tls-v30.js?v=341-search-1"></script><script src="/tls-v31.js"></script><script src="/tls-v32.js"></script><script src="/tls-v34-art-index.js"></script><script src="/tls35-pack-map.js?v=440"></script><script>window.TLS39CoverIndex={"moonlit-academy":0,"spirit-train":0,"grave-choir":1,"redwater-lab":1,"midnight-orchard":1,"silk-and-starlight":1,"velvet-roommates":1,"neon":1,"ember":1,"tls-adult-002":1,"bonus-world-3":1}; window.TLS39CoverVersion="430-batch-20261016";</script><script src="/tls47-offline-index.js"></script><script src="/nightfall-offline-index.js?v=6501"></script><script src="/tls35-art-loader.js?v=nf-start17-1"></script><script src="/nightfall-life-mode.js?v=nf-boot-2"></script><script src="/nightfall-character-creator.js?v=nf-picker-800"></script><script src="/tls-v34.js?v=nf-dungeon-2"></script><script src="/tls41-stories.js?v=440"></script><script src="/tls-local-studio.js"></script><script src="/tls-v55-engine.js?v=562"></script><script src="/tls-v55-rpg.js?v=562"></script><script src="/tls-v61-story-art.js?v=nf-dialogue-839"></script><script src="/tls-v64-conversation.js?v=820"></script><script src="/tls-v642-choices.js?v=642"></script><script src="/nightfall-continuity.js?v=nf-833"></script><script src="/nightfall-save-transfer.js?v=2"></script></body></html>
 
