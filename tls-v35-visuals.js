@@ -20,6 +20,8 @@ const hotArt=new Map();let writesSinceSweep=0;
 const pendingPictures=new Map();
 const previewListeners=new Map();
 const savingPictures=new Set();
+// A manual replacement must bypass both the exact bundled pack and the image cache.
+const forcedRegenerations=new Set();
 let rememberedArtCode='',artAuthRejected=false;
 // A streamed story beat supplies its binding visual plan before the rest of
 // the dialogue. Start exactly ONE image request and attach it to the eventual
@@ -444,10 +446,10 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  a.style.filter='none';a.dataset.tlsSceneImage='pending:'+id;
  status('PREPARING THIS NEW SCENE…');
  // Restore previously generated art without waiting for a remote pack on mobile.
- const cached=await cacheGet(key);if(token!==visualToken)return;
+ const cached=forcedRegenerations.has(key)?null:await cacheGet(key);if(token!==visualToken)return;
  if(cached){a.dataset.tlsSceneImage='cached:'+id;display(URL.createObjectURL(cached),true);status('');log('Cached scene ready in',Math.round(performance.now()-started)+'ms');return}
  // Bundled art may be used only if this exact story and scene have their OWN painting.
- if(!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
+ if(!forcedRegenerations.has(key)&&!s.aiScenes?.[id]&&!id.startsWith('generated-')&&w.id!=='nightfall-my-life'&&Object.hasOwn(window.TLS35PackIndex||{},w.id)){
   const files=await getPack(w.id);if(token!==visualToken)return;
   const entry=imageFor(files,id);
   if(entry){a.dataset.tlsSceneImage='exact-pack:'+id;display(objectFor(entry),true);status('');return}
@@ -492,6 +494,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   if(token===visualToken){
     a.dataset.tlsSceneImage=(data.kind==='preview-only'?'preview:':'online:')+id;
     display(data.image);status(data.kind==='preview-only'?'ART PREVIEW SHOWN · TAP HERE TO RETRY':'');
+    if(data.kind!=='preview-only')forcedRegenerations.delete(key);
   }
    if(data.kind!=='preview-only'&&!savingPictures.has(key)){
    savingPictures.add(key);
@@ -519,7 +522,7 @@ async function setToggle(){
   return;
  }
  const w=activeWorld(),s=activeState(),scene=getScene();
- if(w&&s&&scene&&document.body.classList.contains('playing')&&s.aiScenes?.[s.scene||w.start||'start']){
+ if(w&&s&&scene&&document.body.classList.contains('playing')){
   const id=s.scene||w.start||'start',key=sceneKey(w,id,scene,s);
   if(pendingPictures.has(key)||savingPictures.has(key)||(prefetchedActions.get(id)?.promise&&!prefetchedActions.get(id)?.image)){
    alert('This scene picture is still generating or being saved. Please try again after it finishes.');return;
@@ -528,7 +531,7 @@ async function setToggle(){
    if(confirm('Change the saved NightFall picture access code instead?'))changeArtAccessCode();
    return;
   }
-  prefetchedActions.delete(id);await cacheDelete(key);
+  prefetchedActions.delete(id);forcedRegenerations.add(key);await cacheDelete(key);
   lastRequestedKey='';currentArtKey='';paint();return;
  }
  // Wallet information is optional: an account lookup must never erase the
