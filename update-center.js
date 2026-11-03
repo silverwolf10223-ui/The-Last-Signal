@@ -3,7 +3,7 @@
  * The v4.9 Android TLSWebUpdateNative bridge installs a complete checked content snapshot.
  */
 (()=>{'use strict';if(window.TLSUpdateCenter)return;
-const AUTO='tls_web_autocheck_v35',SAVED='tls_web_release_v35',AUTO_SESSION='tls_web_autocheck_session_v1';
+const AUTO='tls_web_autocheck_v35',SAVED='tls_web_release_v35',AUTO_SESSION='tls_web_autocheck_session_v1',PENDING='tls_web_update_pending_v1';
 const root=document.createElement('div');root.id='tlsUpdateCenter';root.hidden=true;
 root.innerHTML=`<section class="tls-update-card" role="dialog" aria-modal="true" aria-labelledby="tlsUpdateTitle">
  <header class="tls-update-head"><h2 id="tlsUpdateTitle">📁 Game Update Center</h2><button type="button" id="tlsUpdateClose" aria-label="Close update center">✕</button></header>
@@ -48,9 +48,12 @@ function boot(){document.head.append(style);document.body.append(root);
   status.textContent='Checking the official NightFall server for a verified game-content update. Saves are preserved.';
   // The native update bridge reloads the WebView after installing files. Guard
   // the automatic path against a refresh-download-reload loop in one session.
-  try{sessionStorage.setItem(AUTO_SESSION,'checked')}catch(_){}
+  try{
+   sessionStorage.setItem(AUTO_SESSION,'checked');
+   sessionStorage.setItem(PENDING,JSON.stringify({before:String(window.TLSLocalUpdateNative?.status?.()||window.TLSWebUpdateNative?.version?.()||''),at:Date.now()}));
+  }catch(_){}
   try{window.TLSWebUpdateNative.refresh();}
-  catch(err){status.textContent='Online update could not start: '+String(err?.message||err);webBtn.disabled=false;}
+  catch(err){try{sessionStorage.removeItem(PENDING)}catch(_){}status.textContent='Online update could not start: '+String(err?.message||err);webBtn.disabled=false;}
  }
  async function check(){
   if(isLocal()){status.textContent='Select a game-update ZIP from Files. No internet required.';window.TLSLocalUpdateNative.importZip();return;}
@@ -85,7 +88,22 @@ function boot(){document.head.append(style);document.body.append(root);
   $('tlsUpdateAdminFields').hidden=true;
   status.textContent='Import a ZIP offline, or check the official NightFall server for a content update. Your saves remain on this phone.';
  }
- version();webBtn.hidden=!isAndroid();if(auto.checked)setTimeout(()=>{
+ version();webBtn.hidden=!isAndroid();
+ // The native bridge reloads even when a transfer fails. Report whether its
+ // installed-version marker changed, without touching the user's saves.
+ if(isAndroid())try{
+  const pending=sessionStorage.getItem(PENDING);
+  if(pending){
+   sessionStorage.removeItem(PENDING);
+   const attempt=JSON.parse(pending),after=String(window.TLSLocalUpdateNative?.status?.()||window.TLSWebUpdateNative?.version?.()||'');
+   if(Date.now()-Number(attempt.at||0)<20*60_000){
+    status.textContent=after&&after!==attempt.before
+     ?'NightFall server update installed: '+after+'. Your saves are preserved.'
+     :'The server update did not confirm a new version. You may already be current, or the download failed. Use the cumulative ZIP if artwork controls still look outdated.';
+   }
+  }
+ }catch(_){}
+ if(auto.checked)setTimeout(()=>{
   if(!isAndroid()){check();return;}
   try{if(sessionStorage.getItem(AUTO_SESSION)==='checked')return}catch(_){}
   checkRemote();
