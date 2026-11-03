@@ -38,10 +38,12 @@ jobs:
           node --check update-center.js
           node --check tls-v35-visuals.js
           node --check nightfall-image-budget.mjs
+          node --check nightfall-image-plan.mjs
           node tests/nightfall-actor-ownership.test.cjs
           node tests/nightfall-continuity.test.cjs
           node tests/nightfall-dungeon-skills.test.cjs
           node tests/nightfall-image-safe-retry.test.mjs
+          node tests/nightfall-image-plan.test.mjs
           node - <<'JS'
           const fs=require('fs');
           const index=fs.readFileSync('index.html','utf8');
