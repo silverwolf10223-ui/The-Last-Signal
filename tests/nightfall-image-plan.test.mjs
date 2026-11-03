@@ -31,6 +31,13 @@ assert.ok(stationary.includes('UNCHANGED SPATIAL CONTEXT'),'Unchanged location m
 const lengthy=buildSceneImagePrompt({...scene,narrative:'A complicated action. '.repeat(300),visualDirection:'Precise composition. '.repeat(140)});
 assert.ok(lengthy.includes('RECURRING CHARACTER IDENTITY'),'A lengthy scene cannot trim away character memory');
 assert.ok(lengthy.length<=2900);
+const adultRomance=buildSceneImagePrompt({...scene,storyAge:18,genre:'adult romance',
+ narrative:'Mara and Theo hold hands at a formal dinner, both wearing evening jackets.'});
+assert.match(adultRomance,/adults age 18 or older/,'adult romance imagery declares all on-screen partners adult');
+assert.match(adultRomance,/Do not depict sexual acts/,'opaque bedding is not a way to depict explicit acts');
+const younger=buildSceneImagePrompt({...scene,storyAge:17});
+assert.match(younger,/no sexualized portrayal/,'a saved minor cannot be portrayed sexually');
+
 const server=readFileSync('server.mjs','utf8');
 assert.match(server,/buildSceneImagePrompt\(body\)/,'All story genres must use scene-accurate planning');
 assert.doesNotMatch(server,/function safeRomanceArtPrompt/,'The hardcoded romance scene mapper must be gone');

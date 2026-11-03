@@ -86,6 +86,41 @@ try{
    };
    await assert.rejects(streamPremiumImage('New Life image prompt',req('nightfall-my-life','minute'),()=>{}),e=>e.status===429&&e.code==='rate_limited');
  }
+ {
+   const countRunware=calls.filter(c=>c.url==='https://api.runware.ai/v1').length;
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com')return new Response(JSON.stringify({result:10}),{status:200});
+     if(url==='https://api.openai.com/v1/images/generations')
+       return new Response(JSON.stringify({error:{type:'image_generation_user_error',code:'moderation_blocked'}}),{status:400});
+     throw Error('Unexpected provider host');
+   };
+   await assert.rejects(streamPremiumImage('Two clothed adults at dinner',req('nightfall-my-life','filtered'),()=>{}),
+     e=>e.status===422&&e.code==='content_filtered','moderation is not a generic retryable 502');
+   assert.equal(calls.filter(c=>c.url==='https://api.runware.ai/v1').length,countRunware,'Life may never fall back to Runware');
+ }
+ {
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com')return new Response(JSON.stringify({result:10}),{status:200});
+     if(url==='https://api.openai.com/v1/images/generations')
+       return new Response(JSON.stringify({error:{type:'insufficient_quota',code:'insufficient_quota'}}),{status:429});
+     throw Error('Unexpected provider host');
+   };
+   await assert.rejects(streamPremiumImage('Life portrait',req('nightfall-my-life','quota'),()=>{}),
+     e=>e.status===503&&e.code==='provider_quota','provider quota cannot masquerade as a one-minute rate limit');
+ }
+ {
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com')return new Response(JSON.stringify({result:10}),{status:200});
+     if(url==='https://api.openai.com/v1/images/generations')
+       return new Response(JSON.stringify({error:{type:'invalid_request_error',code:'invalid_value'}}),{status:400});
+     throw Error('Unexpected provider host');
+   };
+   await assert.rejects(streamPremiumImage('Life portrait',req('nightfall-my-life','bad-request'),()=>{}),
+     e=>e.status===400&&e.code==='invalid_scene','bad provider parameters must not be called a temporary 502');
+ }
  console.log('NightFall Life/OpenAI and Dungeon/Runware image routing: PASS');
 }finally{
  globalThis.fetch=oldFetch;

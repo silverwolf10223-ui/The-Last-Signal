@@ -387,22 +387,24 @@ function makeDefaultState(w){
    npcInventory:{},worldItems:[],history:[],aiScenes:{},aiHistory:[],count:0,
    character:{name:playerNameForWorld(w),level:1,experience:0},relationships:[],flags:{}};
 }
-// A newly created Main Story starts at 17. Never inject this default when
-// hydrating an older saved run: its current age must stay exactly as saved.
+// New Life stories begin at 18. Older saves keep their decisions, inventory, scenes and timeline.
 function freshStateForNewRun(w){
  const fresh=makeDefaultState(w);
- if(w.id==='nightfall-my-life')fresh.nfLife={age:17,turns:0,memories:[],timeline:[]};
+ if(w.id==='nightfall-my-life')fresh.nfLife={age:18,turns:0,memories:[],timeline:[]};
  return fresh;
 }
 function hydrateState(w,data){
  const init=makeDefaultState(w),saved=data&&typeof data==="object"?data:{};
+ // One-time age correction for existing Life starts created at 17, without resetting story progress.
+ const resumedLife=w.id==='nightfall-my-life'&&Number(saved.nfLife?.age)===17?
+  {...saved.nfLife,age:18}:saved.nfLife;
  // Generated cinematic scene IDs are nf-ai-..., not only generated-....
  // Filtering them out on resume used to reset a correctly saved scene.
  const savedScenes=saved.aiScenes&&typeof saved.aiScenes==='object'?Object.fromEntries(Object.entries(saved.aiScenes).filter(([id,sc])=>(w.scenes[id]||/^(?:generated|nf-ai)-[a-z0-9-]{1,70}$/.test(id))&&sc&&typeof sc.text==='string'&&Array.isArray(sc.choices))):{};
  const validScene=(w.scenes[saved.scene]||savedScenes[saved.scene])?saved.scene:(w.start||"start");
  const stateItems=Array.isArray(saved.items)?saved.items.filter(x=>x&&typeof x.name==="string"&&x.name.length<120).map((x,i)=>({...x,id:x.id||"item-"+i,qty:Math.max(0,Math.min(999,Number(x.qty)||1))})):null;
  const items=stateItems || (Array.isArray(saved.inventory)?saved.inventory.filter(x=>typeof x==="string").map((name,i)=>({id:"legacy-"+i,name,category:"Keepsakes",description:"Carried over from your earlier save.",qty:1,rarity:"Common",equipped:false})):init.items);
- return {...init,...saved,scene:validScene,items,inventory:items.filter(x=>x.qty>0).map(x=>x.name),history:Array.isArray(saved.history)?saved.history.slice(0,60):[],aiScenes:savedScenes,character:{...init.character,...(saved.character||{}),
+ return {...init,...saved,...(resumedLife?{nfLife:resumedLife}:{}),scene:validScene,items,inventory:items.filter(x=>x.qty>0).map(x=>x.name),history:Array.isArray(saved.history)?saved.history.slice(0,60):[],aiScenes:savedScenes,character:{...init.character,...(saved.character||{}),
   name:/^(?:you|your hero|the protagonist|traveler)$/i.test(String(saved.character?.name||''))
     ? init.character.name : (saved.character?.name||init.character.name)},relationships:Array.isArray(saved.relationships)?saved.relationships:[],flags:saved.flags&&typeof saved.flags==="object"?saved.flags:{}};
 }
@@ -919,7 +921,7 @@ async function prepareWorldOpening(world,opening){
     hero:playerNameForWorld(world),scene:world.start||"start",
     current:first,history:[],inventory:[],power:100,focus:100,
     availableScenes:allowed,audience:tlsAudience(),recentDecisions:[],
-    storyAge:world.id==="nightfall-my-life"?17:null,opening
+    storyAge:world.id==="nightfall-my-life"?18:null,opening
    })
   });
  }finally{clearTimeout(timer)}

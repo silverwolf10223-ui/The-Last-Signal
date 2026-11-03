@@ -47,8 +47,9 @@ function reportArtError(error){
  if(code==='wallet_empty')return 'RUNWARE WALLET EMPTY · TAP HERE TO RETRY AFTER TOP-UP';
  if(code==='rate_limited')return 'ART RATE LIMITED · WAIT ONE MINUTE';
  if(code==='monthly_limit'){lifeBlockedMonth=currentUtcMonth();return 'LIFE ART MONTHLY ALLOWANCE REACHED · SAVES SAFE';}
- if(code==='content_filtered'||code==='provider_rejected'||code==='invalid_scene')
-   return 'THIS SCENE ART WAS REJECTED · CHECK ADMIN LOG';
+ if(code==='content_filtered')return 'PROVIDER FILTERED THIS SCENE ART · SAVED';
+ if(code==='provider_rejected'||code==='invalid_scene')return 'SCENE ART REQUEST REJECTED · SAVED';
+ if(code==='provider_not_configured'||code==='provider_quota')return 'ART SERVER ACCOUNT NEEDS ATTENTION';
  if(code==='access_denied')return 'CONNECT YOUR ART ACCESS CODE';
  return 'ART NOT READY · TAP HERE TO RETRY';
 }
@@ -317,7 +318,7 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
   actionStartedAt:Number.isFinite(actionStartedAt)?actionStartedAt:performance.now(),firstArtLogged:false};
  prefetchedActions.set(sceneId,record);
  const payload={
-   storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
+   storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
    story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
    heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
    previousNarrative:String(scene.nfNow||scene.text||'').slice(-1000),previousLabel:String(scene.label||'').slice(0,90),
@@ -475,7 +476,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   const before=previousSavedScene(s,id);
   const data=await requestPicture(key,{
     ...(reference?{imageReference:reference}:{}),
-    key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||17):null,
+    key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
     story:w.title,genre:w.genre,hero:s.character?.name||w.hero,
     heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
     previousNarrative:before?.narrative||'',previousLabel:before?.label||'',mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
