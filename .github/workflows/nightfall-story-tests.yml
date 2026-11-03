@@ -33,6 +33,7 @@ jobs:
           node --check nightfall-image-plan.mjs
           node --check nightfall-life-openai.mjs
           node --check tls-v34.js
+          node --check tls-v32.js
           node --check tls-v35-visuals.js
           node --check nightfall-continuity.js
       - name: Story continuity regressions

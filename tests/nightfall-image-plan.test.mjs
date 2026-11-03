@@ -38,6 +38,14 @@ assert.match(adultRomance,/Do not depict sexual acts/,'opaque bedding is not a w
 const younger=buildSceneImagePrompt({...scene,storyAge:17});
 assert.match(younger,/no sexualized portrayal/,'a saved minor cannot be portrayed sexually');
 
+const filteredRomance=buildSafeSceneRetryPrompt({
+ storyAge:18,label:'Academy Entrance - Rainy Alley',hero:'Kolt',speaker:'Classmate',
+ genre:'adult romance',narrative:'Kolt puts his hands on her hips as she laughs breathlessly.',
+ castBible:'Kolt and his classmate are adults with established clothing.'
+});
+assert.ok(filteredRomance.includes('Academy Entrance - Rainy Alley'),'fallback keeps precise place');
+assert.ok(!filteredRomance.includes('hands on her hips'),'filtered retry must not repeat intimate wording');
+assert.match(filteredRomance,/visibly adult person aged 18 or older/,'adult age remains explicit');
 const server=readFileSync('server.mjs','utf8');
 assert.match(server,/buildSceneImagePrompt\(body\)/,'All story genres must use scene-accurate planning');
 assert.doesNotMatch(server,/function safeRomanceArtPrompt/,'The hardcoded romance scene mapper must be gone');

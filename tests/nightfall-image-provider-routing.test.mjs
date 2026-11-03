@@ -121,6 +121,55 @@ try{
    await assert.rejects(streamPremiumImage('Life portrait',req('nightfall-my-life','bad-request'),()=>{}),
      e=>e.status===400&&e.code==='invalid_scene','bad provider parameters must not be called a temporary 502');
  }
+ {
+   // A filtered Life request gets one distinctly non-explicit retry, with a
+   // second budget reservation before another paid API call.
+   let reservations=0,images=0;
+   const safer='Finished realistic anime illustration of the established clothed adult characters in the same rainy street, with expressive faces and no intimacy or nudity.';
+   const prompts=[];
+   globalThis.fetch=async(url,options={})=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com'){
+       reservations++;
+       return new Response(JSON.stringify({result:reservations*10}),{status:200});
+     }
+     if(url==='https://api.openai.com/v1/images/generations'){
+       prompts.push(JSON.parse(options.body).prompt);
+       images++;
+       return images===1?
+         new Response(JSON.stringify({error:{code:'moderation_blocked',type:'image_generation_user_error'}}),{status:502}):
+         openaiResult();
+     }
+     throw Error('Unexpected host '+url);
+   };
+   const frames=[];
+   await streamPremiumImage('Romantic school scene with clothed adults',req('nightfall-my-life','safe-retry'),part=>frames.push(part),
+     {safeFallbackPrompt:safer});
+   assert.equal(reservations,2,'each Life paid attempt needs its own monthly budget reservation');
+   assert.equal(images,2,'only one provider-filtered image retry');
+   assert.equal(prompts[1],safer);
+   assert.equal(frames.at(-1).kind,'final');
+   assert.equal(frames.at(-1).budget.reservedCents,20);
+ }
+ {
+   let reservations=0,images=0;
+   globalThis.fetch=async(url)=>{
+     url=String(url).replace(/\/$/,'');
+     if(url==='https://budget.example.com'){
+       reservations++;
+       return new Response(JSON.stringify({result:reservations===1?10:-1}),{status:200});
+     }
+     if(url==='https://api.openai.com/v1/images/generations'){
+       images++;
+       return new Response(JSON.stringify({error:{code:'moderation_blocked'}}),{status:502});
+     }
+     throw Error('Unexpected host '+url);
+   };
+   await assert.rejects(streamPremiumImage('Romantic adult scene',req('nightfall-my-life','retry-cap'),()=>{},
+     {safeFallbackPrompt:'Fully clothed non-explicit adults at the established location, with natural anatomy and expressive faces. '}),
+     e=>e.status===429&&e.code==='monthly_limit');
+   assert.equal(images,1,'never retry a filtered image when its second allowance cannot be reserved');
+ }
  console.log('NightFall Life/OpenAI and Dungeon/Runware image routing: PASS');
 }finally{
  globalThis.fetch=oldFetch;
