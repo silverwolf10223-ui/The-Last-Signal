@@ -1,0 +1,23 @@
+name: Worlds gameplay development tests (no distribution)
+on:
+  push:
+    branches: [worlds-gameplay-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/worlds-gameplay-development'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply gameplay development changes
+        run: |
+          mkdir project
+          unzip -q worlds-visual-source.zip -d project
+          python worlds-gameplay/apply.py
+          cp worlds-gameplay/combat.test.cjs project/tests/
+          node --check project/android/app/src/main/assets/combat-v2.js
+          node --check project/android/app/src/main/assets/combat-controls.js
+          node --check project/android/app/src/main/assets/render.js
+          node --test project/tests/*.test.cjs
