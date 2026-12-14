@@ -1,201 +1,71 @@
-name: Worlds offline visual asset pack
+name: Worlds startup and graphics stability
 on:
   push:
     branches: [worlds-offline-build]
   workflow_dispatch:
-    inputs:
-      rebuild:
-        description: 'Rebuild original graphics assets instead of repacking'
-        type: boolean
-        default: false
 permissions:
   contents: write
 jobs:
-  repair:
-    if: github.event_name == 'push' || inputs.rebuild != true
+  stability:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Download exact previous release and verify digest
+      - name: Retrieve verified existing graphics package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          mkdir -p input output extracted
-          gh release download worlds-visual-v0.11 --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-Visual-Update.zip' --dir input
-          echo '834da1d33896bbfe9797d425d0d0737db48f77307a072ad1beeb7e68a546efc6  input/NightFall-Worlds-Visual-Update.zip' | sha256sum -c
-      - name: Repackage as ZIP STORE (no DEFLATE)
-        run: |
-          python - <<'PY'
-          import hashlib,json,zipfile,shutil,pathlib
-          source='input/NightFall-Worlds-Visual-Update.zip'
-          target='output/NightFall-Worlds-Visual-Android-Compatible.zip'
-          with zipfile.ZipFile(source) as a:
-              assert a.testzip() is None
-              manifest=json.loads(a.read('manifest.json'))
-              assert manifest['version']==13
-              files=manifest['files']
-              assert set(a.namelist())==set(files)|{'manifest.json'}
-              with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_STORED,allowZip64=False) as b:
-                  for name in a.namelist():
-                      data=a.read(name)
-                      if name!='manifest.json':
-                          assert hashlib.sha256(data).hexdigest()==files[name],name
-                      b.writestr(name,data,compress_type=zipfile.ZIP_STORED)
-          with zipfile.ZipFile(target) as z:
-              assert z.testzip() is None
-              assert all(i.compress_type==zipfile.ZIP_STORED and not(i.flag_bits&8) for i in z.infolist())
-              print('Stored archive:',len(z.infolist()),'entries;',pathlib.Path(target).stat().st_size,'bytes')
-          PY
-      - name: Test exact shipped large updater on full package
-        run: |
-          cat > /tmp/VerifyStored.java <<'JAVA'
-          import com.nightfall.survival.LargeUpdate;
-          import java.io.*;
-          public class VerifyStored {
-            public static void main(String[] args) throws Exception {
-              try(InputStream in=new FileInputStream(args[0])){
-                LargeUpdate.extract(in,new File(args[1]),(n,f)->System.out.println("Extracted "+n+" bytes, "+f+" files"));
-              }
-              System.out.println("PASS: original shipped Java extraction code");
-            }
-          }
-          JAVA
-          mkdir -p /tmp/nfzip
-          javac -d /tmp/nfzip worlds-large-updater/LargeUpdate.java /tmp/VerifyStored.java
-          java -Xmx32m -cp /tmp/nfzip VerifyStored output/NightFall-Worlds-Visual-Android-Compatible.zip extracted
-          python - <<'PY'
-          import hashlib,json,pathlib
-          r=pathlib.Path('extracted')
-          m=json.loads((r/'manifest.json').read_text())
-          for n,h in m['files'].items():
-              assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
-          assert set(str(p.relative_to(r)) for p in r.rglob('*') if p.is_file())==set(m['files'])|{'manifest.json'}
-          print('PASS: every extracted file matches its manifest')
-          PY
-          sha256sum output/* > output/SHA256SUMS.txt
-      - name: Publish compatible ZIP separately from previous download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create worlds-visual-v0.11-store output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds visual update - Android compatible archive' --notes 'Same offline content version 13 as visual v0.11, packaged without DEFLATE compression and tested with the shipped Java importer. Requires v0.9 large-updater APK. Keep saves and import the ZIP directly.' --prerelease --latest=false
-  pack:
-    if: github.event_name == 'workflow_dispatch' && inputs.rebuild == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v4
-      - name: Unpack and validate source
-        run: |
-          echo '4c594e0e9e0ba3fdfed5f465ae19bf7d1fd330e20eaf57a3acbad26b1b4fa374  worlds-visual-source.zip' | sha256sum -c
-          mkdir project
+          mkdir -p input output project
+          gh release download worlds-visual-v0.11-store --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-Visual-Android-Compatible.zip' --dir input
+          echo 'ee70de88d275fd4563866ed4dec391a72bd6c6b71b3b6d7836963f94297f17ae  input/NightFall-Worlds-Visual-Android-Compatible.zip' | sha256sum -c
           unzip -q worlds-visual-source.zip -d project
-      - name: Install build-only dependencies
-        working-directory: project
+          unzip -oq input/NightFall-Worlds-Visual-Android-Compatible.zip -d project/android/app/src/main/assets
+      - name: Build memory-conservative graphics and startup loader
         run: |
-          python -m pip install pillow numpy scipy
+          python -m pip install pillow
+          python worlds-stability/patch.py
+          python worlds-stability/optimize.py
+          cd project
           npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
-      - name: Build offline atlas and real-time 3D assets
-        working-directory: project
-        run: |
-          python tools/generate-maps.py
-          python tools/generate-materials.py
-          python tools/generate-sounds.py
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('tools/visual-assets.py')
-          s=p.read_text()
-          a=s.index("textures={'soil'")
-          b=s.index("# Include full MIT",a)
-          s=s[:a]+'''textures={'soil':'forest_floor','road':'worn_asphalt','wood':'wood_planks','roof':'grey_roof_tiles_02','stone':'stone_wall_02'}
-          for key,name in textures.items():
-           url=f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{name}/{name}_diff_1k.jpg'
-           try:
-            data=fetch(url,16*1024*1024)
-            im=Image.open(BytesIO(data)).convert('RGB')
-           except Exception:
-            meta=json.loads(fetch('https://api.polyhaven.com/files/'+name,4*1024*1024))
-            def urls(node):
-             if isinstance(node,dict):
-              if 'url' in node:yield node['url']
-              for v in node.values():yield from urls(v)
-             elif isinstance(node,list):
-              for v in node:yield from urls(v)
-            candidates=[u for u in urls(meta) if '1k' in u.lower() and any(k in u.lower() for k in ['diff','albedo','basecolor','base_color']) and u.lower().endswith(('.jpg','.png','.jpeg'))]
-            if not candidates:raise RuntimeError(f'No color texture for {name}: {list(meta)}')
-            im=Image.open(BytesIO(fetch(candidates[0],16*1024*1024))).convert('RGB')
-           im.thumbnail((1024,1024));im.save(OUT/'textures'/f'{key}.jpg',quality=91);print('texture',key,im.size,flush=True)
-          '''+s[b:]
-          p.write_text(s)
-          PY
-          python tools/visual-assets.py
-          cp tools/visual-bootstrap.js android/app/src/main/assets/visual/bootstrap.js
           npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
-          python tools/enable-visual.py
-          cp node_modules/three/LICENSE android/app/src/main/assets/visual/three-license.json.txt
-          python -c 'import json,pathlib; p=pathlib.Path("android/app/src/main/assets/visual/three-license.json.txt"); p.with_name("three-license.json").write_text(json.dumps({"notice":p.read_text()}));p.unlink()'
           node --test tests/*.test.cjs
-      - name: Smoke test real 3D model loading and navigation
-        working-directory: project
+      - name: Test startup and recovery with real assets
         run: |
-          cat > smoke.cjs <<'JS'
-          const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-          const root=path.resolve('android/app/src/main/assets');
-          (async()=>{
-            const server=http.createServer((req,res)=>{
-              let f=path.resolve(root,'.'+(req.url.split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));
-              if(!f.startsWith(root+'/')||!fs.existsSync(f)){res.writeHead(404);return res.end();}
-              const ext=path.extname(f);
-              res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.json':'application/json'})[ext]||'application/octet-stream');
-              fs.createReadStream(f).pipe(res);
-            });
-            await new Promise(r=>server.listen(8775,'127.0.0.1',r));
-            let browser;
-            try{
-              browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-              const page=await browser.newPage({viewport:{width:1280,height:720}});
-              const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log(m.text());});
-              await page.goto('http://127.0.0.1:8775/',{waitUntil:'domcontentloaded'});
-              const play=page.getByRole('button',{name:'Continue adventure'});
-              if(await play.isVisible())await play.click();
-              let status;
-              for(let i=0;i<100;i++){
-                status=await page.evaluate(()=>window.NFVisualStatus||null);
-                if(status?.state==='Asset renderer active'&&status.loaded>=2)break;
-                if(status?.state==='Fallback renderer')throw Error(JSON.stringify(status));
-                await page.waitForTimeout(1200);
-              }
-              if(status?.state!=='Asset renderer active'||status.loaded<2)throw Error('Model load did not finish: '+JSON.stringify(status));
-              await page.waitForTimeout(700);
-              console.log('Visual status',await page.evaluate(()=>window.NFVisualStatus));
-              if(errors.length)throw Error(errors.join('; '));
-              await page.screenshot({path:'../output/NightFall-Worlds-Visual-Preview.png'});
-            }finally{if(browser)await browser.close();server.close();}
-          })().catch(e=>{console.error(e);process.exit(1)});
-          JS
-          mkdir -p ../output
+          cp worlds-stability/smoke.cjs project/
+          cd project
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
           node smoke.cjs
-      - name: Package and verify complete update
-        working-directory: project
+      - name: Package using uncompressed Android-compatible ZIP
         run: |
-          python tools/package-update.py 13 ../output/NightFall-Worlds-Visual-Update.zip
           python - <<'PY'
-          import zipfile,hashlib,json
-          with zipfile.ZipFile('../output/NightFall-Worlds-Visual-Update.zip') as z:
-           assert z.testzip() is None
-           m=json.loads(z.read('manifest.json'))
-           assert m['version']==13
-           for n,h in m['files'].items(): assert hashlib.sha256(z.read(n)).hexdigest()==h,n
-           assert len([n for n in m['files'] if n.startswith('visual/models/')])==11
-           print('Verified',len(m['files']),'files')
+          import hashlib,zipfile,json,pathlib
+          r=pathlib.Path('project/android/app/src/main/assets')
+          files={p.relative_to(r).as_posix():p for p in sorted(r.rglob('*')) if p.is_file() and p.name!='manifest.json'}
+          m={'game':'nightfall-worlds','format':1,'version':14,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
+          assert len([n for n in files if n.startswith('visual/models/')])==11
+          with zipfile.ZipFile('output/NightFall-Worlds-v0.12-Stability-Update.zip','w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
+              z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
+              for n,p in files.items():z.write(p,n)
+          with zipfile.ZipFile('output/NightFall-Worlds-v0.12-Stability-Update.zip') as z:assert z.testzip() is None
           PY
-          ls -lh ../output
-      - name: Publish private repository prerelease
+          cat > /tmp/Check.java <<'JAVA'
+          import com.nightfall.survival.LargeUpdate;
+          import java.io.*;
+          public class Check { public static void main(String[] a)throws Exception {try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS shipped Java extractor");}}
+          JAVA
+          mkdir -p /tmp/nfcheck extracted
+          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Check.java
+          java -Xmx32m -cp /tmp/nfcheck Check output/NightFall-Worlds-v0.12-Stability-Update.zip extracted
+          python - <<'PY'
+          import json,hashlib,pathlib
+          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text());assert m['version']==14
+          for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
+          print('PASS extracted manifest checksums')
+          PY
+          ls -lh output
+      - name: Publish stability release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=worlds-visual-v0.11
-          gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds asset-based graphics and expanded atlas' --notes 'Offline content v13, requires v0.9 large-updater APK. Export saves before updating. Desktop WebGL smoke test only; Android performance unverified. Development release.' --prerelease --latest=false
+          gh release create worlds-v0.12-stability output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.12 startup and graphics stability' --notes 'Content v14 for existing large-updater APK. Deferred startup, sequential asset loading, 512px mobile model textures, lower render resolution, 30 FPS cap, no dynamic shadows, recovery mode. Desktop tested; Android crash prevention not guaranteed. Save backup recommended.' --prerelease --latest=false
