@@ -17,7 +17,7 @@ jobs:
       - run: |
           mkdir project
           unzip -q worlds-source.zip -d project
-          echo '1a534013ff21fabc6e12e2896300ae59868157607acc0bcc779fab3b40be5e69  worlds-source.zip' | sha256sum -c
+          echo '7d69e700fe55dd9dc00a13664a5fb8e4e09a3fac9cd8e6f0b9266e92edb17709  worlds-source.zip' | sha256sum -c
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,18 +40,18 @@ jobs:
       - run: gradle -p project/android assembleDebug
       - run: |
           mkdir -p output
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.5-TEST.apk
-          python3 project/tools/package-update.py 6 output/NightFall-Worlds-Offline-Update.zip
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.5-TEST.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.5-TEST.apk
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.8-TEST.apk
+          python3 project/tools/package-update.py 9 output/NightFall-Worlds-Offline-Update.zip
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.8-TEST.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.8-TEST.apk
       - name: Publish APK and offline update as private repository release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=worlds-v0.5-test
+          tag=worlds-v0.8-test
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" output/* --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.5 offline test' --notes 'Independent prototype APK and offline ZIP update. Not a finished game; device testing required.' --prerelease --latest=false
+            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.8 offline test' --notes 'Native Android RAM diagnostics and original-style local dialogue. Back up saves before installing: debug signature may differ. Development build; Godot migration incomplete.' --prerelease --latest=false
           fi
