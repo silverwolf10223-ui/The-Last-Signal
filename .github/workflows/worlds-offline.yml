@@ -18,6 +18,7 @@ jobs:
           mkdir project
           unzip -q worlds-source.zip -d project
           echo '7d69e700fe55dd9dc00a13664a5fb8e4e09a3fac9cd8e6f0b9266e92edb17709  worlds-source.zip' | sha256sum -c
+      - run: python3 worlds-large-updater/apply.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -37,21 +38,25 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - run: node --test project/tests/*.test.cjs
+      - name: Verify large streaming ZIP extractor
+        run: |
+          mkdir -p /tmp/large-test
+          javac -d /tmp/large-test worlds-large-updater/LargeUpdate.java worlds-large-updater/LargeUpdateTest.java
+          java -Xmx32m -cp /tmp/large-test com.nightfall.survival.LargeUpdateTest
       - run: gradle -p project/android assembleDebug
       - run: |
           mkdir -p output
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.8-TEST.apk
-          python3 project/tools/package-update.py 9 output/NightFall-Worlds-Offline-Update.zip
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.8-TEST.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.8-TEST.apk
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.9-Large-Updater.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.9-Large-Updater.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.9-Large-Updater.apk
       - name: Publish APK and offline update as private repository release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=worlds-v0.8-test
+          tag=worlds-v0.9-large-updater
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" output/* --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.8 offline test' --notes 'Native Android RAM diagnostics and original-style local dialogue. Back up saves before installing: debug signature may differ. Development build; Godot migration incomplete.' --prerelease --latest=false
+            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.9 large updater' --notes 'Native 2 GiB expanded ZIP importer, live Android RAM diagnostics. Bundles v0.8 content; import separate v0.9 content ZIP after installation. Back up saves before installing: debug signature may differ. Development build.' --prerelease --latest=false
           fi
