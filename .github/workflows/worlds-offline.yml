@@ -1,62 +1,90 @@
-name: NightFall Worlds offline test APK
+name: Worlds offline visual asset pack
 on:
   push:
     branches: [worlds-offline-build]
-  create:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  build:
-    if: github.ref == 'refs/heads/worlds-offline-build'
+  pack:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - name: Unpack and validate source
+        run: |
+          echo '4c594e0e9e0ba3fdfed5f465ae19bf7d1fd330e20eaf57a3acbad26b1b4fa374  worlds-visual-source.zip' | sha256sum -c
           mkdir project
-          unzip -q worlds-source.zip -d project
-          echo '7d69e700fe55dd9dc00a13664a5fb8e4e09a3fac9cd8e6f0b9266e92edb17709  worlds-source.zip' | sha256sum -c
-      - run: python3 worlds-large-updater/apply.py
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Use runner Android SDK and install only required packages
-        shell: bash
+          unzip -q worlds-visual-source.zip -d project
+      - name: Install build-only dependencies
+        working-directory: project
         run: |
-          set -euo pipefail
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -x "$SDKMANAGER"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-          cache-disabled: true
-      - run: node --test project/tests/*.test.cjs
-      - name: Verify large streaming ZIP extractor
+          python -m pip install pillow numpy scipy
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+      - name: Build offline atlas and real-time 3D assets
+        working-directory: project
         run: |
-          mkdir -p /tmp/large-test
-          javac -d /tmp/large-test worlds-large-updater/LargeUpdate.java worlds-large-updater/LargeUpdateTest.java
-          java -Xmx32m -cp /tmp/large-test com.nightfall.survival.LargeUpdateTest
-      - run: gradle -p project/android assembleDebug
-      - run: |
-          mkdir -p output
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.9-Large-Updater.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.9-Large-Updater.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.9-Large-Updater.apk
-      - name: Publish APK and offline update as private repository release
+          python tools/generate-maps.py
+          python tools/generate-materials.py
+          python tools/generate-sounds.py
+          python tools/visual-assets.py
+          cp tools/visual-bootstrap.js android/app/src/main/assets/visual/bootstrap.js
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+          python tools/enable-visual.py
+          cp node_modules/three/LICENSE android/app/src/main/assets/visual/three-license.json.txt
+          python -c 'import json,pathlib; p=pathlib.Path("android/app/src/main/assets/visual/three-license.json.txt"); p.with_name("three-license.json").write_text(json.dumps({"notice":p.read_text()}));p.unlink()'
+          node --test tests/*.test.cjs
+      - name: Smoke test real 3D model loading and navigation
+        working-directory: project
+        run: |
+          cat > smoke.cjs <<'JS'
+          const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+          const root=path.resolve('android/app/src/main/assets');
+          (async()=>{
+            const server=http.createServer((req,res)=>{
+              let f=path.resolve(root,'.'+(req.url.split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));
+              if(!f.startsWith(root+'/')||!fs.existsSync(f)){res.writeHead(404);return res.end();}
+              const ext=path.extname(f);
+              res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.json':'application/json'})[ext]||'application/octet-stream');
+              fs.createReadStream(f).pipe(res);
+            });
+            await new Promise(r=>server.listen(8775,'127.0.0.1',r));
+            let browser;
+            try{
+              browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+              const page=await browser.newPage({viewport:{width:1280,height:720}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log(m.text());});
+              await page.goto('http://127.0.0.1:8775/',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>window.NFVisualStatus?.state==='Asset renderer active',{},{timeout:120000});
+              await page.waitForFunction(()=>window.NFVisualStatus?.loaded>=2,{},{timeout:60000});
+              console.log('Visual status',await page.evaluate(()=>window.NFVisualStatus));
+              if(errors.length)throw Error(errors.join('; '));
+              await page.screenshot({path:'../output/NightFall-Worlds-Visual-Preview.png'});
+            }finally{if(browser)await browser.close();server.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          mkdir -p ../output
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node smoke.cjs
+      - name: Package and verify complete update
+        working-directory: project
+        run: |
+          python tools/package-update.py 13 ../output/NightFall-Worlds-Visual-Update.zip
+          python - <<'PY'
+          import zipfile,hashlib,json
+          with zipfile.ZipFile('../output/NightFall-Worlds-Visual-Update.zip') as z:
+           assert z.testzip() is None
+           m=json.loads(z.read('manifest.json'))
+           assert m['version']==13
+           for n,h in m['files'].items(): assert hashlib.sha256(z.read(n)).hexdigest()==h,n
+           assert len([n for n in m['files'] if n.startswith('visual/models/')])==11
+           print('Verified',len(m['files']),'files')
+          PY
+          ls -lh ../output
+      - name: Publish private repository prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          tag=worlds-v0.9-large-updater
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" output/* --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.9 large updater' --notes 'Native 2 GiB expanded ZIP importer, live Android RAM diagnostics. Bundles v0.8 content; import separate v0.9 content ZIP after installation. Back up saves before installing: debug signature may differ. Development build.' --prerelease --latest=false
-          fi
+          tag=worlds-visual-v0.11
+          gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds asset-based graphics and expanded atlas' --notes 'Offline content v13, requires v0.9 large-updater APK. Export saves before updating. Desktop WebGL smoke test only; Android performance unverified. Development release.' --prerelease --latest=false
