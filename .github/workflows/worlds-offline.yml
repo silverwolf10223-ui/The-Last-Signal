@@ -1,0 +1,39 @@
+name: NightFall Worlds offline test APK
+on:
+  push:
+    branches: [worlds-offline-build]
+  create:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/worlds-offline-build'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir project
+          unzip -q worlds-source.zip -d project
+          echo '1a534013ff21fabc6e12e2896300ae59868157607acc0bcc779fab3b40be5e69  worlds-source.zip' | sha256sum -c
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: node --test project/tests/*.test.cjs
+      - run: gradle -p project/android assembleDebug
+      - run: |
+          mkdir -p output
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.5-TEST.apk
+          python3 project/tools/package-update.py 6 output/NightFall-Worlds-Offline-Update.zip
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.5-TEST.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.5-TEST.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-Offline-Test
+          path: output/

@@ -1,6 +1,0 @@
-
-# Generated Android/NDK files and locally cloned inference engine
-android/app/src/main/cpp/llama.cpp/
-android/.gradle/
-android/app/build/
-android/app/.cxx/

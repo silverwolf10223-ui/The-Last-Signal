@@ -1,8 +1,0 @@
-/* The Last Signal v6.0 — photos and paintings instead of vector blocks */
-body.playing #stage .scene-art{background-size:cover!important;background-position:center 38%;background-repeat:no-repeat!important;filter:none!important;}
-body.playing #stage .scene-art::before{background:linear-gradient(180deg,#05081c40 0%,transparent 42%,#05091d84 100%);}
-body.playing #stage .story-topbar #tls60ImageToggle,
-body.playing #stage .story-topbar #tls60BuildStory{font-size:11px;padding:7px 9px;min-height:35px;background:#14213be8;border-color:#b8bbff76;}
-#choices .choice{position:relative;overflow:hidden;min-height:72px;}
-#choices .choice .tls60-thumb{float:left;width:80px;height:74px;object-fit:cover;margin:-6px 12px -6px -5px;border-radius:9px;border:1px solid #b7caff66;}
-@media(max-width:540px){body.playing #stage .story-topbar #tls60ImageToggle,body.playing #stage .story-topbar #tls60BuildStory{font-size:10px;min-height:31px;padding:6px 8px;}#choices .choice .tls60-thumb{width:67px;height:66px}}
