@@ -82,8 +82,17 @@ jobs:
               const page=await browser.newPage({viewport:{width:1280,height:720}});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log(m.text());});
               await page.goto('http://127.0.0.1:8775/',{waitUntil:'domcontentloaded'});
-              await page.waitForFunction(()=>window.NFVisualStatus?.state==='Asset renderer active',{},{timeout:120000});
-              await page.waitForFunction(()=>window.NFVisualStatus?.loaded>=2,{},{timeout:60000});
+              const play=page.getByRole('button',{name:'Continue adventure'});
+              if(await play.isVisible())await play.click();
+              let status;
+              for(let i=0;i<100;i++){
+                status=await page.evaluate(()=>window.NFVisualStatus||null);
+                if(status?.state==='Asset renderer active'&&status.loaded>=2)break;
+                if(status?.state==='Fallback renderer')throw Error(JSON.stringify(status));
+                await page.waitForTimeout(1200);
+              }
+              if(status?.state!=='Asset renderer active'||status.loaded<2)throw Error('Model load did not finish: '+JSON.stringify(status));
+              await page.waitForTimeout(700);
               console.log('Visual status',await page.evaluate(()=>window.NFVisualStatus));
               if(errors.length)throw Error(errors.join('; '));
               await page.screenshot({path:'../output/NightFall-Worlds-Visual-Preview.png'});
