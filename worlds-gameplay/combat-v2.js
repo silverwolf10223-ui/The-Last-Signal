@@ -27,7 +27,7 @@ function tick(s,dt,evading=false,f={x:0,z:-1},onKill=()=>{}){if(s.dead)return ''
  else if(distance<8&&distance>1.3){const nx=e.x+(s.x-e.x)/distance*1.45*dt,nz=e.z+(s.z-e.z)/distance*1.45*dt;if(!I.blocked(s,nx,nz)&&!s.walls.some(w=>G.dist(w,{x:nx,z:nz})<.6)){e.x=nx;e.z=nz}}}
  if(s.hp<=0){s.hp=0;s.dead=true;guard(s,false);return notice}
  // Recruited companion support is deliberately bounded and only acts in the current fight.
- const companion=s.npc.following||s.world.hidden.some(n=>n.following&&n.found);
+ const sim=s.world.sim, companion=s.npc.following||s.world.hidden.some(n=>n.found&&sim?.companion===n.id&&sim.people?.some(p=>p.id===n.id&&p.alive));
  if(companion&&t.clock>=t.assist){const e=s.enemies.find(e=>e.hp>0&&G.dist(s,e)<2.6&&los(s,e));if(e){t.assist=t.clock+3;if(hit(s,e,7))onKill(e);notice=notice||'Companion assisted in combat';}}
  return notice;
 }
