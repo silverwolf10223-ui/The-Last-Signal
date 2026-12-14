@@ -11,10 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply gameplay development changes
+      - name: Apply gameplay changes to exact released content
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir project
           unzip -q worlds-visual-source.zip -d project
+          mkdir -p input
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
           python worlds-gameplay/apply.py
           cp worlds-gameplay/combat.test.cjs project/tests/
           node --check project/android/app/src/main/assets/combat-v2.js
