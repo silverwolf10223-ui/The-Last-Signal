@@ -7,29 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  cleanup:
+  build:
     if: github.ref == 'refs/heads/worlds-offline-build'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      actions: write
-    steps:
-      - name: Delete approved obsolete build artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --paginate --jq '.artifacts[].id' > /tmp/nf-artifacts
-          for id in 13206129546 13206214443 13203959862 13204157071 13203412285 13202996097 13202360853 13200253198 13199511781 13185232374 13182738972 13182258365 13117408443 13115914601 13115252185 13114876069 13113731635 13107036626 13100862967 13101512288 13100707006 12951995678 12849703820; do
-            if grep -Fxq "$id" /tmp/nf-artifacts; then
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
-              echo "Deleted artifact $id"
-            fi
-          done
-  build:
-    if: github.ref == 'refs/heads/worlds-offline-build'
-    needs: cleanup
-    runs-on: ubuntu-latest
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -62,8 +44,14 @@ jobs:
           python3 project/tools/package-update.py 6 output/NightFall-Worlds-Offline-Update.zip
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.5-TEST.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.5-TEST.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NightFall-Worlds-Offline-Test
-          path: output/
-          retention-days: 3
+      - name: Publish APK and offline update as private repository release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=worlds-v0.5-test
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" output/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.5 offline test' --notes 'Independent prototype APK and offline ZIP update. Not a finished game; device testing required.' --prerelease --latest=false
+          fi
