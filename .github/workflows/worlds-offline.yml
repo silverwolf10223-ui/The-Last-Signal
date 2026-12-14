@@ -1,4 +1,4 @@
-name: Worlds startup and graphics stability
+name: NightFall Worlds native APK v0.13
 on:
   push:
     branches: [worlds-offline-build]
@@ -6,66 +6,92 @@ on:
 permissions:
   contents: write
 jobs:
-  stability:
+  apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
-      - name: Retrieve verified existing graphics package
+      - name: Retrieve exact verified stability package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p input output project
-          gh release download worlds-visual-v0.11-store --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-Visual-Android-Compatible.zip' --dir input
-          echo 'ee70de88d275fd4563866ed4dec391a72bd6c6b71b3b6d7836963f94297f17ae  input/NightFall-Worlds-Visual-Android-Compatible.zip' | sha256sum -c
+          gh release download worlds-v0.12-stability --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.12-Stability-Update.zip' --dir input
+          echo 'd7585ac3b35acce226fd45505604527bea8a557eeb745c77c684e0374ce9c391  input/NightFall-Worlds-v0.12-Stability-Update.zip' | sha256sum -c
           unzip -q worlds-visual-source.zip -d project
-          unzip -oq input/NightFall-Worlds-Visual-Android-Compatible.zip -d project/android/app/src/main/assets
-      - name: Build memory-conservative graphics and startup loader
-        run: |
-          python -m pip install pillow
+          mkdir -p project/android/app/src/main/assets/visual
           python worlds-stability/patch.py
-          python worlds-stability/optimize.py
+          unzip -oq input/NightFall-Worlds-v0.12-Stability-Update.zip -d project/android/app/src/main/assets
+      - name: Build new gameplay and native recovery
+        run: |
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          node --test worlds-next/quality.test.cjs
           cd project
           npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
           npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
           node --test tests/*.test.cjs
-      - name: Test startup and recovery with real assets
+      - name: Generate actual model portraits and play test
         run: |
-          cp worlds-stability/smoke.cjs project/
+          cp worlds-next/preview.cjs project/
           cd project
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
-          node smoke.cjs
-      - name: Package using uncompressed Android-compatible ZIP
+          node preview.cjs
+      - name: Package entire offline game into APK
         run: |
           python - <<'PY'
-          import hashlib,zipfile,json,pathlib
+          import pathlib,hashlib,json,zipfile,shutil
           r=pathlib.Path('project/android/app/src/main/assets')
           files={p.relative_to(r).as_posix():p for p in sorted(r.rglob('*')) if p.is_file() and p.name!='manifest.json'}
-          m={'game':'nightfall-worlds','format':1,'version':14,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
+          m={'game':'nightfall-worlds','format':1,'version':15,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
           assert len([n for n in files if n.startswith('visual/models/')])==11
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.12-Stability-Update.zip','w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
-              z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
-              for n,p in files.items():z.write(p,n)
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.12-Stability-Update.zip') as z:assert z.testzip() is None
+          assert len([n for n in files if n.startswith('visual/portraits/')])==10
+          target=pathlib.Path('output/NightFall-Worlds-v0.13-Update.zip')
+          with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
+            z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
+            for n,p in files.items():z.write(p,n)
+          with zipfile.ZipFile(target) as z:assert z.testzip() is None
+          shutil.rmtree(r);r.mkdir();shutil.copy(target,r/'bundled-content.zip')
           PY
-          cat > /tmp/Check.java <<'JAVA'
+          cat >/tmp/Verify.java <<'JAVA'
           import com.nightfall.survival.LargeUpdate;
           import java.io.*;
-          public class Check { public static void main(String[] a)throws Exception {try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS shipped Java extractor");}}
+          public class Verify { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS full bundled ZIP extraction with 32 MiB heap");}}
           JAVA
           mkdir -p /tmp/nfcheck extracted
-          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Check.java
-          java -Xmx32m -cp /tmp/nfcheck Check output/NightFall-Worlds-v0.12-Stability-Update.zip extracted
+          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Verify.java
+          java -Xmx32m -cp /tmp/nfcheck Verify output/NightFall-Worlds-v0.13-Update.zip extracted
           python - <<'PY'
-          import json,hashlib,pathlib
-          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text());assert m['version']==14
+          import hashlib,json,pathlib
+          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text())
           for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
-          print('PASS extracted manifest checksums')
+          print('PASS all manifest checksums')
           PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile and verify signed standalone APK
+        run: |
+          gradle -p project/android assembleDebug
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.13.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.13.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.13.apk
+          unzip -l output/NightFall-Worlds-v0.13.apk | grep assets/bundled-content.zip
           ls -lh output
-      - name: Publish stability release
+      - name: Publish APK and ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create worlds-v0.12-stability output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.12 startup and graphics stability' --notes 'Content v14 for existing large-updater APK. Deferred startup, sequential asset loading, 512px mobile model textures, lower render resolution, 30 FPS cap, no dynamic shadows, recovery mode. Desktop tested; Android crash prevention not guaranteed. Save backup recommended.' --prerelease --latest=false
+          gh release create worlds-v0.13-apk output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.13 standalone development APK' --notes 'Full offline v15 game bundled. Startup, native renderer recovery, adaptive zoom resolution, basic avatar creator, movement changes. 290-feature scope is not complete. Browser tests and APK signing only, Android device performance unverified. Back up Worlds saves before installation; debug signing key may differ.' --prerelease --latest=false

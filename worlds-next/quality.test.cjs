@@ -1,0 +1,3 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),q=require('./quality.js');
+test('zoom increases rendering resolution near and lowers it far',()=>{for(const k of Object.keys(q.presets)){assert(q.target(k,.3,2,1)>q.target(k,2.6,2,1));assert(q.target(k,.3,2,.6)<q.target(k,.3,2,1))}});
+test('root horizontal motion removed, vertical motion kept',()=>{const c={tracks:[{name:'mixamorigHips.position',getValueSize:()=>3,values:[1,2,3,4,5,6,7,8,9]},{name:'Hand.position',getValueSize:()=>3,values:[1,2,3,4,5,6]}]};q.inPlace(c);assert.deepEqual(c.tracks[0].values,[1,2,3,1,5,3,1,8,3]);assert.deepEqual(c.tracks[1].values,[1,2,3,4,5,6])});
