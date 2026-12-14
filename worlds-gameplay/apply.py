@@ -2,7 +2,7 @@ from pathlib import Path
 r=Path('project/android/app/src/main/assets')
 def edit(file,a,b):
  p=r/file;s=p.read_text();assert a in s,(file,a[:150]);p.write_text(s.replace(a,b,1))
-edit('catalog.js','const recipes={club:',"""item('arrowAmmo','Arrow','Common',.04,F);item('boltAmmo','Crossbow bolt','Common',.05,A);
+edit('catalog.js','const recipes={club:',"""item('arrowAmmo','Arrow','Material','Common',.04,F);item('boltAmmo','Crossbow bolt','Material','Common',.05,A);
 const recipes={arrowAmmo:{wood:1,stone:1},boltAmmo:{wood:1,iron:1},club:""")
 # The older armor / ward / difficulty modifiers remain after the combat tick; do not apply twice.
 edit('render.js','const strike=Immersion.tick(s,dt,dodgeTime>0);','const strike=CombatV2.tick(s,dt,dodgeTime>0,facing,()=>Adventure.record(s,"kill"));')
