@@ -27,6 +27,33 @@ jobs:
           python tools/generate-maps.py
           python tools/generate-materials.py
           python tools/generate-sounds.py
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tools/visual-assets.py')
+          s=p.read_text()
+          a=s.index("textures={'soil'")
+          b=s.index("# Include full MIT",a)
+          s=s[:a]+'''textures={'soil':'forest_floor','road':'worn_asphalt','wood':'wood_planks','roof':'grey_roof_tiles_02','stone':'stone_wall_02'}
+          for key,name in textures.items():
+           url=f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{name}/{name}_diff_1k.jpg'
+           try:
+            data=fetch(url,16*1024*1024)
+            im=Image.open(BytesIO(data)).convert('RGB')
+           except Exception:
+            meta=json.loads(fetch('https://api.polyhaven.com/files/'+name,4*1024*1024))
+            def urls(node):
+             if isinstance(node,dict):
+              if 'url' in node:yield node['url']
+              for v in node.values():yield from urls(v)
+             elif isinstance(node,list):
+              for v in node:yield from urls(v)
+            candidates=[u for u in urls(meta) if '1k' in u.lower() and any(k in u.lower() for k in ['diff','albedo','basecolor','base_color']) and u.lower().endswith(('.jpg','.png','.jpeg'))]
+            if not candidates:raise RuntimeError(f'No color texture for {name}: {list(meta)}')
+            im=Image.open(BytesIO(fetch(candidates[0],16*1024*1024))).convert('RGB')
+           im.thumbnail((1024,1024));im.save(OUT/'textures'/f'{key}.jpg',quality=91);print('texture',key,im.size,flush=True)
+          '''+s[b:]
+          p.write_text(s)
+          PY
           python tools/visual-assets.py
           cp tools/visual-bootstrap.js android/app/src/main/assets/visual/bootstrap.js
           npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
