@@ -3,10 +3,85 @@ on:
   push:
     branches: [worlds-offline-build]
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: 'Rebuild original graphics assets instead of repacking'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
+  repair:
+    if: github.event_name == 'push' || inputs.rebuild != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact previous release and verify digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input output extracted
+          gh release download worlds-visual-v0.11 --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-Visual-Update.zip' --dir input
+          echo '834da1d33896bbfe9797d425d0d0737db48f77307a072ad1beeb7e68a546efc6  input/NightFall-Worlds-Visual-Update.zip' | sha256sum -c
+      - name: Repackage as ZIP STORE (no DEFLATE)
+        run: |
+          python - <<'PY'
+          import hashlib,json,zipfile,shutil,pathlib
+          source='input/NightFall-Worlds-Visual-Update.zip'
+          target='output/NightFall-Worlds-Visual-Android-Compatible.zip'
+          with zipfile.ZipFile(source) as a:
+              assert a.testzip() is None
+              manifest=json.loads(a.read('manifest.json'))
+              assert manifest['version']==13
+              files=manifest['files']
+              assert set(a.namelist())==set(files)|{'manifest.json'}
+              with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_STORED,allowZip64=False) as b:
+                  for name in a.namelist():
+                      data=a.read(name)
+                      if name!='manifest.json':
+                          assert hashlib.sha256(data).hexdigest()==files[name],name
+                      b.writestr(name,data,compress_type=zipfile.ZIP_STORED)
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None
+              assert all(i.compress_type==zipfile.ZIP_STORED and not(i.flag_bits&8) for i in z.infolist())
+              print('Stored archive:',len(z.infolist()),'entries;',pathlib.Path(target).stat().st_size,'bytes')
+          PY
+      - name: Test exact shipped large updater on full package
+        run: |
+          cat > /tmp/VerifyStored.java <<'JAVA'
+          import com.nightfall.survival.LargeUpdate;
+          import java.io.*;
+          public class VerifyStored {
+            public static void main(String[] args) throws Exception {
+              try(InputStream in=new FileInputStream(args[0])){
+                LargeUpdate.extract(in,new File(args[1]),(n,f)->System.out.println("Extracted "+n+" bytes, "+f+" files"));
+              }
+              System.out.println("PASS: original shipped Java extraction code");
+            }
+          }
+          JAVA
+          mkdir -p /tmp/nfzip
+          javac -d /tmp/nfzip worlds-large-updater/LargeUpdate.java /tmp/VerifyStored.java
+          java -Xmx32m -cp /tmp/nfzip VerifyStored output/NightFall-Worlds-Visual-Android-Compatible.zip extracted
+          python - <<'PY'
+          import hashlib,json,pathlib
+          r=pathlib.Path('extracted')
+          m=json.loads((r/'manifest.json').read_text())
+          for n,h in m['files'].items():
+              assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
+          assert set(str(p.relative_to(r)) for p in r.rglob('*') if p.is_file())==set(m['files'])|{'manifest.json'}
+          print('PASS: every extracted file matches its manifest')
+          PY
+          sha256sum output/* > output/SHA256SUMS.txt
+      - name: Publish compatible ZIP separately from previous download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create worlds-visual-v0.11-store output/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds visual update - Android compatible archive' --notes 'Same offline content version 13 as visual v0.11, packaged without DEFLATE compression and tested with the shipped Java importer. Requires v0.9 large-updater APK. Keep saves and import the ZIP directly.' --prerelease --latest=false
   pack:
+    if: github.event_name == 'workflow_dispatch' && inputs.rebuild == true
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
