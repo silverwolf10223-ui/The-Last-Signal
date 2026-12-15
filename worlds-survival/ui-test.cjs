@@ -21,7 +21,7 @@ assert.equal(await p.evaluate(()=>s.inventory.wood),4);
 await p.reload();
 await p.getByRole('button',{name:/Character & activities/}).click();await p.getByRole('button',{name:'Survival, shelter & storage'}).click();await p.getByRole('button',{name:'Local storage',exact:true}).click();
 assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),1);
-await p.locator('.nf-storage-row').filter({hasText:/^Wood × 1$/}).getByRole('button',{name:'Take 1',exact:true}).click();
+await p.locator('.nf-storage-row').filter({has:p.getByText('Wood × 1',{exact:true})}).getByRole('button',{name:'Take 1',exact:true}).click();
 assert.equal(await p.evaluate(()=>s.inventory.wood),5);assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),0);assert.equal(errors.length,0,errors.join(';'));
 console.log('PASS actual survival UI: camp, fire, cooking, purification, storage, reload and retrieval');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
