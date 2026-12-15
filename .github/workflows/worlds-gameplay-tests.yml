@@ -50,6 +50,7 @@ jobs:
           python worlds-audit/patch.py
           python worlds-death/patch.py
           python worlds-finish/patch.py
+          python worlds-ready/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
@@ -102,6 +103,8 @@ jobs:
           node death-ui-test.cjs
           cp ../worlds-finish/ui-test.cjs access-ui-test.cjs
           node access-ui-test.cjs
+          cp ../worlds-ready/campaign-ui-test.cjs .
+          node campaign-ui-test.cjs
 
       - name: Verify save compatibility with released v0.18
         env:
