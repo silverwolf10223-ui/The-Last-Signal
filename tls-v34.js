@@ -961,7 +961,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
         directorInstruction:chosenMode==='Direct'?action:'',
-        playerSpace:stableSpace,nfArtRevision:1,
+        playerSpace:stableSpace,nfArtRevision:1,wardrobeChanges:Array.isArray(data.wardrobeChanges)?data.wardrobeChanges.slice(0,8):[],
         visualPrompt:visualPlan||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,
