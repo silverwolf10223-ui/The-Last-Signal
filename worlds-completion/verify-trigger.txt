@@ -1,1 +1,1 @@
-Verify appearance identity and animated bone scaling improvements; diagnose remaining sprint lifecycle failure.
+Verify explicit idempotent Sprint and Walk controls, pause and focus cancellation, full legendary and relationship integration.
