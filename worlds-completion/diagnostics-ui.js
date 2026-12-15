@@ -1,9 +1,6 @@
 'use strict';
 (()=>{
-const D=WorldDiagnostics,record=(t,m)=>{try{D.record(localStorage,t,m);}catch{}};
-window.addEventListener('error',e=>{if(e.message)record('Script error',e.message);else if(e.target?.tagName)record('Asset failure',e.target.tagName+' '+String(e.target.getAttribute('src')||'').split('/').at(-1));},true);
-window.addEventListener('unhandledrejection',e=>record('Rejected operation',e.reason?.message||String(e.reason)));
-document.addEventListener('webglcontextlost',()=>record('Graphics context lost','WebGL context was lost; recovery may be required.'),true);
+const D=WorldDiagnostics;
 function diagnostics(){const p=panel('Persistent diagnostics'),st=window.NFVisualStatus||{};para(p,'Reports are stored locally on this device. They do not include save contents or transmit anything.');try{const native=window.NightFallNative;if(native){const crash=native.lastCrash?.();if(crash)para(p,'Last native renderer exit: '+crash);const mem=native.memorySnapshot?.();if(mem)para(p,'Native memory snapshot: '+mem);}}catch{}sectionTitle(p,'Recent errors');let logs=[];try{logs=D.read(localStorage);}catch{}if(!logs.length)para(p,'No recent recorded JavaScript errors.');for(const r of logs.slice().reverse()){sectionTitle(p,r.type+(r.count>1?' ×'+r.count:''));para(p,new Date(r.time).toLocaleString()+' · '+r.message);}sectionTitle(p,'Current renderer');para(p,'FPS '+(Number.isFinite(st.renderFPS)?st.renderFPS.toFixed(1):'Unavailable')+' · Draw calls '+(st.drawCalls??'Unavailable')+' · Textures '+(st.textureCount??'Unavailable'));p.append(btn('Refresh diagnostics',diagnostics),btn('Clear local error history',()=>{if(confirm('Clear local diagnostic history?')){D.clear(localStorage);diagnostics();}}),btn('Return to settings',()=>settings()),btn('Return to world',closePanel));}
 const prev=settings;settings=function(){prev();$('panel').append(btn('Persistent diagnostic history',diagnostics));};$('settings').onclick=settings;window.NFDiagnostics=diagnostics;
 })();

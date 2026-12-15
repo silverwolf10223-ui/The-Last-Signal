@@ -1,1 +1,1 @@
-Rerun character and storage suite after repairing reconstruction hook.
+Integrated verification: current guardian/barrier fixes, persistent navigable waypoints and early local error capture.

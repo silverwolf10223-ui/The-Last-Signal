@@ -138,7 +138,7 @@ edit(p,'<script src="render.js"></script>','<script src="bosses.js"></script><sc
 (r/'bosses.js').write_text((Path('worlds-completion')/'bosses.js').read_text())
 
 p=r/'index.html'
-edit(p,'<script src="render.js"></script>','<script src="diagnostics.js"></script><script src="render.js"></script>')
+s=p.read_text();anchor='<script src=';assert anchor in s;s=s.replace(anchor,'<script src="diagnostics.js"></script>'+anchor,1);p.write_text(s)
 edit(p,'</body>','<script src="diagnostics-ui.js"></script></body>')
 for n in ['diagnostics.js','diagnostics-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
 
