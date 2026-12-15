@@ -1,1 +1,1 @@
-Integrated verification batch 1-4; user requested testing before further development.
+Integrated verification batch 1-4, rerun with fantasy landmark reward fix and late-loading texture fix.
