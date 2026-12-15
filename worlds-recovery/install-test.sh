@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-apk=output/NightFall-Worlds-v0.14.1.apk
+apk=output/NightFall-Worlds-v0.15.apk
 package=com.nightfall.survival
 adb shell getprop ro.build.version.sdk | grep '^36'
 adb shell getprop ro.build.version.release
