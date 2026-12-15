@@ -22,9 +22,10 @@ local total = redis.call('INCRBY', KEYS[1], reserve)
 if spent == 0 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3])) end
 return total`;
 export const isLifeStory=req=>String(req?.body?.storyId??req?.query?.storyId??'')==='nightfall-my-life';
-export function isLifeImageReady(){
- return Boolean(process.env.OPENAI_API_KEY&&process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
+export function lifeBudgetReady(){
+ return Boolean(process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
 }
+export function isLifeImageReady(){return Boolean(process.env.OPENAI_API_KEY&&lifeBudgetReady());}
 
 const month=()=>new Date().toISOString().slice(0,7);
 // This is a Life-only image ledger. The legacy shared key counted Runware requests too.
@@ -64,11 +65,15 @@ function budgetFailure(error){
   return Object.assign(Error('Life artwork allowance storage is unavailable. No paid image was requested. Your story is saved.'),{status:503,code:safeCode});
 }
 export async function getLifeImageBudget(){
-  if(!isLifeImageReady())throw Object.assign(Error('Capped artwork is not configured'),{status:503});
+  if(!lifeBudgetReady())throw Object.assign(Error('Capped artwork is not configured'),{status:503});
   try{return budget(await command(['GET',monthKey()]))}
   catch(error){throw budgetFailure(error)}
 }
 
+export async function reserveLifeImage(req){
+  if(!lifeBudgetReady())throw Object.assign(Error('Life artwork allowance storage is not configured.'),{status:503,code:'life_not_configured'});
+  return reserveImage(req);
+}
 async function reserveImage(req,reserveCents=RESERVE_CENTS){
   const monthId=monthKey();
   // Rate limit is global per month + caller IP, not per JavaScript instance.
