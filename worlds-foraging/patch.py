@@ -18,3 +18,7 @@ edit(p,'batchStatic(world);','''if(!open&&window.Foraging){for(const n of window
  else if(n.id==='fish'){box(world,materials.timber,x,.09,z,1.15,.16,.90);box(world,materials.timber,x-.43,.56,z,.10,1.1,.10);box(world,materials.blue,x-.43,.97,z,.12,.22,.50);}
  else {for(let i=0;i<5;i++){const a=i*2.4;shape(world,leafGeo,n.id==='herbs'?materials.leafDark:materials.leafLight,x+Math.cos(a)*.35,.21,z+Math.sin(a)*.35,.20,.42,.20);}}
 }}batchStatic(world);''')
+
+# Hunting materials and cooked food are available in every genre.
+p=r/'catalog.js'
+edit(p,"item('cookedFish','Cooked fish'", "item('rawMeat','Raw meat','Material','Common',.7,all);item('cookedMeat','Cooked meat','Consumable','Common',.5,all,{effect:'hunger',amount:55});item('cookedFish','Cooked fish'")
