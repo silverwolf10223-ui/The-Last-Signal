@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-hq-8411';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-room-8412';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -490,16 +490,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(outdoors)return !!(owned||blanketTransported(scene?.playerAction));
     return !!(owned||playerEstablished||room);
   }
+  function physicalRoom(...values){
+    return values.map(v=>String(v||'').trim()).find(s=>s&&!/^(?:unknown|current scene|new scene|a new location|new location|adulthood|childhood|teen(?:age)? years|toddler|newborn|later life|age\s*\d+)(?:\s|[·:—-]|$)/i.test(s))||'';
+  }
   function physicalTableau(p,scene){
     const raw=scene?.playerSpace||p.nfPlayerSpace||{};
-    const label=String(scene?.location||scene?.label||'').trim();
+    const label=physicalRoom(scene?.location,scene?.label,raw.location,p.nfPlayerSpace?.location);
     const stale=raw.location&&raw.location!=='unknown'&&locationChanged(raw.location,label);
     const saved=stale?{wardrobe:raw.wardrobe}:raw;
     const inferred={};
     const roomKey=v=>String(v||'').trim().toLowerCase();
     const local=[];
     for(const m of (Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-9).reverse()){
-      const room=m.location||p.aiScenes?.[m.scene]?.label;
+      const room=physicalRoom(m.location,p.aiScenes?.[m.scene]?.location,p.aiScenes?.[m.scene]?.label);
       if(!label||!room||roomKey(room)!==roomKey(label))break;
       local.unshift(String(m.result||''));
     }
@@ -787,11 +790,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       'SCENE JUST BEFORE ACTION: '+String(c.current?.text||'').slice(-700)
     ].filter(Boolean).join('\n');
     const context={...c,visualPlan,remembered:longTermRecall.slice(-3400),
-      priorScene:{label:String(c.current?.label||'').slice(0,100),
+      priorScene:{label:physicalRoom(c.current?.location,c.current?.label,c.playerSpace?.location).slice(0,100),location:physicalRoom(c.current?.location,c.current?.label,c.playerSpace?.location).slice(0,100),
         text:String(c.current?.text||'').slice(-850),line:String(c.current?.line||'').slice(0,310),
         speaker:String(c.current?.speaker||'').slice(0,75)},
       current:{speaker:c.current?.speaker||'Narrator',title:chosenMode==='Direct'?'World changes by story direction':'Immediately after: '+action.slice(0,95),
-      label:String(c.current?.location||c.current?.label||'Current scene').slice(0,95),
+      label:(physicalRoom(c.current?.location,c.current?.label,c.playerSpace?.location)||'Unknown physical location').slice(0,95),
       line:actionLabel,
       text:sceneContext},
       // Only recent continuity summaries and player decisions are sent to online AI;
@@ -946,11 +949,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const urgentDecision=data.decisionPoint===true||/^(yes|true)$/i.test(String(data.decisionPoint||''));
       const {quietBeats,showChoices}=decisionCadence(action,p.nfQuietBeats,urgentDecision);
       const labels=showChoices?choicesFor(narrative,data,{text:narrative,line:spoken,speaker:data.speaker||previous?.speaker}):[];
-      const stableSpace=mergePhysicalTableau(physicalTableau(p,previous),data.playerSpace,{
-        fromLabel:previous?.label,toLabel:data.label||previous?.label,action,
+      const previousSpace=physicalTableau(p,previous);
+      const room=physicalRoom(data.label,data.playerSpace?.location,previousSpace.location)||'Unknown physical location';
+      const stableSpace=mergePhysicalTableau(previousSpace,data.playerSpace,{
+        fromLabel:previousSpace.location,toLabel:room,action,
         allowBlanket:blanketAuthorized(p,previous)});
       visualPlan=String(data.visualPrompt||'').slice(0,430);
-      const nextScene={label:String(data.label||previous?.label||'NEW SCENE').slice(0,90),
+      stableSpace.location=room;
+      const nextScene={label:room.slice(0,90),location:room.slice(0,110),
         title:String(data.title||('After: '+action.replace(/^[*\s]+|[*\s]+$/g,'').slice(0,70))).slice(0,110),
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
@@ -968,6 +974,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           location:String(e?.location||'').slice(0,25)})):[],
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
+      window.NightFallCharacter?.recordWardrobe?.(world(),p,nextScene);
       if(visualPlan&&cloud)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,
         visualPrompt:visualPlan,finalScene:nextScene,playerSpace:stableSpace,action,actionStartedAt});
       // Persistent, per-save dialogue history. Claims remain the PLAYER'S
