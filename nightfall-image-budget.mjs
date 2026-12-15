@@ -2,7 +2,7 @@
  * prepaid Runware for Dungeon and other story modes. No cross-provider fallback.
  */
 import { timingSafeEqual, randomUUID } from 'node:crypto';
-import { isLifeStory, isLifeImageReady, getLifeImageBudget, streamLifeImage } from './nightfall-life-openai.mjs';
+import { isLifeStory, isLifeImageReady, getLifeImageBudget, streamLifeImage, lifeBudgetReady, reserveLifeImage } from './nightfall-life-openai.mjs';
 
 const FAST_MODEL='runware:100@1';
 const IMAGE_WIDTH=640,IMAGE_HEIGHT=960;
@@ -10,10 +10,12 @@ const REQUEST_LIMIT=12,WINDOW_MS=60_000;
 const recentRequests=new Map();
 let lastProviderStatus={state:'wallet-mode',model:FAST_MODEL};
 
+export function fastLifeMode(){return process.env.NIGHTFALL_LIFE_IMAGE_PROVIDER==='runware';}
+export function lifeImageProviderReady(){return fastLifeMode()?Boolean(process.env.RUNWARE_API_KEY&&lifeBudgetReady()):isLifeImageReady();}
 export function imageReady(){
   return Boolean((process.env.RUNWARE_API_KEY||isLifeImageReady())&&(process.env.TLS_IMAGE_ACCESS_CODE||'').length>=16);
 }
-export function imageEngine(){return 'openai-life/runware-dungeon'}
+export function imageEngine(){return fastLifeMode()?'runware-life/runware-dungeon':'openai-life/runware-dungeon'}
 export function fastImageBenchmarkStatus(){return {...lastProviderStatus}}
 export function alternativeImageBenchmarkStatus(){return {message:'Benchmarks disabled to conserve prepaid credits'}}
 export async function benchmarkFastImageOnce(){return lastProviderStatus}
@@ -78,7 +80,7 @@ async function runwareTask(task,timeoutMs=15_000){
   return data;
 }
 export async function getImageBudget(req){
-  if(isLifeStory(req))return getLifeImageBudget();
+  if(isLifeStory(req)){const budget=await getLifeImageBudget();return fastLifeMode()?{...budget,provider:'runware',note:'Life images reserve against the existing monthly allowance and use prepaid Runware credits.'}:budget;}
   if(!process.env.RUNWARE_API_KEY)throw Object.assign(Error('Runware Dungeon artwork is not configured.'),{status:503});
   if(!imageReady())throw Object.assign(Error('Runware artwork is not configured.'),{status:503});
   let amount=null;
@@ -120,10 +122,12 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     throw Object.assign(Error('A meaningful scene description is required.'),{status:400,code:'invalid_scene'});
   if(!imageReady())throw Object.assign(Error('NightFall online artwork is not configured.'),{status:503,code:'provider_unavailable'});
   if(typeof onImage!=='function')throw Error('Image stream receiver required');
-  if(isLifeStory(req))return streamLifeImage(prompt,req,onImage,{safeFallbackPrompt:options.safeFallbackPrompt});
+  const life=isLifeStory(req), fastLife=life&&fastLifeMode();
+  if(life&&!fastLife)return streamLifeImage(prompt,req,onImage,{safeFallbackPrompt:options.safeFallbackPrompt});
   if(!process.env.RUNWARE_API_KEY)throw Object.assign(Error('Runware Dungeon artwork is not configured.'),{status:503,code:'provider_unavailable'});
   const reference=validateReference(req?.body?.imageReference);
   rateCheck(req);
+  let allowance=fastLife?await reserveLifeImage(req):null;
   const seed=Number(req?.body?.imageIdentitySeed);
   const started=Date.now();
   const task={
@@ -143,6 +147,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
     // Never repeat the rejected prompt or switch providers to evade filtering.
     const safe=String(options?.safeFallbackPrompt||'').trim();
     if(error?.code!=='content_filtered'||safe.length<80||safe.length>2900)throw error;
+    if(fastLife)allowance=await reserveLifeImage(req);
     const retry={...task,taskUUID:randomUUID(),positivePrompt:safe};
     packet=await runwareTask(retry,30_000);
     console.info('NightFall non-explicit scene fallback completed');
@@ -156,7 +161,7 @@ export async function streamPremiumImage(prompt,req,onImage,options={}){
   const elapsed=Date.now()-started;
   const out={kind:'final',image:'data:image/jpeg;base64,'+encoded,
     engine:FAST_MODEL,generationMs:elapsed,firstPreviewMs:elapsed,
-    billingMode:'prepaid-runware',providerCostUSD:Number.isFinite(Number(picture.cost))?Number(picture.cost):null};
+    billingMode:fastLife?'openai-capped':'prepaid-runware',...(allowance?{budget:{...allowance,provider:'runware'}}:{}),providerCostUSD:Number.isFinite(Number(picture.cost))?Number(picture.cost):null};
   await onImage(out);
   lastProviderStatus={state:'completed',model:FAST_MODEL,generationMs:elapsed};
   console.info('NightFall prepaid artwork timing',{model:FAST_MODEL,totalMs:elapsed,
@@ -168,7 +173,7 @@ export async function generatePremiumImage(prompt,req,_client,options={}){
   await streamPremiumImage(prompt,req,part=>{if(part.kind==='final')final=part;},options);
   if(!final)throw Object.assign(Error('Runware did not return a final image.'),{status:502});
   return {image:final.image,engine:final.engine,generateMs:final.generationMs,
-    imageSize:isLifeStory(req)?'768x1152':IMAGE_WIDTH+'x'+IMAGE_HEIGHT,
+    imageSize:isLifeStory(req)&&!fastLifeMode()?'768x1152':IMAGE_WIDTH+'x'+IMAGE_HEIGHT,
     billingMode:isLifeStory(req)?'openai-capped':'prepaid-runware',budget:final.budget||null,
     providerCostUSD:final.providerCostUSD??null};
 }
