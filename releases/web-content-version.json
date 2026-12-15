@@ -1,4 +1,4 @@
 {
-  "version": "8.4.10",
-  "description": "Bind artwork to final scene, visible actors and physical action, with room continuity."
+  "version": "8.4.11",
+  "description": "High-quality artwork continuity, per-save avatars, stable scene caching and immediate stream display."
 }
