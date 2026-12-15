@@ -9,4 +9,6 @@ sectionTitle(p,'Give equipment or supplies');for(const [k,count] of Object.entri
 const d=Dialogue.data(s,id);if(d?.d.promises.length){sectionTitle(p,'Remembered promises');for(const [i,v] of d.d.promises.entries()){para(p,v.text+' · '+(v.resolved?'Fulfilled':'Outstanding'));if(!v.resolved)for(const [k,count] of Object.entries(s.inventory)){const it=Catalog.items[k];if(count>0&&it&&(' '+v.text.toLowerCase().replace(/[^a-z0-9 ]/g,' ')+' ').includes(' '+it.name.toLowerCase()+' '))p.append(btn('Fulfill with '+it.name,()=>act(N.promise(s,id,i,k),'Promise fulfilled.','Promise cannot be fulfilled with that item.')));}}}
 sectionTitle(p,'Recent activities');for(const record of a.records.slice(-6).reverse())para(p,record.text);p.append(btn('Return to conversation',()=>conversation(id)),btn('Return to world',closePanel));}
 const old=conversation;conversation=function(id,...args){old(id,...args);if(id!=='contact'&&N.near(s,id))$('panel').append(btn('Companion, equipment & promises',()=>manage(id)));};
+// The original startup menu captures handlers by reference. Build it again after all feature wrappers are installed.
+hub(true);
 })();
