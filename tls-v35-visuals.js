@@ -330,9 +330,11 @@ function monsterIdentitySeed(sceneText,run){
  const raw=Number(run?.nfVisualIdentity?.seed);
  return Number.isFinite(raw)?((Math.floor(raw)^0x4d4f4e53)>>>0)||1:null;
 }
-function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStartedAt}={}){
+function prefetchForAction({sceneId,visualPrompt,finalScene,playerSpace,action,actionStartedAt}={}){
  const w=activeWorld(),s=activeState(),scene=getScene();
  if(!w||!s||!scene||!safeId(sceneId)||!canGenerate()||lifeLimitBlocked(w)||typeof visualPrompt!=='string'||visualPrompt.trim().length<25)return null;
+ // A prefetch must be built from the committed next scene, not the previous speaker or setting.
+ if(!finalScene||typeof finalScene.text!=='string'||!finalScene.text.trim())return null;
  if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
  const previousScene=s.scene;
  const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,promise:null,
@@ -344,11 +346,11 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
    heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
    previousNarrative:String(scene.nfNow||scene.text||'').slice(-1000),previousLabel:String(scene.label||'').slice(0,90),
     mood:scene.mood||w.tone,scene:sceneId,playerSpace:playerSpace||s.nfPlayerSpace||scene.playerSpace||null,
-   label:scene.label,title:'Immediately after: '+String(action||'').slice(0,80),
-   speaker:scene.speaker,line:'',narrative:visualPrompt.slice(0,430),
+   label:finalScene.label,title:finalScene.title,
+   speaker:finalScene.speaker,line:finalScene.line,narrative:finalScene.text.slice(0,1400),
    choice:String(action||'').slice(0,220),beat:(s.count||0)+1,
    audience:typeof tlsAudience==='function'?tlsAudience():{},
-   castBible:window.NightFallCharacter?.bible?.({world:w,scene:{...scene,text:visualPrompt,nfNow:visualPrompt},state:s})||'',
+   castBible:window.NightFallCharacter?.bible?.({world:w,scene:{...finalScene,text:finalScene.text+' '+visualPrompt,nfNow:finalScene.text},state:s})||'',
    equipment:sceneEquipment(s),
    imageIdentitySeed:monsterIdentitySeed(visualPrompt,s),
    visualDirection:'Depict THIS visual scene plan exactly: '+visualPrompt.slice(0,430)+
@@ -380,7 +382,7 @@ function prefetchForAction({sceneId,visualPrompt,playerSpace,action,actionStarte
  };
  const key='prewarm|'+(currentRunKey()||'legacy')+'|'+w.id+'|'+sceneId;
  record.promise=(async()=>{
-   const reference=await imageReferenceForMonster(w,s,visualPrompt);
+   const reference=await imageReferenceForMonster(w,s,finalScene.text+' '+visualPrompt);
    if(reference){payload.imageReference=reference;delete payload.imageIdentitySeed;}
    const data=await requestPicture(key,payload,frame=>show(frame.image,'action-preview'));
    if(!reference)pinCreatureReference(w,s,visualPrompt,data.image).catch(()=>{});
@@ -503,13 +505,13 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
     previousNarrative:before?.narrative||'',previousLabel:before?.label||'',mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
-    speaker:scene.speaker,line:scene.line,narrative:[s.lastTransition||'',scene.text||''].join(' ').slice(0,1900),beat:s.count||0,
+    speaker:scene.speaker,line:scene.line,narrative:String(scene.nfNow||scene.text||'').slice(0,1900),beat:s.count||0,
     choice:String(s.lastDecision?.label||s.lastDecision?.choice||'').slice(0,220),
     audience:typeof tlsAudience==='function'?tlsAudience():{},
     castBible:window.NightFallCharacter?.bible?.({world:w,scene,state:s})||'',
     equipment:sceneEquipment(s),
     imageIdentitySeed:reference?undefined:monsterIdentitySeed(String(scene.visualPrompt||'')+' '+String(scene.text||''),s),
-    visualDirection:`${String(s.sceneDirection||'').slice(0,180)} ${String(scene.visualPrompt||'').slice(0,260)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
+    visualDirection:`${String(scene.visualPrompt||'').slice(0,430)} This artwork belongs ONLY to ${w.title}. Unique story premise: ${w.desc}. Show the actual depicted scene, object, location and named characters. Preserve the exact locked cast appearance, same facial features, hairstyle and signature clothing; never swap characters. Change composition for each story beat. Never recycle artwork or use genre-only backdrops.`
   },preview=>{
     if(token!==visualToken)return;
     if(firstPreviewVisibleMs===null)firstPreviewVisibleMs=Math.round(performance.now()-requestStart);
