@@ -7,14 +7,14 @@ const awards={firstKill:{name:'First victory',target:1,counter:'kills',reward:'b
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function state(s){return s.world.progression??={schema:1,background:null,levels:Object.fromEntries(Object.keys(attributes).map(k=>[k,0])),perks:[],spells:{},counters:{kills:0,gathered:0,crafted:0,built:0,expeditions:0,rare:0},claimed:[]};}
 function points(s){const p=state(s);return Math.max(0,Math.floor(s.xp/50)-Object.values(p.levels).reduce((n,v)=>n+v,0)-p.perks.length*2);}
-function chooseBackground(s,id){const p=state(s);if(s.dead||p.background||!backgrounds[id])return false;p.background=id;return true;}
+function chooseBackground(s,id){const p=state(s);if(s.dead||p.background||!backgrounds[id])return false;p.background=id;if(s.world.character)s.world.character.background=id;return true;}
 function rank(s,k){const p=state(s);return (p.levels[k]||0)+(backgrounds[p.background]?.attribute===k?1:0);}
 function train(s,k){const p=state(s);if(s.dead||!(k in attributes)||p.levels[k]>=5||points(s)<1)return false;p.levels[k]++;return true;}
 function has(s,k){return state(s).perks.includes(k);}
 function eligible(s,k){const p=perks[k];return !!p&&!has(s,k)&&(!p.genre||p.genre===s.world.genre)&&Object.entries(p.requires).every(([a,n])=>rank(s,a)>=n);}
 function unlock(s,k){if(s.dead||points(s)<2||!eligible(s,k))return false;state(s).perks.push(k);return true;}
 function damage(s,ranged=false){return (1+.05*rank(s,ranged?'agility':'strength'))*(has(s,ranged?'marksman':'brawler')?1.15:1);}
-function staminaCost(s){return 1-.035*rank(s,'endurance');}
+function staminaCost(s){return 1-.06*rank(s,'endurance');}
 function recovery(s){return (1+.04*rank(s,'endurance'))*(has(s,'secondWind')?1.25:1);}
 function speed(s){return 1+.025*rank(s,'agility');}
 function capacity(s){return rank(s,'strength')*2+(has(s,'supplyRunner')?5:0);}

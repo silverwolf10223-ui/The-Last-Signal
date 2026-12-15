@@ -86,3 +86,5 @@ jobs:
           node npc-ui-test.cjs
           cp ../worlds-settlement/ui-test.cjs settlement-ui-test.cjs
           node settlement-ui-test.cjs
+          cp ../worlds-progression/ui-test.cjs progression-ui-test.cjs
+          node progression-ui-test.cjs
