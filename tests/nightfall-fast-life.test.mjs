@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { streamPremiumImage, getImageBudget, fastLifeMode } from '../nightfall-image-budget.mjs';
+
+test('Fast Life routes to Runware only after durable allowance reservation', async t=>{
+ const keys={NIGHTFALL_LIFE_IMAGE_PROVIDER:'runware',RUNWARE_API_KEY:'test-only',UPSTASH_REDIS_REST_URL:'https://example.invalid',UPSTASH_REDIS_REST_TOKEN:'test-only',TLS_IMAGE_ACCESS_CODE:'test-only-code-123456'};
+ const saved=Object.fromEntries(Object.keys(keys).map(k=>[k,process.env[k]]));
+ const original=globalThis.fetch;Object.assign(process.env,keys);
+ t.after(()=>{globalThis.fetch=original;for(const [k,v] of Object.entries(saved)){if(v===undefined)delete process.env[k];else process.env[k]=v;}});
+ const req={body:{storyId:'nightfall-my-life'},ip:'test-fast-life'};
+ const prompt='An original anime garden scene with clothed characters and blooming flowers';
+ assert.equal(fastLifeMode(),true);
+ let calls=[],ledgerResult=100,ledgerStatus=200,runwareStatus=200;
+ globalThis.fetch=async(url,options)=>{
+   const host=new URL(url).hostname;
+   calls.push(host);
+   if(host==='example.invalid')return new Response(JSON.stringify({result:ledgerResult}),{status:ledgerStatus});
+   assert.equal(host,'api.runware.ai');
+   const task=JSON.parse(options.body)[0];
+   assert.equal(task.taskType,'imageInference');
+   assert.equal(task.model,'runware:100@1');
+   return new Response(JSON.stringify(runwareStatus===200?{data:[{taskType:'imageInference',imageBase64Data:'A'.repeat(120),cost:0.001}]}:{errors:[{code:'insufficientCredits'}]}),{status:runwareStatus});
+ };
+ let budget=await getImageBudget(req);
+ assert.equal(budget.provider,'runware');assert.equal(budget.remainingCents,900);
+ calls=[];let output;
+ await streamPremiumImage(prompt,req,x=>{output=x});
+ assert.deepEqual(calls,['example.invalid','api.runware.ai']);
+ assert.equal(output.kind,'final');assert.equal(output.budget.remainingCents,900);assert.equal(output.budget.provider,'runware');
+ calls=[];ledgerResult=-1;
+ await assert.rejects(streamPremiumImage(prompt,req,()=>assert.fail('Unexpected image')),{status:429,code:'monthly_limit'});
+ assert.deepEqual(calls,['example.invalid']);
+ calls=[];ledgerResult=100;ledgerStatus=503;
+ await assert.rejects(streamPremiumImage(prompt,req,()=>assert.fail('Unexpected image')),{status:503});
+ assert.deepEqual(calls,['example.invalid']);
+ calls=[];ledgerStatus=200;runwareStatus=402;
+ await assert.rejects(streamPremiumImage(prompt,req,()=>assert.fail('Unexpected image')),{status:402,code:'wallet_empty'});
+ assert.deepEqual(calls,['example.invalid','api.runware.ai']);
+ delete process.env.NIGHTFALL_LIFE_IMAGE_PROVIDER;
+ assert.equal(fastLifeMode(),false);
+});
