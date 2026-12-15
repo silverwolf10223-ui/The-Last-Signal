@@ -1,4 +1,4 @@
 {
-  "version": "8.4.9",
-  "description": "NightFall Story: room-local continuity, conversation context, artwork error recovery and optional fast Life artwork."
+  "version": "8.4.10",
+  "description": "Bind artwork to final scene, visible actors and physical action, with room continuity."
 }
