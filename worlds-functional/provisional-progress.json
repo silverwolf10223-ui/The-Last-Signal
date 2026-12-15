@@ -2,9 +2,9 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "ae704aecca61e4a0676fb4cabc5901267095626b",
-    "run": 49606751399,
-    "automatedTests": 209,
+    "sha": "1a55ff6b42dd8b64f0f9239a3cc8b7f5550bc9b6",
+    "run": 49607299870,
+    "automatedTests": 210,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
@@ -1896,21 +1896,14 @@
     },
     {
       "ids": [
-        10,
-        104,
-        106,
-        107,
-        108,
-        109,
-        110,
-        111,
-        113,
-        114,
-        115
+        132,
+        133,
+        200,
+        233,
+        248
       ],
-      "commit": "1a55ff6b42dd8b64f0f9239a3cc8b7f5550bc9b6",
-      "run": 49607299870,
-      "description": "Retest genre-compatible landmark rewards and late-loaded texture filtering changes; build/regression/startup passed, full integration pending."
+      "commit": "c834f6608302d0ec322bf6562aeb0ec7c58d95af",
+      "description": "New batch: bounded grid navigation for companions, rescued NPCs and enemies, active mission marker construction protection, destructible gates/fences and wood-cost repairs. Full suite triggered; coverage still provisional and native testing outstanding."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
