@@ -218,12 +218,17 @@ function unauthorizedBlanket(result,source){
 function unearnedRelocation(result,source){
  const prior=source.current?.label||source.playerSpace?.location;
  const next=result?.label||result?.playerSpace?.location;
+ // The explicit room label and body location must never disagree.
+ if(result?.playerSpace?.location&&result.playerSpace.location!=='unknown'&&sceneLocationChanged(next,result.playerSpace.location))return true;
  if(!sceneLocationChanged(prior,next))return false;
+ if(source.isDirectorTurn)return false;
  const action=String(source.latestAction||'');
- if(/\b(?:walk|run|head to|go to|travel|climb|leave|exit|drive|follow|enter|stairs|move to|relocate|skip ahead|time skip|one year later|age up)\b/i.test(action))return false;
+ if(!source.isSpokenTurn&&/\b(?:walk|run|head to|go to|travel|climb|leave|exit|drive|follow|enter|stairs|move to|relocate|skip ahead|time skip|one year later|age up)\b/i.test(action))return false;
  const narration=String(result.narrative||'');
- const actualTrip=/\b(?:walk(?:s|ed|ing)?|ran|run(?:s|ning)?|climb(?:s|ed|ing)?|ascend(?:s|ed|ing)?|descend(?:s|ed|ing)?|enter(?:s|ed|ing)?|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|arriv(?:e|es|ed|ing)|head(?:s|ed|ing)? (?:out|to|toward)|take(?:s|n)? the stairs|cross(?:es|ed|ing)?)\b/i.test(narration);
- return !actualTrip;
+ const hero=String(source.protagonist||'').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/\s+/g,'\\s+');
+ const actor='(?:you|your group|the protagonist|the group|both of you|together you'+(hero?'|'+hero:'')+')';
+ const trip='(?:walk(?:s|ed|ing)?|ran|run(?:s|ning)?|climb(?:s|ed|ing)?|ascend(?:s|ed|ing)?|descend(?:s|ed|ing)?|enter(?:s|ed|ing)?|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|arriv(?:e|es|ed|ing)|head(?:s|ed|ing)? (?:out|to|toward)|take(?:s|n)? the stairs|cross(?:es|ed|ing)?|follow(?:s|ed|ing)?)';
+ return !namedPlayerMoved(narration,source.protagonist)&&!new RegExp('\\b'+actor+'\\b[^.!?;]{0,45}\\b'+trip+'\\b','i').test(narration);
 }
 function recoverPhysicalDetails(playerSpace,previousScene,recentMemory){
  const p={...playerSpace};
@@ -583,7 +588,7 @@ function storyGenerationRequest(body={}) {
     whyQuestion?'The latest question is WHY? Give an actual explanation for the questioned circumstance in the first NPC line. If the player asks why someone is sharing their bed, answer what caused that situation; generic reassurance alone is not an answer.':
     isDirectQuestion?questionCorrection({questionKind:currentQuestionKind}):'';
   const request={
-    allowed,current:sceneState,priorScene:actualPreviousScene,questionKind:currentQuestionKind,playerSpace,forceEncounterEnd,exhaustedEncounter,recentUtterances,previousWeaponWarning,verifiedDungeonRoll,isSpokenTurn,isNpcOrder:!!npcOrder,requestedNpcAction:npcOrder?.requestedAction||'',aimingOnly,whoQuestion,whyQuestion,protagonist,spokenRecipient,latestAction,mixedRoleplay,spokenBetweenStages,playerRecoveredNow,
+    allowed,current:sceneState,priorScene:actualPreviousScene,questionKind:currentQuestionKind,playerSpace,forceEncounterEnd,exhaustedEncounter,recentUtterances,previousWeaponWarning,verifiedDungeonRoll,isSpokenTurn,isDirectorTurn,isNpcOrder:!!npcOrder,requestedNpcAction:npcOrder?.requestedAction||'',aimingOnly,whoQuestion,whyQuestion,protagonist,spokenRecipient,latestAction,mixedRoleplay,spokenBetweenStages,playerRecoveredNow,
     blanketAuthorized:body.blanketAuthorized===true?true:body.blanketAuthorized===false?false:null,
     payload:{
       model:process.env.OPENAI_STORY_MODEL||'gpt-4.1-mini',
