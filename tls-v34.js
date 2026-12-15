@@ -968,7 +968,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         mood:String(data.mood||previous?.mood||world().tone).slice(0,60),nfCanContinue:!showChoices,
         choices:labels.map((label,i)=>[String(i+1),label,nextId])};
       if(visualPlan&&cloud)window.TLSVisuals?.prefetchForAction?.({sceneId:nextId,
-        visualPrompt:visualPlan,playerSpace:stableSpace,action,actionStartedAt});
+        visualPrompt:visualPlan,finalScene:nextScene,playerSpace:stableSpace,action,actionStartedAt});
       // Persistent, per-save dialogue history. Claims remain the PLAYER'S
       // claims, not verified world facts; speakers are never reassigned.
       const intent=dialoguePlan(action,chosenMode,previous,p);
