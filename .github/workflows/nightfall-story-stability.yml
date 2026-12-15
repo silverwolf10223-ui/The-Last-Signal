@@ -1,0 +1,27 @@
+name: NightFall Story stability checks
+on:
+  push:
+    branches: [nightfall-story-stability-20261214]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'nightfall-life-openai.mjs'
+      - 'nightfall-image-budget.mjs'
+      - 'server.mjs'
+      - 'tls-v35-visuals.js'
+      - 'tls-v34.js'
+      - 'tests/nightfall-room-continuity.test.mjs'
+      - 'tests/nightfall-life-budget-stability.test.mjs'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check server.mjs && node --check nightfall-life-openai.mjs && node --check nightfall-image-budget.mjs && node --check tls-v35-visuals.js && node --check tls-v34.js
+      - run: node --test tests/nightfall-life-budget-stability.test.mjs tests/nightfall-fast-life.test.mjs tests/nightfall-room-continuity.test.mjs

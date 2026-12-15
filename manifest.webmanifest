@@ -1,6 +1,6 @@
 {
-  "name": "NightFall \u2014 Anime Story RPG",
-  "short_name": "NightFall",
+  "name": "NightFall Story",
+  "short_name": "NightFall Story",
   "description": "AI-powered anime adventures with separate saves and world-specific inventories.",
   "id": "/",
   "start_url": "/?source=app",

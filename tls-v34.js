@@ -483,8 +483,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function blanketAuthorized(p,scene){
     const owned=(Array.isArray(p?.items)?p.items:[]).some(item=>Number(item?.qty)>0&&
       /\b(?:blanket|quilt|duvet|bedcovers)\b/i.test(String(item?.name||'')));
-    const playerEstablished=(Array.isArray(p?.nfMemories)?p.nfMemories:[])
-      .some(m=>explicitBlanketAction(m?.action));
+    const playerEstablished=explicitBlanketAction(scene?.playerAction)||/\b(?:blanket|quilt|duvet|bedcovers)\b/i.test(String(scene?.text||''));
     const label=String(scene?.label||'');
     const room=/\b(?:hotel room|bedroom|dorm room|guest room|sleeping quarters)\b/i.test(label);
     const outdoors=/\b(?:alley|street|rooftop|garden|sidewalk|corridor|stairwell|schoolyard)\b/i.test(label);
@@ -492,10 +491,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return !!(owned||playerEstablished||room);
   }
   function physicalTableau(p,scene){
-    const saved=p.nfPlayerSpace||scene?.playerSpace||{};
+    const raw=scene?.playerSpace||p.nfPlayerSpace||{};
+    const label=String(scene?.location||scene?.label||'').trim();
+    const stale=raw.location&&raw.location!=='unknown'&&locationChanged(raw.location,label);
+    const saved=stale?{wardrobe:raw.wardrobe}:raw;
     const inferred={};
-    const turns=[...(Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-9).map(m=>[m.action,m.result].join(' ')),
-      [scene?.playerAction,scene?.text].join(' ')];
+    const roomKey=v=>String(v||'').trim().toLowerCase();
+    const local=[];
+    for(const m of (Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-9).reverse()){
+      const room=m.location||p.aiScenes?.[m.scene]?.label;
+      if(!label||!room||roomKey(room)!==roomKey(label))break;
+      local.unshift(String(m.result||''));
+    }
+    const turns=[...local,String(scene?.text||'')];
     const companionNames=(Array.isArray(p.relationships)?p.relationships:[]).map(r=>String(r?.name||'').trim()).filter(Boolean);
     if(scene?.speaker&&!/^(?:narrator|you|player)$/i.test(scene.speaker))companionNames.push(scene.speaker);
     for(const source of turns){
@@ -511,12 +519,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       if(/\b(?:pulls? away|breaks? (?:the )?embrace|stops? cuddling|lets? go|moves? apart)\b/i.test(t))inferred.contact='none';
     }
-    const result={...saved};
+    const result={...saved,...(label?{location:label}:{})};
     for(const [key,value] of Object.entries(inferred))if(!result[key]||result[key]==='unknown')result[key]=value;
     // Recover legacy saves where an explicit later action was recorded while
     // consciousness remained incorrectly locked to "unconscious".
-    const recentActions=(Array.isArray(p.nfMemories)?p.nfMemories:[]).slice(-8)
-      .map(m=>String(m?.action||''));
+    const recentActions=[String(scene?.playerActionMode==='Say'?'':scene?.playerAction||'')];
     const active=/\b(?:aim|aiming|grab|grabs|shoot|shooting|reload|reloading|wake|waking|stand|standing|walk|walking|speak|speaking)\b/i;
     const inactive=/\b(?:snor|snoring|sleep|sleeping|passes? out|unconscious|knocked out)\b/i;
     const latestActive=recentActions.findLastIndex(a=>active.test(a)&&!inactive.test(a));
@@ -644,7 +651,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       recentConversations:conversation.prior.slice(-7),
       direction:String(p.nfDirectorNote||'').slice(0,500),
       directorFacts:(p.nfDirectorFacts||[]).slice(-12).map(x=>String(x).slice(0,210)),
-      recentMemory:(p.nfMemories||[]).slice(-12),roll,
+      recentMemory:(p.nfMemories||[]).slice(-12).map(m=>({...m,location:m.location||p.aiScenes?.[m.scene]?.label||w.scenes?.[m.scene]?.label||''})),roll,
       choiceMeta:choiceMeta&&typeof choiceMeta==='object'?choiceMeta:null,
       castBible:(()=>{try{return window.NightFallCharacter?.bible?.({world:w,scene:s,state:p})||''}catch(_){return ''}})()
     };
@@ -987,7 +994,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       p.path=Array.isArray(p.path)?p.path:[];
       p.path.push({from:originalScene,to:nextId,choice:chosenMode+': '+action,authoredTarget:choiceMeta?.target||null});p.path=p.path.slice(-80);
       p.nfMemories=Array.isArray(p.nfMemories)?p.nfMemories:[];
-      p.nfMemories.push({action:chosenMode+': '+action,result:narrative.slice(0,340),dialogue:nextScene.dialogue.map(d=>d.speaker+': '+d.text).join(' | ').slice(0,640),scene:nextId});
+      p.nfMemories.push({action:chosenMode+': '+action,result:narrative.slice(0,340),dialogue:nextScene.dialogue.map(d=>d.speaker+': '+d.text).join(' | ').slice(0,640),scene:nextId,location:nextScene.label});
       // This is only a recent-context cache; the complete private history is
       // archived separately by saveProgress(), without an age/turn cutoff.
       p.nfMemories=p.nfMemories.slice(-30);

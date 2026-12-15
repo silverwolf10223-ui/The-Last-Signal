@@ -49,6 +49,8 @@ function reportArtError(error){
  if(code==='monthly_limit'){lifeBlockedMonth=currentUtcMonth();return 'LIFE ART MONTHLY ALLOWANCE REACHED · SAVES SAFE';}
  if(code==='content_filtered')return 'PROVIDER FILTERED THIS SCENE ART · SAVED';
  if(code==='provider_rejected'||code==='invalid_scene')return 'SCENE ART REQUEST REJECTED · SAVED';
+ if(code.startsWith('budget_store_'))return 'LIFE ART ALLOWANCE STORAGE OFFLINE · TAP HERE TO RETRY';
+ if(code==='life_not_configured')return 'LIFE ART SERVER CONFIGURATION REQUIRED';
  if(code==='provider_not_configured'||code==='provider_quota')return 'ART SERVER ACCOUNT NEEDS ATTENTION';
  if(code==='access_denied')return 'CONNECT YOUR ART ACCESS CODE';
  return 'ART NOT READY · TAP HERE TO RETRY';
@@ -555,17 +557,17 @@ async function setToggle(){
   if(pendingPictures.has(key)||savingPictures.has(key)||(prefetchedActions.get(id)?.promise&&!prefetchedActions.get(id)?.image)){
    alert('This scene picture is still generating or being saved. Please try again after it finishes.');return;
   }
-  if(lifeLimitBlocked(w)){alert('The monthly OpenAI Life picture allowance is exhausted. Previous pictures and saves stay available.');return;}
+  if(lifeLimitBlocked(w)){alert('The monthly Life picture allowance is exhausted. Previous pictures and saves stay available.');return;}
   if(w.id==='nightfall-my-life'){
    try{
     const url=(typeof tlsApiPath==='function'?tlsApiPath('/api/image-budget'):'/api/image-budget')+'?storyId=nightfall-my-life';
     const response=await fetch(url,{headers:{'X-TLS-Image-Code':accessCode()},signal:AbortSignal.timeout(8000)});
     const budget=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(String(budget.error||'Life art allowance unavailable'));
-    if(Number(budget.availableRequests)<=0){lifeBlockedMonth=currentUtcMonth();alert('The OpenAI Life monthly image allowance is reached. Your saved picture will stay in place.');return;}
-   }catch(err){alert('Cannot verify your OpenAI Life image allowance. Your saved picture was not removed.');return;}
+    if(Number(budget.availableRequests)<=0){lifeBlockedMonth=currentUtcMonth();alert('The Life monthly image allowance is reached. Your saved picture will stay in place.');return;}
+   }catch(err){alert('Cannot verify your Life image allowance. Your saved picture was not removed.');return;}
   }
-  const costHint=w.id==='nightfall-my-life'?'this uses one reserved OpenAI Life artwork request.':'this uses your prepaid Runware credits.';
+  const costHint=w.id==='nightfall-my-life'?'this uses one reserved Life artwork request.':'this uses your prepaid Runware credits.';
   if(!confirm('Regenerate this scene picture? The story and save stay unchanged; '+costHint)){
    if(confirm('Change the saved NightFall picture access code instead?'))changeArtAccessCode();
    return;
@@ -582,11 +584,11 @@ async function setToggle(){
   if(response.status===401){artAuthRejected=true;alert('Your saved picture access code was rejected. Enter an updated code.');changeArtAccessCode();return;}
   if(!response.ok){alert(String(info.error||'The selected artwork budget is unavailable right now. Your access code remains saved.'));return;}
   if(info.billingMode==='openai-capped'){
-   alert('NightFall Life · OpenAI scene artwork'+String.fromCharCode(10)+
+   alert('NightFall Life · '+(info.provider==='runware'?'Runware':'OpenAI')+' scene artwork'+String.fromCharCode(10)+
     'Monthly request allowance: $'+(Number(info.limitCents||1000)/100).toFixed(2)+String.fromCharCode(10)+
     'Reserved this month: $'+(Number(info.reservedCents||0)/100).toFixed(2)+String.fromCharCode(10)+
     'Remaining reserved requests: '+String(info.availableRequests||0)+String.fromCharCode(10)+
-    'This is a request allowance, not a guarantee of actual API charges. Check OpenAI billing.');return;
+    'This is a request allowance, not a guarantee of actual API charges. Check your image provider billing.');return;
   }
   if(info.balanceUnavailable||info.balanceUSD===null||info.balanceUSD===undefined){
    alert('Dungeon and side-story art uses prepaid Runware. Wallet balance is temporarily unavailable, but artwork can still be attempted. Your access code remains saved.');return;
