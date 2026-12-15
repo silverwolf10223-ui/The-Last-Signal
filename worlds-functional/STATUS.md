@@ -9,3 +9,5 @@ Release readiness: the death-recovery UI passed run 49478507948 (147 automated t
 
 
 Run 49581075843 completed all 27 main objectives via guided UI and controlled combat fixtures, including all three endings and reloads. The final migration step failed on a browser navigation race; reopen same-origin pages without changing save assertions. Added searchable/filterable/sortable item browser and local equipment upgrades with real damage/defense effects. These upgrades are type-stack based, not individual item instances. No release.
+
+Run 49628999900 failed during reconstruction: the polish patch changes the graphics migration defaults after the recovery patch. Match the actual composed source. Add a browser survey completion/reload test and expose applied renderer settings. The internal workflow now attempts to retain a complete checksum-verified Worlds update ZIP only after all regression, browser and v0.18 migration checks pass and the native streaming extractor validates it. This is a test candidate, not a public release or declaration that the 290 options are complete; physical device validation remains outstanding.

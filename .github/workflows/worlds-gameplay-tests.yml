@@ -151,3 +151,30 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
           node migration-test.cjs
+
+      - name: Package tested offline update candidate
+        run: |
+          python worlds-completion/package-candidate.py
+          cat >/tmp/VerifyWorlds.java <<'JAVA'
+          import com.nightfall.survival.LargeUpdate;
+          import java.io.*;
+          public class VerifyWorlds { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS native streaming ZIP extractor with 32 MiB heap");}}
+          JAVA
+          mkdir -p /tmp/nfcheck candidate-extracted
+          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/VerifyWorlds.java
+          java -Xmx32m -cp /tmp/nfcheck VerifyWorlds output/candidate/NightFall-Worlds-Test-Candidate.zip candidate-extracted
+          python - <<'PY'
+          import hashlib,json,pathlib
+          r=pathlib.Path('candidate-extracted');m=json.loads((r/'manifest.json').read_text())
+          assert set(m['files'])=={p.relative_to(r).as_posix() for p in r.rglob('*') if p.is_file() and p.name!='manifest.json'}
+          for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
+          print('PASS candidate manifest and every extracted asset checksum')
+          PY
+      - name: Retain verified candidate for optional device testing (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-verified-test-candidate
+          path: output/candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
