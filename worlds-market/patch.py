@@ -5,7 +5,7 @@ def edit(p,a,b):
 p=r/'polish.js'
 edit(p,"return root.Living?root.Living.people(s,a):a;","const trader=root.Market?.person(s,'caravan');if(trader)a.push(trader);return root.Living?root.Living.people(s,a):a;")
 p=r/'simulation.js'
-edit(p,"root.Settlement?.hour(s);","root.Settlement?.hour(s);root.Market?.hour(s);")
+edit(p,"root.Settlement?.hour(s);","root.Settlement?.hour(s);root.Market?.hour(s);root.Living?.urgentHour(s);")
 p=r/'expansion.js'
 edit(p,"if(root.Discovery&&!root.Discovery.valid(x))throw Error('Invalid treasure or blueprint data.');","if(root.Discovery&&!root.Discovery.valid(x))throw Error('Invalid treasure or blueprint data.');if(root.Market&&!root.Market.valid(x))throw Error('Invalid merchant data.');")
 p=r/'index.html'
