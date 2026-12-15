@@ -19,7 +19,7 @@ test('prefetch uses the final saved scene, not its predecessor',()=>{
  const browser=fs.readFileSync(new URL('../tls-v35-visuals.js',import.meta.url),'utf8');
  const story=fs.readFileSync(new URL('../tls-v34.js',import.meta.url),'utf8');
  const prefetch=browser.slice(browser.indexOf('function prefetchForAction('),browser.indexOf('const canShow=',browser.indexOf('function prefetchForAction(')));
- assert.match(prefetch,/label:finalScene\.label/);
+ assert.match(prefetch,/label:finalScene\.location\|\|finalScene\.label/);
  assert.match(prefetch,/speaker:finalScene\.speaker/);
  assert.match(prefetch,/narrative:finalScene\.text/);
  assert.match(story,/visualPrompt:visualPlan,finalScene:nextScene/);

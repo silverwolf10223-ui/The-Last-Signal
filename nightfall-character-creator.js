@@ -86,18 +86,45 @@ function characterForRun(state,world){
  }
  return record;
 }
+function recordWardrobe(world,state,scene){
+ if(!state||!scene)return {};
+ if(!state.nfVisualIdentity||typeof state.nfVisualIdentity!=='object')state.nfVisualIdentity={version:3,seed:hash((world?.id||'story')+'|'+Date.now()+'|'+Math.random()),actors:{}};
+ const ledger=state.nfVisualIdentity.wardrobe||=(Object.create(null));
+ const character=characterForRun(state,world);
+ const player=nameOnly(state.character?.name||state.playerName||character?.name||world?.hero);
+ const names=[player,scene.speaker,...(Array.isArray(scene.dialogue)?scene.dialogue.map(d=>d.speaker):[])].map(nameOnly).filter(Boolean);
+ const text=String(scene.nfNow||scene.text||'');
+ const garment=/\b(?:shirt|jacket|coat|hoodie|dress|skirt|jeans|trousers|pants|uniform|sweater|shoes|blazer|cardigan|pajamas|pyjamas|sneakers|boots)\b/i;
+ const change=/\b(?:chang(?:e|es|ed|ing) into|put(?:s|ting)? on|pull(?:s|ed)? on|slip(?:s|ped)? into|dress(?:es|ed)? in|took off|take(?:s)? off|remov(?:e|es|ed|ing))\b/i;
+ for(const name of new Set(names)){
+  const key=name.toLowerCase().replace(/^the\s+/,'');
+  if(['__proto__','constructor','prototype'].includes(key))continue;
+  const isPlayer=!!player&&key===player.toLowerCase();
+  const escaped=name.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&');
+  const description=new RegExp('\\b'+escaped+'\\b\\s+(?:is\\s+|was\\s+)?(?:wears|wearing|wore|dressed in)\\s+([^.!?;]{3,120})','i').exec(text)?.[1];
+  const authored=scene.wardrobeChanges?.find(e=>String(e?.name||'').toLowerCase()===name.toLowerCase()&&typeof e.evidence==='string'&&e.evidence.length>5&&text.includes(e.evidence)&&change.test(e.evidence)&&new RegExp('\\b'+escaped+'\\b','i').test(e.evidence)&&garment.test(e.outfit||''));
+  if(authored)ledger[key]=trim(authored.outfit,150);
+  else if(!ledger[key]){
+   const actual=isPlayer&&scene.playerSpace?.wardrobe&&scene.playerSpace.wardrobe!=='unknown'?scene.playerSpace.wardrobe:'';
+   ledger[key]=trim(actual||(description&&garment.test(description)?description:'')||(isPlayer&&character?character.look.split(', ').filter(x=>garment.test(x)).join(', '):'')||'dark casual jacket, light shirt, dark trousers and shoes',150);
+  }
+ }
+ scene.nfWardrobe={...ledger};
+ return scene.nfWardrobe;
+}
 function bible({world,scene,state}={}){
  const story=world||{},character=characterForRun(state,story),text=[scene?.text,scene?.nfNow,scene?.visualPrompt,scene?.line,scene?.title].join(' ');
  const all=[],seen=new Set();
+ const outfits=scene?.nfWardrobe||recordWardrobe(story,state,scene||{});
  function add(raw,description,label){
   const name=nameOnly(raw),key=name.toLowerCase().replace(/^the\s+/,'');
   if(!name||seen.has(key))return;
-  seen.add(key);all.push((label||name)+': '+description);
+  seen.add(key);all.push((label||name)+': '+description+(outfits[key]?'; CURRENT OUTFIT (locked): '+outfits[key]:''));
  }
  if(character){
   const name=nameOnly(state?.playerName||state?.character?.name||character.name)||character.name;
   add(name,appearance({...character,name})+
-   '; age-appropriate clothing changes are allowed; face and other identifying features remain the same','PLAYER '+name);
+   '; face and other identifying features remain the same; current outfit overrides avatar default clothing','PLAYER '+name);
  }
  for(const raw of [character?null:story.hero,scene?.speaker,...(Array.isArray(scene?.dialogue)?scene.dialogue.map(d=>d?.speaker):[])]){
   const name=nameOnly(raw);
@@ -191,6 +218,6 @@ function updateName(name){
  p.name=trim(name,40);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){return false}
  window.dispatchEvent(new Event('nightfall:character-ready'));return true;
 }
-window.NightFallCharacter={version:'8.1',get:saved,forRun:characterForRun,appearance:()=>appearance(saved()),bible,open,ensure,updateName};
+window.NightFallCharacter={version:'8.1',get:saved,forRun:characterForRun,recordWardrobe,appearance:()=>appearance(saved()),bible,open,ensure,updateName};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure,{once:true});else ensure();
 })();
