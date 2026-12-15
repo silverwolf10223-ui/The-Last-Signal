@@ -106,3 +106,18 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="epilogue.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="epilogue-ui.js"></script></body>')
 for n in ['epilogue.js','epilogue-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+# Texture filtering is a real rendering setting, not a change to source assets.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const w=api.canvas.clientWidth,hp=api.canvas.clientHeight;"
+assert anchor in s
+s=s.replace(anchor,'''const tq=window.WorldRenderOptions?.texture(st)||'balanced';if(status.textureQuality!==tq){status.textureQuality=tq;const anis=Math.min(renderer.capabilities.getMaxAnisotropy(),{low:1,balanced:2,high:4,ultra:8}[tq]||2);const maps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map)maps.add(m.map);if(m?.normalMap)maps.add(m.normalMap);if(m?.roughnessMap)maps.add(m.roughnessMap);}}});for(const map of maps){map.anisotropy=anis;map.minFilter=tq==='low'?T.LinearMipmapNearestFilter:T.LinearMipmapLinearFilter;map.needsUpdate=true;}}status.geometryCount=renderer.info.memory.geometries;status.textureCount=renderer.info.memory.textures;'''+anchor,1)
+# Separate source resolution from texture sampling; show honest diagnostics.
+p.write_text(s)
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="render-options.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="render-options-ui.js"></script></body>')
+for n in ['render-options.js','render-options-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=r/'expansion.js'
+edit(p,"if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');","if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');if(root.WorldRenderOptions&&!root.WorldRenderOptions.valid(x))throw Error('Invalid texture settings.');")
