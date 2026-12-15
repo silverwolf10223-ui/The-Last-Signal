@@ -49,6 +49,8 @@ function reportArtError(error){
  if(code==='monthly_limit'){lifeBlockedMonth=currentUtcMonth();return 'LIFE ART MONTHLY ALLOWANCE REACHED · SAVES SAFE';}
  if(code==='content_filtered')return 'PROVIDER FILTERED THIS SCENE ART · SAVED';
  if(code==='provider_rejected'||code==='invalid_scene')return 'SCENE ART REQUEST REJECTED · SAVED';
+ if(code.startsWith('budget_store_'))return 'LIFE ART ALLOWANCE STORAGE OFFLINE · TAP HERE TO RETRY';
+ if(code==='life_not_configured')return 'LIFE ART SERVER CONFIGURATION REQUIRED';
  if(code==='provider_not_configured'||code==='provider_quota')return 'ART SERVER ACCOUNT NEEDS ATTENTION';
  if(code==='access_denied')return 'CONNECT YOUR ART ACCESS CODE';
  return 'ART NOT READY · TAP HERE TO RETRY';
