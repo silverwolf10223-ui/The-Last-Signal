@@ -16,7 +16,7 @@ if(cached&&(cached.key!==a.key||G.dist(cached.to,to)>1.5))cached=null;
 if(!cached&&tryStep(to,Math.max(0,G.dist(actor,to)-stop)))return true;
 if(!cached){cached={key:a.key,to:{x:to.x,z:to.z},path:route(s,actor,to),index:0,retry:0};actorRoutes.set(actor,cached);}
 while(cached.index<cached.path.length&&G.dist(actor,cached.path[cached.index])<.16)cached.index++;
-if(cached.index>=cached.path.length){actorRoutes.delete(actor);return tryStep(to,Math.max(0,G.dist(actor,to)-stop));}
+if(cached.index>=cached.path.length){if(tryStep(to,Math.max(0,G.dist(actor,to)-stop))){actorRoutes.delete(actor);return true;}if(++cached.retry>=30)actorRoutes.delete(actor);return false;}
 if(tryStep(cached.path[cached.index],amount)){cached.retry=0;return true;}
 if(++cached.retry>=12)actorRoutes.delete(actor);return false;}
 function contact(s){return point(s,{x:-2,z:-2});}
