@@ -20,7 +20,7 @@ p=r/'render.js'
 edit(p,"if(s.hp<before&&s.hp>0){const c=Catalog.state(s);let loss=(before-s.hp)*Math.max(.25,1-Catalog.defense(s)/100);const absorbed=Math.min(c.ward,loss);c.ward-=absorbed;s.hp=before-loss+absorbed;}","")
 edit(p,"if(s.hp<hp&&!s.dead){const d=s.world.settings.difficulty;s.hp=Math.min(100,s.hp+(hp-s.hp)*(d==='relaxed'?.7:d==='normal'?.45:d==='hardcore'?-.25:0))};","")
 # Old pointer captures must not survive a menu or app suspension.
-edit(p,"function panel(title){paused=true;touch=[0,0];","function panel(title){paused=true;window.NFReleaseInputs?.();touch=[0,0];")
+edit(p,"function panel(title){paused=true;touch=[0,0];","function panel(title){paused=true;window.WorldMovement?.setSprint(s,false);window.NFReleaseInputs?.();touch=[0,0];")
 p=r/'expansion.js'
 edit(p,"return x;}\nfunction migrate(w)","""const finite=(v)=>Number.isFinite(v),coord=v=>v&&finite(v.x)&&finite(v.z),counts=o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.values(o).every(v=>Number.isSafeInteger(v)&&v>=0);
 if(!counts(x.inventory)||![x.hp,x.hunger,x.thirst,x.clock,x.xp,x.level].every(finite)||x.hp<0||x.hp>100||x.hunger<0||x.hunger>100||x.thirst<0||x.thirst>100||x.xp<0||x.level<1||!x.enemies.every(e=>coord(e)&&finite(e.hp)&&e.hp>=0)||!x.objects.every(coord)||!x.walls.every(coord))throw Error('Invalid numeric save data.');
