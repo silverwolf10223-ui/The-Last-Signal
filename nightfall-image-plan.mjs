@@ -15,7 +15,8 @@ function personAge(body){
   return Number.isInteger(explicit)&&explicit>=1&&explicit<=100?explicit:null;
 }
 function sceneDetails(body){
-  const location=clean(body?.label||'Current saved location',110);
+  const rawLocation=clean(body?.label,110);
+  const location=/^(?:adulthood|childhood|teenage years|age\s*\d+)\b/i.test(rawLocation)?'Use the physical setting described in the current action and composition, not the age/chapter title':rawLocation||'Current saved location';
   const title=clean(body?.title,120);
   const runTitle=clean(body?.story,120);
   const hero=clean(body?.hero||'the protagonist',75);
@@ -63,25 +64,21 @@ export function buildSceneImagePrompt(body={}){
   const youngerWardrobe=s.age!==null&&s.age<18&&/\b(?:underwear|panties|boxers|bra|changes clothing)\b/i.test(s.narrative+' '+s.direction);
   const protectMinor=youngerPose||youngerWardrobe;
   const currentAction=protectMinor?'The young characters exchange an age-appropriate, non-romantic reaction while keeping their everyday clothing on.':(s.narrative||s.title||'An unfolding story beat');
+  const actors=[s.hero+(s.gender?' ('+s.gender+')':''),s.speaker&&!/^(?:narrator|you|player|system)$/i.test(s.speaker)&&s.speaker.toLowerCase()!==s.hero.toLowerCase()?s.speaker:''].filter(Boolean);
   return [
-    'FINISHED CINEMATIC REALISTIC ANIME STORY FRAME, 2D visual novel illustration, phone portrait 2:3.',
-    'Premium finished artwork: expressive faces and hands, natural anatomy, clean linework, painted shadows, detailed environment, sharp focus.',
-    'HIGHEST PRIORITY — SHOW THIS CURRENT SCENE, NOT A COVER, MEMORY OR GENERIC ROMANCE POSE:',
-    s.runTitle?'INDEPENDENT STORY SAVE: '+s.runTitle+'. Draw only this run’s actors, location, wardrobe and objects. Never mix scenes from another save.':'',
-    'CURRENT ACTION AND ON-SCREEN FACTS: '+currentAction+'.',
-    pose?pose:'',
+    'Illustrate a finished realistic anime story frame, portrait 2:3, expressive faces, natural anatomy.',
+    'CURRENT ACTION: '+currentAction+'.',
+    'VISIBLE ACTORS: '+actors.join(' and ')+'. Show all people physically participating in the action together in one frame, including the speaking character when present. No single-person portrait when multiple characters interact.',
+    'LOCATION: '+s.location+'.',
+    'EXACT CHARACTER APPEARANCES: '+(s.cast||'Preserve the established faces and clothing')+'.',
+    'COMPOSITION: '+(protectMinor?'Age-appropriate fully clothed scene.':(s.direction||'Medium-wide shot of the actual action; show every participant and their interaction'))+'.',
+    pose,
     wardrobeRule(s),
-    'RECURRING CHARACTER IDENTITY: '+(s.cast||'Use each established face, hairstyle, eye color, build and clothing')+'.',
-    'KNOWN ITEM OWNERSHIP (not every owned item must be shown): '+(s.equipment||'Only previously established items')+'. Never invent an extra gun, pepper spray, knife or other weapon. A pistol never becomes pepper spray, and one weapon must not become two.',
-    'CURRENT STAGE AND CAMERA DIRECTION: '+(protectMinor?'Show a friendly, age-appropriate fully clothed scene.':(s.direction||'Show the actors completing the described immediate action'))+'.',
-    'CURRENT LOCATION: '+s.location+'. '+(s.title?'Moment: '+s.title+'.':''),
-    'ACTOR OWNERSHIP: The protagonist is '+s.hero+(s.gender?' ('+s.gender+')':'')+'. '+(s.speaker?'Current speaking character is '+s.speaker+'. ':'')+'Only the named actor performs each stated action. A person holding an object stays that person. Do not substitute a different tool or weapon.',
-    'PROPS AND POSE: Show the exact objects and current posture from the action. New movement overrides old pose. No invented or swapped tools.',
-    s.prior?'UNCHANGED SPATIAL CONTEXT (only where the new action does not change it): '+s.prior+'.':'',
-    'SETTING AND MOOD: '+(s.genre||'anime narrative')+'. '+(s.line?'Speaker emotion and expression should fit the spoken line; do not draw words: '+s.line+'.':''),
     audience,
-    'One clear finished frame with all mentioned people and props, no duplicate characters, no sketch, no subtitles.'
-  ].join(' ').replace(/\s+/g,' ').slice(0,2900);
+    'Preserve each actor’s actions and item ownership. No invented weapons or people. '+(s.equipment?'Known ownership (only depict objects involved in this action): '+s.equipment.slice(0,250):''),
+    s.prior?'Current unchanged physical state: '+s.prior+'.':'',
+    'No captions, logos or text. Dynamic cinematic framing, detailed setting, painted shadows.'
+  ].filter(Boolean).join(' ').replace(/\\s+/g,' ').slice(0,2900);
 }
 export function buildSafeSceneRetryPrompt(body={}){
   const s=sceneDetails(body);
