@@ -1,4 +1,4 @@
 {
-  "version": "8.4.8",
-  "description": "Adult non-explicit artwork pose continuity, minimum opaque underwear coverage, and scene-accurate moderated-art fallback."
+  "version": "8.4.9",
+  "description": "NightFall Story: room-local continuity, conversation context, artwork error recovery and optional fast Life artwork."
 }
