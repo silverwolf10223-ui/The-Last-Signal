@@ -78,3 +78,5 @@ jobs:
           node ui-test.cjs
           cp ../worlds-survival/ui-test.cjs survival-ui-test.cjs
           node survival-ui-test.cjs
+          cp ../worlds-npcs/ui-test.cjs npc-ui-test.cjs
+          node npc-ui-test.cjs
