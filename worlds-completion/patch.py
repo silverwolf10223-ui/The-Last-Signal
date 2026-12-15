@@ -124,3 +124,15 @@ edit(p,"if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid
 
 p=r/'combat-v2.js'
 edit(p,"if(!e)return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};","if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,reach,damage);if(barrier)return {performed:true,hit:false,text:barrier.remaining>0?barrier.name+' damaged.':barrier.name+' destroyed.'};return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};}")
+
+p=r/'combat-v2.js'
+# Apply boss-specific armor and attack behavior only to expedition guardians.
+edit(p,'e.alerted=true;const killed=hit(s,e,damage);','e.alerted=true;const dealt=root.WorldBosses?.incoming(s,e,damage,heavy)??damage;const killed=hit(s,e,dealt);')
+edit(p,"+damage+' HP'","+dealt+' HP'")
+edit(p,'const distance=G.dist(s,e);','const distance=G.dist(s,e),boss=root.WorldBosses?.attack(s,e),reach=boss?.reach??1.8;')
+edit(p,'q.cd=1.15;if(evading||distance>=1.8','q.cd=boss?.recovery??1.15;if(evading||distance>=reach')
+edit(p,'damage={relaxed:5,normal:8,hard:11,hardcore:14}[diff]||8;','damage=({relaxed:5,normal:8,hard:11,hardcore:14}[diff]||8)*(boss?.damage??1);')
+edit(p,'else if(distance<1.55&&q.cd===0&&los(s,e))q.wind=.48;','else if(distance<(boss?reach-.20:1.55)&&q.cd===0&&los(s,e))q.wind=boss?.wind??.48;')
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="bosses.js"></script><script src="render.js"></script>')
+(r/'bosses.js').write_text((Path('worlds-completion')/'bosses.js').read_text())
