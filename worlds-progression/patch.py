@@ -25,7 +25,7 @@ edit(p,"return equipped?40+a.packLevel*10:25;","return (equipped?40+a.packLevel*
 edit(p,"return weightFactor*(m.needs.energy<15?.72:1)","return (root.Progression?.speed(s)??1)*weightFactor*(m.needs.energy<15?.72:1)")
 edit(p,"spend(s,ingredients);sync(s);return true;","spend(s,ingredients);sync(s);root.Progression?.event(s,'crafted');return true;")
 p=r/'settlement.js'
-edit(p,"r.parts.push(p);r.revision++;s.xp+=10","r.parts.push(p);r.revision++;root.Progression?.event(s,'built');s.xp+=10")
+edit(p,"r.parts.push(p);r.revision++;","r.parts.push(p);r.revision++;root.Progression?.event(s,'built');")
 edit(p,"spend(s,recipe);s.xp+=8","spend(s,recipe);root.Progression?.event(s,'crafted');s.xp+=8")
 p=r/'living.js'
 edit(p,"r.stage='complete';r.outcome=choice;s.xp+=65;","r.stage='complete';r.outcome=choice;root.Progression?.event(s,'expeditions');s.xp+=65;")
