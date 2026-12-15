@@ -45,6 +45,7 @@ jobs:
           python worlds-survival/patch.py
           python worlds-npcs/patch.py
           python worlds-settlement/patch.py
+          python worlds-progression/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
@@ -54,6 +55,7 @@ jobs:
           cp worlds-survival/survival.test.cjs project/tests/
           cp worlds-npcs/npc-life.test.cjs project/tests/
           cp worlds-settlement/settlement.test.cjs project/tests/
+          cp worlds-progression/progression.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project

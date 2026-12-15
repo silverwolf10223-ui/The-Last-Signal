@@ -14,8 +14,8 @@ assert.equal(await page.getByLabel('Graphics quality',{exact:true}).count(),1);a
 await page.getByLabel('Graphics quality',{exact:true}).selectOption('ultra');assert.equal(await page.getByLabel('View distance',{exact:true}).inputValue(),'auto');
 await page.screenshot({path:'../output/Unified-Settings.png'});
 await page.getByRole('button',{name:'Return to game',exact:true}).click();
-await page.evaluate(()=>{zoom=.30;});await page.waitForTimeout(900);const near=await page.evaluate(()=>({ratio:NFVisualStatus.pixelRatio,d:NFVisualStatus.cameraDistance}));
-await page.evaluate(()=>{zoom=2.6;});await page.waitForTimeout(1000);const far=await page.evaluate(()=>({ratio:NFVisualStatus.pixelRatio,d:NFVisualStatus.cameraDistance}));
+const sample=()=>page.evaluate(()=>({ratio:NFVisualStatus.pixelRatio,d:NFVisualStatus.cameraDistance}));async function waitFrame(predicate){let v;for(let i=0;i<100;i++){v=await sample();if(predicate(v))return v;await page.waitForTimeout(100)}throw Error('Rendered camera did not reach requested state: '+JSON.stringify(v));}await page.evaluate(()=>{zoom=.30;});const near=await waitFrame(v=>v.d<2.5);
+await page.evaluate(()=>{zoom=2.6;});const far=await waitFrame(v=>v.d>8&&v.ratio<near.ratio);
 assert(near.ratio>far.ratio,JSON.stringify({near,far}));assert(far.d>near.d,JSON.stringify({near,far}));console.log('PASS actual close/far rendering resolution and camera',near,far);
 await page.evaluate(()=>{zoom=1;});await page.waitForTimeout(600);await page.keyboard.down('w');await page.waitForTimeout(650);await page.keyboard.up('w');assert.equal(errors.length,0,errors.join(';'));await page.screenshot({path:'../output/Gameplay-Ultra.png'});
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
