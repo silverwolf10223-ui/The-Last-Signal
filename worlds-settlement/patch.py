@@ -25,3 +25,6 @@ else if(p.kind==="garden"){box(world,materials.dark,x,.065,z,p.w,.13,p.d);if(p.c
 else if(p.kind==="bench"){box(world,materials.timber,x,.83,z,p.w,.14,p.d);for(const a of [-1,1])for(const b of [-1,1])box(world,materials.timber,x+a*p.w*.40,.38,z+b*p.d*.35,.13,.76,.13);}
 else if(p.kind==="bed"){box(world,materials.timber,x,.25,z,p.w,.35,p.d);box(world,materials.cloth,x,.47,z,p.w-.1,.18,p.d-.1);box(world,materials.trim,x,.60,z-p.d*.33,p.w*.72,.12,.45);}
 }}batchStatic(world);''')
+
+p=r/'expansion.js'
+edit(p,'return a.map(([id,label])=>({id,label}));','return a.filter(([id])=>!root.Settlement||!["plant","waterCrop","harvest","worker","supplies"].includes(id)||(["waterCrop","harvest"].includes(id)&&r.crops)||id==="supplies"&&r.supplies>0).map(([id,label])=>({id,label}));')
