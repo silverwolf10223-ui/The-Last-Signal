@@ -23,6 +23,9 @@ edit(p,'batchStatic(world);','''if(window.Settlement){for(const p of window.Sett
 if(p.kind==="fence"||p.kind==="gate"){const m=p.level===1?materials.timber:materials.stone;if(p.kind==="gate"&&p.open){box(world,m,x-p.w*.45,.75,z-p.d*.45,.22,1.5,.22);box(world,m,x+p.w*.45,.75,z+p.d*.45,.22,1.5,.22);}else box(world,m,x,.75,z,p.w,1.5,p.d);}
 else if(p.kind==="garden"){box(world,materials.dark,x,.065,z,p.w,.13,p.d);if(p.crop)for(let i=0;i<6;i++)shape(world,leafGeo,materials.grass,x+(i%3-1)*.52,.18+p.crop.growth*.018,z+(i<3?-.36:.36),.18,.20+p.crop.growth*.04,.18);}
 else if(p.kind==="bench"){box(world,materials.timber,x,.83,z,p.w,.14,p.d);for(const a of [-1,1])for(const b of [-1,1])box(world,materials.timber,x+a*p.w*.40,.38,z+b*p.d*.35,.13,.76,.13);}
+else if(p.kind==="chair"){box(world,materials.timber,x,.45,z,.6,.12,.6);box(world,materials.timber,x,.82,z-.25,.6,.68,.12);for(const a of [-1,1])for(const b of [-1,1])box(world,materials.timber,x+a*.23,.20,z+b*.23,.09,.4,.09);}
+else if(p.kind==="table"){box(world,materials.timber,x,.76,z,p.w,.12,p.d);for(const a of [-1,1])for(const b of [-1,1])box(world,materials.timber,x+a*.5,.35,z+b*.30,.12,.7,.12);}
+else if(p.kind==="shelf"){for(let i=0;i<3;i++)box(world,materials.timber,x,.2+i*.5,z,p.w,.08,p.d);for(const a of [-1,1])box(world,materials.timber,x+a*.52,.7,z,.08,1.4,p.d);}
 else if(p.kind==="bed"){box(world,materials.timber,x,.25,z,p.w,.35,p.d);box(world,materials.cloth,x,.47,z,p.w-.1,.18,p.d-.1);box(world,materials.trim,x,.60,z-p.d*.33,p.w*.72,.12,.45);}
 }}batchStatic(world);''')
 
