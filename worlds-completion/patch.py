@@ -144,3 +144,11 @@ for n in ['diagnostics.js','diagnostics-ui.js']:(r/n).write_text((Path('worlds-c
 
 p=r/'combat-v2.js'
 edit(p,"if(auto&&!e)return {performed:false,hit:false,text:'Move closer to a clear target.'};","if(auto&&!e&&!root.Settlement?.barrierTarget(s,f,a?.range||1.9))return {performed:false,hit:false,text:'Move closer to a clear target.'};")
+
+# Drain stamina only when the player actually travels while sprinting, not while idle or blocked.
+p=r/'render.js'
+edit(p,'const ax=s.x-ox,az=s.z-oz,actual=Math.hypot(ax,az);','const ax=s.x-ox,az=s.z-oz,actual=Math.hypot(ax,az);if(dodgeTime<=0)window.WorldMovement?.sprintCost(s,dt,actual);')
+# Expose applied render settings rather than merely echoing the selected menu.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text();anchor='status.geometryCount=renderer.info.memory.geometries;';assert anchor in s
+s=s.replace(anchor,'status.appliedViewDistance=camera.far;status.shadowsActive=renderer.shadowMap.enabled;status.adaptiveLoadFactor=loadFactor;status.frameRateTarget=g.fps||30;'+anchor,1);p.write_text(s)

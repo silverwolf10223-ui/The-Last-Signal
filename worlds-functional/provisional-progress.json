@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "c834f6608302d0ec322bf6562aeb0ec7c58d95af",
-    "run": 49608049058,
-    "automatedTests": 213,
+    "sha": "b2b4f6afea957ca0e78d78d5b2e79f27317bd2c1",
+    "run": 49617030335,
+    "automatedTests": 227,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 173,
-  "remainingOrPartial": 117,
+  "provisionalImplemented": 175,
+  "remainingOrPartial": 115,
   "requirements": [
     {
       "id": 1,
@@ -798,8 +798,10 @@
     {
       "id": 139,
       "name": "Unique boss encounters",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335,
+      "verificationNotes": "Three genre-specific guardian behaviors and real combat tested; broader balancing and native validation remain."
     },
     {
       "id": 140,
@@ -1709,8 +1711,10 @@
     {
       "id": 287,
       "name": "Interactive map legend",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335,
+      "verificationNotes": "Saved markers, tracking, renaming, reload and destination coordinates tested; native validation remains."
     },
     {
       "id": 288,

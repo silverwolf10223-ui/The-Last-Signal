@@ -1,1 +1,1 @@
-Test branching post-campaign objectives, direct landmark/cache navigation, guardian phase and health feedback; retain all previous regression coverage.
+Sprint stamina and input reset; verify applied frame target, camera range and shadow state; full offline and save regression.
