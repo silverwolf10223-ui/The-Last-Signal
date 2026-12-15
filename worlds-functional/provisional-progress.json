@@ -1855,6 +1855,39 @@
       ],
       "commit": "0e6fbfc084d39ef459d6fd66983499ee27d31376",
       "description": "Third integrated batch: movement controller for crouch, jump, vault, lookout ladders, water transitions, target lock, stealth detection/takedowns and obstacle-aware pursuit; location-based checkpoint recovery with persistent recovery fatigue; deterministic supply encounters; dependent advanced perks; visual inventory category cards, saved-map thumbnails and conversation portrait/menu presentation. Candidate coverage only; dedicated swim/crouch animations, exact camera tracking, real item artwork, character model/portrait matching and native gameplay verification remain incomplete. Test cases registered; full suite not triggered."
+    },
+    {
+      "ids": [
+        10,
+        20,
+        35,
+        45,
+        47,
+        48,
+        51,
+        52,
+        60,
+        101,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        114,
+        115,
+        221,
+        222,
+        223,
+        224,
+        239
+      ],
+      "commit": "9fc5b7a4b06aec40706638932e3986d32f3dad12",
+      "description": "Fourth integrated batch: region-themed enterable landmark layouts and persistent hidden caches; nine ending-dependent three-chapter follow-up arcs; validated skin/hair/eye tint, proportions and reusable appearance presets with renderer capability reporting; texture filtering options and geometry/texture counts. These are candidate areas, not complete requirements: existing local boundary sizes unchanged, interiors reuse building assets, no dedicated underground geography, campaign extensions are short modular arcs, no new face/hair/tattoo/scar models, and GPU utilization unavailable. All final verification remains unrun. Also corrected earlier relationship integration control flow."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
