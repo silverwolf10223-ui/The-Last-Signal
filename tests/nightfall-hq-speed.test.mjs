@@ -14,6 +14,7 @@ test('artwork model access probe is free and a successful trial still reserves a
  const available=await import('../nightfall-life-openai.mjs?available');
  let reserves=0,paid=0;
  globalThis.fetch=async (url,options)=>{
+  url=String(url);
   if(url.includes('/v1/models/')){probes++;return new Response('{}');}
   if(url.includes('example.invalid')){const body=JSON.parse(options.body);assert.equal(body[5],20);assert.equal(body[6],1000);reserves++;return new Response(JSON.stringify({result:20}));}
   paid++;const body=JSON.parse(options.body);assert.equal(body.model,'gpt-image-2.6-flare');assert.equal(body.quality,'medium');
