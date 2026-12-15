@@ -27,3 +27,10 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="adventures.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="adventures-ui.js"></script></body>')
 for n in ['adventures.js','adventures-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+p=r/'expansion.js'
+edit(p,"if(root.WorldAdventures&&!root.WorldAdventures.valid(x))throw Error('Invalid adventure data.');","if(root.WorldAdventures&&!root.WorldAdventures.valid(x))throw Error('Invalid adventure data.');if(root.WorldPresentation&&!root.WorldPresentation.valid(x))throw Error('Invalid presentation settings.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="presentation.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="presentation-ui.js"></script></body>')
+for n in ['presentation.js','presentation-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
