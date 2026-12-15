@@ -100,7 +100,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
-          s=p.read_text();assert 'BUNDLED_CONTENT=16' in s;p.write_text(s.replace('BUNDLED_CONTENT=16','BUNDLED_CONTENT=21',1))
+          s=p.read_text();assert 'BUNDLED_CONTENT=17' in s;p.write_text(s.replace('BUNDLED_CONTENT=17','BUNDLED_CONTENT=21',1))
           PY
           python - <<'PY'
           import pathlib,hashlib,json,zipfile,shutil
