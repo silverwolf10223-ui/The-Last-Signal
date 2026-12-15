@@ -100,11 +100,11 @@ jobs:
           from pathlib import Path
           p=Path('project/android/app/build.gradle')
           s=p.read_text().replace('versionCode 11','versionCode 12').replace('0.14.0-dev','0.14.1')
-          # Compress the large bundled asset in the outer APK to reduce transfer size.
-          s=s.replace('androidResources { noCompress += "zip" }; ','')
+          # Preserve stored bundled ZIP: avoid AGP allocating huge compressed-asset buffers.
+          assert 'noCompress' in s, s
           p.write_text(s)
           PY
-          gradle -p project/android assembleRelease
+          gradle -p project/android -Dorg.gradle.jvmargs='-Xmx2048m -Dfile.encoding=UTF-8' --max-workers=2 assembleRelease
           BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=$(find project/android/app/build/outputs/apk/release -name '*.apk' | head -n1)
           test -n "$APK"
