@@ -1,0 +1,5 @@
+# Internal release audit
+
+Release remains blocked. No distribution or release steps. Internal APK is built on the runner solely to verify installation and Android lifecycle; it is not uploaded or published. The APK uses a disposable test signing key, not an upgrade-compatible production key.
+
+Baseline 7e5a0bdf53a2a50d16462887b5754c70bf5695f8: 141 tests passed and all existing browser checks passed (run 49467916723). New audit tests exercise 30 in-game days per campaign, cross-system save integrity, malformed nested saves and network-disabled browser slot round trips. A passing simulated campaign test does not establish that a full human playthrough is flawless. Emulator test is a clean installation/lifecycle smoke test, not a physical device performance or gameplay certification. Exact original dot descriptions are still unavailable; selected IDs retained, reconstructed labels provisional. No final acceptance claims for all 290 items. Known blockers: original scope reconciliation, full manual campaign playthroughs, sustained performance on the user's actual Android device, broader dialogue quality, remaining functionality.
