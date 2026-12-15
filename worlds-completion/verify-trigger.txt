@@ -1,1 +1,1 @@
-Verify faction rank assignments, personal history, anniversary events, companion conflict and shared homes, safehouse transfer and constructed storage rooms.
+Rerun character and storage suite after repairing reconstruction hook.
