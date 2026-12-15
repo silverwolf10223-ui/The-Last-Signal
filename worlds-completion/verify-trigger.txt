@@ -1,1 +1,1 @@
-Integrated verification: current guardian/barrier fixes, persistent navigable waypoints and early local error capture.
+Fix boss reconstruction cooldown anchor; exercise guardian attacks; marker renaming and bounded terrain/weather/weapon offline audio.
