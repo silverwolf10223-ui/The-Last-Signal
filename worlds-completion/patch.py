@@ -34,3 +34,29 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="presentation.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="presentation-ui.js"></script></body>')
 for n in ['presentation.js','presentation-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+p=r/'render.js'
+edit(p,'Immersion.move(s,dx,dz,dt*Expansion.speed(s.world,s)',"if(window.WorldMovement?.movementAllowed(s)!==false)Immersion.move(s,dx,dz,dt*(window.WorldMovement?.terrain(s)??1)*Expansion.speed(s.world,s)")
+edit(p,'window.WorldSystems?.rescueTick(s,dt);','window.WorldSystems?.rescueTick(s,dt);window.WorldMovement?.tick(s,dt);const locked=window.WorldMovement?.target(s);if(locked){const dx=locked.x-s.x,dz=locked.z-s.z,n=Math.hypot(dx,dz);if(n>.01)facing={x:dx/n,z:dz/n};}')
+p=r/'combat-v2.js'
+edit(p,'else if(distance<7&&distance>1.3){const nx=',"else if((root.WorldMovement?.detection(s,e)??distance<7)&&distance>1.3){if(root.WorldMovement){root.WorldMovement.pursue(s,e,dt);continue;}const nx=")
+# Alert enemies after any direct hit; retain original attack costs and hit accounting.
+edit(p,'const killed=hit(s,e,damage);','e.alerted=true;const killed=hit(s,e,damage);')
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="movement.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="movement-ui.js"></script></body>')
+edit(p,'</style>','#nf-movement-controls{flex-wrap:wrap;gap:4px}#nf-movement-controls button{font-size:11px;min-height:30px;padding:4px 7px}</style>')
+for n in ['movement.js','movement-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+# Use the same height for physics-driven climb, vault and swim presentation. Do not alter the world-space x/z coordinates.
+import re
+s,n=re.subn(r'player\.root\.position\.set\(st\.x,([^,]+),st\.z\)',r'player.root.position.set(st.x,(\1)+(window.WorldMovement?.height(st)||0),st.z)',s,count=1)
+if not n:
+ s,n=re.subn(r'(player\.root\.position\.set\([^;]+\);)',r'\1player.root.position.y+=(window.WorldMovement?.height(st)||0);',s,count=1)
+assert n,'player position anchor'
+# Render a recognizable lookout ladder at its physical interaction point.
+anchor='batchStatic(world);'
+assert anchor in s
+s=s.replace(anchor,'''if(!open&&window.WorldMovement){const l=window.WorldMovement.ladderSite(state);if(l){for(const d of [-.28,.28])box(world,materials.timber,l.x+d,1.2,l.z,.09,2.4,.09);for(let i=1;i<9;i++)box(world,materials.timber,l.x,i*.27,l.z,.65,.075,.09);box(world,materials.timber,l.x,2.4,l.z,.9,.13,.9);}}'''+anchor,1)
+p.write_text(s)
