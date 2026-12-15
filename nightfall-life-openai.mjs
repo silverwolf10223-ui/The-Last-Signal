@@ -45,16 +45,28 @@ async function command(parts){
     Authorization:'Bearer '+process.env.UPSTASH_REDIS_REST_TOKEN,
     'Content-Type':'application/json'
   },body:JSON.stringify(parts),signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw Error('Budget database is unavailable');
+  if(!response.ok){
+    const status=response.status;
+    const code=status===401||status===403?'budget_store_auth':status===404||status===410?'budget_store_missing':status===429?'budget_store_rate_limited':'budget_store_unavailable';
+    throw Object.assign(Error('Budget database request failed'),{code,httpStatus:status});
+  }
   const result=await response.json();
-  if(result.error)throw Error('Budget database rejected the operation');
+  if(result.error||!Object.hasOwn(result,'result'))throw Object.assign(Error('Budget database rejected the operation'),{code:'budget_store_command'});
   return result.result;
 }
 
+function budgetFailure(error){
+  const code=String(error?.code||'budget_store_unavailable');
+  const allowed=['budget_store_auth','budget_store_missing','budget_store_rate_limited','budget_store_command','budget_store_unavailable'];
+  const safeCode=allowed.includes(code)?code:'budget_store_unavailable';
+  // Never log the database URL, credentials, request payload or raw response.
+  console.warn('NightFall Life budget store failure',{code:safeCode,httpStatus:Number(error?.httpStatus)||null});
+  return Object.assign(Error('Life artwork allowance storage is unavailable. No paid image was requested. Your story is saved.'),{status:503,code:safeCode});
+}
 export async function getLifeImageBudget(){
   if(!isLifeImageReady())throw Object.assign(Error('Capped artwork is not configured'),{status:503});
   try{return budget(await command(['GET',monthKey()]))}
-  catch(_){throw Object.assign(Error('Cannot check artwork allowance. No image was requested.'),{status:503})}
+  catch(error){throw budgetFailure(error)}
 }
 
 async function reserveImage(req,reserveCents=RESERVE_CENTS){
@@ -64,11 +76,11 @@ async function reserveImage(req,reserveCents=RESERVE_CENTS){
   let total;
   try{total=Number(await command(['EVAL',RESERVE_SCRIPT,2,monthId,
     `nightfall:life-image:rate:${month()}:${clientId}`,reserveCents,LIMIT_CENTS,EXPIRE_SECONDS]))}
-  catch(_){throw Object.assign(Error('Cannot verify the $10 allowance. No paid request was made.'),{status:503})}
+  catch(error){throw budgetFailure(error)}
   if(total===-1)throw Object.assign(Error('Life artwork monthly allowance reached. Existing saved images remain available.'),{status:429,code:'monthly_limit'});
   if(total===-2)throw Object.assign(Error('Too many artwork requests. Try again in one minute.'),{status:429,code:'rate_limited'});
   if(!Number.isSafeInteger(total)||total<reserveCents)
-    throw Object.assign(Error('Artwork allowance check failed. No image was requested.'),{status:503});
+    throw budgetFailure({code:'budget_store_command'});
   return budget(total,reserveCents);
 }
 
