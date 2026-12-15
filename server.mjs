@@ -7,8 +7,7 @@ import { installWebPublisher } from "./web-publisher.mjs";
 import {installLargeWebPublisher,hydrateLargeWebAssets} from "./large-web-publisher.mjs";
 import { fileURLToPath } from "node:url";
 import { buildSceneImagePrompt, buildSafeSceneRetryPrompt } from "./nightfall-image-plan.mjs";
-import { isLifeImageReady } from "./nightfall-life-openai.mjs";
-import { imageReady, imageEngine, fastImageBenchmarkStatus, alternativeImageBenchmarkStatus, benchmarkFastImageOnce, benchmarkFastAlternativesOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
+import { fastLifeMode, lifeImageProviderReady, imageReady, imageEngine, fastImageBenchmarkStatus, alternativeImageBenchmarkStatus, benchmarkFastImageOnce, benchmarkFastAlternativesOnce, requireImageAccess, getImageBudget, generatePremiumImage, streamPremiumImage } from "./nightfall-image-budget.mjs";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -117,8 +116,8 @@ app.get('/api/image-status', (_req, res) => {
     providerBenchmark: fastImageBenchmarkStatus(),
     alternateBenchmarks: alternativeImageBenchmarkStatus(),
     imageBillingMode: 'by-story-mode',
-    lifeImageProvider: 'gpt-image-2.5-flare',
-    lifeImageConfigured: isLifeImageReady(),
+    lifeImageProvider: fastLifeMode()?'runware:100@1':'gpt-image-2.5-flare',
+    lifeImageConfigured: lifeImageProviderReady(),
     dungeonImageProvider: 'runware:100@1',
     lifeImageBudgetRequiresSharedStorage: true,
     // Older Android APKs require the former capped-art readiness sentinel.
