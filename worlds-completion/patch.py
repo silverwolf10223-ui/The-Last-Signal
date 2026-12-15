@@ -152,3 +152,10 @@ edit(p,'const ax=s.x-ox,az=s.z-oz,actual=Math.hypot(ax,az);','const ax=s.x-ox,az
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text();anchor='status.geometryCount=renderer.info.memory.geometries;';assert anchor in s
 s=s.replace(anchor,'status.appliedViewDistance=camera.far;status.shadowsActive=renderer.shadowMap.enabled;status.adaptiveLoadFactor=loadFactor;status.frameRateTarget=g.fps||30;'+anchor,1);p.write_text(s)
+
+# Validate appearance presets after the progression patch has installed permanent backgrounds.
+p=r/'visual/creator.js'
+edit(p,"JSON.stringify(c));toast('Appearance preset saved')","JSON.stringify(WorldAppearance.characterPreset(c)));toast('Appearance preset saved')")
+edit(p,"if(!a||!names.includes(a.avatar))throw Error();Object.assign(c,a);c.background=Progression.state(s).background||'Traveler';s.world.visualAvatar=c.avatar;","if(!WorldAppearance.applyCharacterPreset(s,a))throw Error();")
+# Normalize persisted graphics once per settings object, without discarding other campaign data.
+edit(p,"function selected(){return s.world.settings.graphics??={preset:modes.includes(s.world.settings.quality)?s.world.settings.quality:'balanced',fps:30,shadows:'auto',range:'auto',sensitivity:1};}","const normalizedGraphics=new WeakSet();function selected(){const w=s.world.settings,a=w.graphics;if(!a||typeof a!=='object'||!normalizedGraphics.has(a)){const clean=window.WorldRenderOptions?.graphics(a,w.quality)||{preset:modes.includes(w.quality)?w.quality:'balanced',fps:30,shadows:'auto',range:'auto',sensitivity:1};w.graphics=clean;normalizedGraphics.add(clean);}return w.graphics;}")

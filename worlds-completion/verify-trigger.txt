@@ -1,1 +1,1 @@
-Sprint stamina and input reset; verify applied frame target, camera range and shadow state; full offline and save regression.
+Fix sprint reset on hub and blur; validate full character presets and recover malformed graphics settings; rerun full suite.
