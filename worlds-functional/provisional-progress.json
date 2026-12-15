@@ -1763,6 +1763,15 @@
       "commit": "c7c930aaa958d96ed54c11bbe1fc5c1c19243b32",
       "run": 49585747868,
       "description": "Clothing warmth, rain protection, persistent wetness, drying and genre-specific medical crafting. Await regression, real UI and migration checks."
+    },
+    {
+      "ids": [
+        183,
+        187
+      ],
+      "commit": "2e6fb7c906d154a72fc4d473f1a04fc8ce4dabc2",
+      "run": 49586156544,
+      "description": "Personal NPC sleep windows, home return and energy recovery; autonomous two-speaker contextual encounters retained in the social menu. Test-backed status pending full automated checks; conversations use offline templates."
     }
   ]
 }
