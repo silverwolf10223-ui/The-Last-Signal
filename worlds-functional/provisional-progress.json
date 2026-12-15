@@ -1831,6 +1831,30 @@
       ],
       "commit": "346e39a643856a4e7a4137782ed01014542bcdd1",
       "description": "Second integrated batch: three campaign introductions, clue investigations and outcomes, staged combat expeditions and guardian, settlement defense with deadline, safehouse network and checkpoint recording, modern jobs/business inventory and sales, placeable interior furniture, per-save HUD/joystick settings, personality effects, procedural offline sound/music and installed local voice selection. Candidate coverage only: true underground dungeon geometry, checkpoint recovery integration, natural audio, detailed graphics and native device verification remain incomplete. Regression and UI cases registered; final verification trigger intentionally not run."
+    },
+    {
+      "ids": [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        39,
+        94,
+        96,
+        133,
+        134,
+        159,
+        161,
+        201,
+        262,
+        281,
+        282,
+        291
+      ],
+      "commit": "0e6fbfc084d39ef459d6fd66983499ee27d31376",
+      "description": "Third integrated batch: movement controller for crouch, jump, vault, lookout ladders, water transitions, target lock, stealth detection/takedowns and obstacle-aware pursuit; location-based checkpoint recovery with persistent recovery fatigue; deterministic supply encounters; dependent advanced perks; visual inventory category cards, saved-map thumbnails and conversation portrait/menu presentation. Candidate coverage only; dedicated swim/crouch animations, exact camera tracking, real item artwork, character model/portrait matching and native gameplay verification remain incomplete. Test cases registered; full suite not triggered."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
