@@ -90,14 +90,15 @@ assert anchor in s
 s=s.replace(anchor,''' function applyAppearance(player,st){
  if(!player.body||!window.WorldAppearance)return;const A=window.WorldAppearance,p=A.get(st),key=JSON.stringify(p);
  if(player.appearanceKey===key&&player.appearanceBody===player.body)return;player.appearanceKey=key;player.appearanceBody=player.body;
- const caps={skin:0,hair:0,eyes:0,shoulders:0,waist:0,legs:0,muscle:0};
+ const caps={skin:0,hair:0,eyes:0,shoulders:0,waist:0,legs:0,muscle:0};player.appearanceBones=[];
  player.body.traverse(o=>{if(o.isMesh&&o.material){const arr=Array.isArray(o.material)?o.material:[o.material];let changed=false;const next=arr.map(m=>{const k=A.meshCategory(m.name)||A.meshCategory(o.name);if(!k||!m.color)return m;caps[k]++;let mat=m;if(!m.userData.nfAppearance){mat=m.clone();mat.userData.nfAppearance=true;mat.userData.nfBaseColor=m.color.getHex();changed=true;}mat.color.setHex(mat.userData.nfBaseColor).multiply(new T.Color(p[k]));return mat;});if(changed)o.material=Array.isArray(o.material)?next:next[0];}
- if(o.isBone){const k=A.boneCategory(o.name);if(k){caps[k]++;if(!o.userData.nfRestScale)o.userData.nfRestScale=o.scale.toArray();const b=o.userData.nfRestScale;o.scale.set(b[0]*p[k],b[1],b[2]*p[k]);}}});status.appearanceCapabilities=caps;
+ if(o.isBone){const k=A.boneCategory(o.name);if(k){caps[k]++;if(!o.userData.nfRestScale)o.userData.nfRestScale=o.scale.toArray();player.appearanceBones.push({bone:o,base:o.userData.nfRestScale,key:k});}}});status.appearanceCapabilities=caps;
  }
+ function applyAppearancePose(player,st){const p=st.world.appearance;if(!p)return;for(const q of player.appearanceBones||[])q.bone.scale.set(q.base[0]*p[q.key],q.base[1],q.base[2]*p[q.key]);}
 '''+anchor,1)
 anchor='if(player.mixer){player.mixer.update(view.paused?0:dt);'
 assert anchor in s
-s=s.replace(anchor,'applyAppearance(player,st);'+anchor,1)
+s=s.replace(anchor,'applyAppearance(player,st);'+anchor+'applyAppearancePose(player,st);',1)
 p.write_text(s)
 
 p=r/'expansion.js'
