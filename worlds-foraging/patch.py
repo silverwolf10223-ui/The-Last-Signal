@@ -9,3 +9,12 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="foraging.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="foraging-ui.js"></script></body>')
 for n in ['foraging.js','foraging-ui.js']:(r/n).write_text((Path('worlds-foraging')/n).read_text())
+
+# Show each supply point as a local physical landmark, in addition to the minimap.
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,'batchStatic(world);','''if(!open&&window.Foraging){for(const n of window.Foraging.nodes(state)){
+ const x=n.x,z=n.z;
+ if(n.id==='water'){box(world,materials.stone,x,.18,z,.95,.36,.95);box(world,materials.blue,x,.38,z,.70,.07,.70);}
+ else if(n.id==='fish'){box(world,materials.timber,x,.09,z,1.15,.16,.90);box(world,materials.timber,x-.43,.56,z,.10,1.1,.10);box(world,materials.blue,x-.43,.97,z,.12,.22,.50);}
+ else {for(let i=0;i<5;i++){const a=i*2.4;shape(world,leafGeo,n.id==='herbs'?materials.leafDark:materials.leafLight,x+Math.cos(a)*.35,.21,z+Math.sin(a)*.35,.20,.42,.20);}}
+}}batchStatic(world);''')
