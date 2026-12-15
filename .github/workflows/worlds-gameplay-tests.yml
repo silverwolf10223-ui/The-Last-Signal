@@ -1,29 +1,108 @@
-name: Worlds gameplay development tests (no distribution)
+name: NightFall Worlds standalone recovery APK
 on:
   push:
     branches: [worlds-gameplay-development]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  test:
+  apk:
     if: github.ref == 'refs/heads/worlds-gameplay-development'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply gameplay changes to exact released content
+      - name: Retrieve verified v0.13 and reconstruct renderer source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir project
-          unzip -q worlds-visual-source.zip -d project
-          mkdir -p input
+          mkdir -p project input output
           gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
           echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
           unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
           python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+      - name: Compile renderer and run all regression tests
+        run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
-          node --check project/android/app/src/main/assets/combat-v2.js
-          node --check project/android/app/src/main/assets/combat-controls.js
-          node --check project/android/app/src/main/assets/render.js
-          node --test project/tests/*.test.cjs
+          node --test worlds-next/quality.test.cjs
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+          node --test tests/*.test.cjs
+      - name: Play-test startup and recovery
+        run: |
+          cp worlds-recovery/smoke.cjs project/
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node smoke.cjs
+      - name: Bundle all offline content
+        run: |
+          python - <<'PY'
+          import pathlib,hashlib,json,zipfile,shutil
+          r=pathlib.Path('project/android/app/src/main/assets')
+          files={p.relative_to(r).as_posix():p for p in sorted(r.rglob('*')) if p.is_file() and p.name!='manifest.json'}
+          m={'game':'nightfall-worlds','format':1,'version':16,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
+          assert len([n for n in files if n.startswith('visual/models/')])==11
+          assert len([n for n in files if n.startswith('visual/portraits/')])==10
+          target=pathlib.Path('input/bundled-content.zip')
+          with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
+            z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
+            for n,p in files.items():z.write(p,n)
+          with zipfile.ZipFile(target) as z:assert z.testzip() is None
+          shutil.rmtree(r);r.mkdir();shutil.copy(target,r/'bundled-content.zip')
+          PY
+          cat >/tmp/Verify.java <<'JAVA'
+          import com.nightfall.survival.LargeUpdate;
+          import java.io.*;
+          public class Verify { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS full bundled ZIP extraction with 32 MiB heap");}}
+          JAVA
+          mkdir -p /tmp/nfcheck extracted
+          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Verify.java
+          java -Xmx32m -cp /tmp/nfcheck Verify input/bundled-content.zip extracted
+          python - <<'PY'
+          import hashlib,json,pathlib
+          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text())
+          for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
+          print('PASS every bundled file checksum')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Build and verify standalone APK
+        run: |
+          gradle -p project/android assembleDebug
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.14.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.14.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.14.apk
+          unzip -l output/NightFall-Worlds-v0.14.apk | grep assets/bundled-content.zip
+      - name: Publish APK only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create worlds-v0.14-apk output/NightFall-Worlds-v0.14.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.14 standalone stability APK' --notes 'All offline content v16 included. Native crash journal, delayed nearby character loading, low preset initially, combat improvements. No ZIP import required. Not all 290 features implemented. Android hardware stability unverified. Back up saves before installation; debug signature may differ.' --prerelease --latest=false
