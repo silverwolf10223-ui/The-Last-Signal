@@ -1,1 +1,1 @@
-Verify sprint cancellation on all pause panels, blur and application background; rerun full relationship and faction economy integration.
+Verify unified pause sprint state and three genre-specific legendary expeditions, including real guardian combat, full quest UI and save reload.
