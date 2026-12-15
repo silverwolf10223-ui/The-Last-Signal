@@ -1,6 +1,9 @@
 name: NightFall functional completion - internal tests only
 on:
   workflow_dispatch:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['worlds-completion/verify-trigger.txt']
 permissions:
   contents: read
 jobs:
@@ -53,6 +56,7 @@ jobs:
           python worlds-pack/patch.py
           python worlds-discovery/patch.py
           python worlds-market/patch.py
+          python worlds-completion/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
@@ -71,6 +75,7 @@ jobs:
           cp worlds-pack/pack.test.cjs project/tests/
           cp worlds-discovery/discovery.test.cjs project/tests/
           cp worlds-market/market.test.cjs project/tests/
+          cp worlds-completion/systems.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
@@ -111,6 +116,8 @@ jobs:
           node discovery-ui-test.cjs
           cp ../worlds-market/ui-test.cjs market-ui-test.cjs
           node market-ui-test.cjs
+          cp ../worlds-completion/ui-test.cjs systems-ui-test.cjs
+          node systems-ui-test.cjs
           cp ../worlds-audit/offline-test.cjs .
           node offline-test.cjs
           cp ../worlds-death/ui-test.cjs death-ui-test.cjs
