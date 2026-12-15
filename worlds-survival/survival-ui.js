@@ -13,4 +13,6 @@ window.NFSurvivalPanel=survivalPanel;window.NFStoragePanel=storagePanel;
 const oldLife=life;life=function(){oldLife();$('panel').prepend(btn('Survival, shelter & storage',survivalPanel));};$('life').onclick=life;
 const oldInterior=interiorPanel;interiorPanel=function(){oldInterior();if(V.location(s))$('panel').append(btn('Survival & local storage',survivalPanel));};
 const oldInventory=inventory;inventory=function(){oldInventory();const p=$('panel');para(p,'Comfortable carrying limit '+V.packLimit(s)+' kg.');if(V.location(s))p.append(btn('Local storage',storagePanel));p.append(btn('Survival status',survivalPanel));};$('inventory').onclick=inventory;
+const baseInteract=$('gather').onclick;$('gather').onclick=()=>{if(!paused&&!s.dead&&V.nearCamp(s)&&!Polish.interaction(s)&&!Living.nearby(s)){survivalPanel();return;}baseInteract();};
+const oldHUD=updateHUD;updateHUD=function(now){oldHUD(now);if(paused||s.dead)return;const c=V.state(s).camps[s.world.zone];if(c&&!Immersion.room(s)){const ctx=$('minimap').getContext('2d'),x=60+c.x*2.8,z=60+c.z*2.8;ctx.fillStyle='#f6bf75';ctx.beginPath();ctx.moveTo(x,z-4);ctx.lineTo(x-4,z+3);ctx.lineTo(x+4,z+3);ctx.closePath();ctx.fill();}if(V.nearCamp(s)&&!Polish.interaction(s)&&!Living.nearby(s)){$('hint').textContent='Interact · Camp facilities';$('hint').style.display='block';$('gather').title='Camp facilities';}};
 })();

@@ -1,0 +1,27 @@
+const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url'),assert=require('assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{
+const p=await browser.newPage({viewport:{width:987,height:443}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+const url=pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href;await p.goto(url);
+await p.evaluate(()=>{s.enemies=[];s.x=0;s.z=0;for(const [id,n] of Object.entries({wood:12,cloth:2,fish:2,rawWater:1}))Catalog.grant(s,id,n);persist();});
+await p.getByRole('button',{name:/Character & activities/}).click();
+await p.getByRole('button',{name:'Survival, shelter & storage'}).click();
+await p.getByRole('button',{name:'Set up camp · 2 wood'}).click();
+assert(await p.evaluate(()=>!!Survival.nearCamp(s)));
+await p.getByRole('button',{name:'Light campfire · 1 wood'}).click();
+await p.getByRole('button',{name:'Cook fish',exact:true}).click();
+assert.equal(await p.evaluate(()=>s.inventory.cookedFish),1);
+await p.getByRole('button',{name:'Purify water',exact:true}).click();
+assert.equal(await p.evaluate(()=>s.inventory.rawWater),0);
+await p.getByRole('button',{name:'Local storage',exact:true}).click();
+await p.getByRole('button',{name:'Build storage chest · 4 wood + 2 cloth'}).click();
+const wood=p.locator('.nf-storage-row').filter({hasText:/^Wood ×/});
+await wood.getByRole('button',{name:'Store 1',exact:true}).click();
+assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),1);
+assert.equal(await p.evaluate(()=>s.inventory.wood),4);
+await p.reload();
+await p.getByRole('button',{name:/Character & activities/}).click();await p.getByRole('button',{name:'Survival, shelter & storage'}).click();await p.getByRole('button',{name:'Local storage',exact:true}).click();
+assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),1);
+await p.locator('.nf-storage-row').filter({hasText:/^Wood × 1$/}).getByRole('button',{name:'Take 1',exact:true}).click();
+assert.equal(await p.evaluate(()=>s.inventory.wood),5);assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),0);assert.equal(errors.length,0,errors.join(';'));
+console.log('PASS actual survival UI: camp, fire, cooking, purification, storage, reload and retrieval');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

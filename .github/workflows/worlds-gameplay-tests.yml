@@ -74,3 +74,5 @@ jobs:
           node touch-test.cjs
           cp ../worlds-living/ui-test.cjs .
           node ui-test.cjs
+          cp ../worlds-survival/ui-test.cjs survival-ui-test.cjs
+          node survival-ui-test.cjs
