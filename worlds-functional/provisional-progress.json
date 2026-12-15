@@ -1,0 +1,1768 @@
+{
+  "schema": 1,
+  "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
+  "baseline": {
+    "sha": "2daf91d6336528d2368a2bdceb58a940e0afdff5",
+    "run": 49582910567,
+    "automatedTests": 161,
+    "browserIntegration": "passed",
+    "migration": "passed",
+    "nativeDevice": "not verified"
+  },
+  "totalSelected": 290,
+  "provisionalImplemented": 118,
+  "remainingOrPartial": 172,
+  "requirements": [
+    {
+      "id": 1,
+      "name": "Prevent startup crashes",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 2,
+      "name": "Startup loading screen with actual progress",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 3,
+      "name": "Automatic graphics recovery mode",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 4,
+      "name": "Fix memory leaks",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 5,
+      "name": "Distance-based level of detail (LOD)",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 6,
+      "name": "Higher rendering resolution when zoomed in",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 7,
+      "name": "Lower rendering resolution when zoomed out",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 8,
+      "name": "Adaptive FPS optimization",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 9,
+      "name": "30 FPS and 60 FPS options",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 10,
+      "name": "Adjustable texture quality",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 11,
+      "name": "Adjustable shadow quality",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 12,
+      "name": "Adjustable render distance",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 13,
+      "name": "Low, medium, high and ultra presets",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 14,
+      "name": "Background rendering suspension",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 15,
+      "name": "Sequential asset loading",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 16,
+      "name": "Optimized character texture memory",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 18,
+      "name": "Persistent crash reports",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 19,
+      "name": "Automatic save recovery",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 20,
+      "name": "Real-time CPU, GPU and RAM diagnostics",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 21,
+      "name": "Fix backward step before walking",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 22,
+      "name": "Natural walking animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 23,
+      "name": "Natural running animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 24,
+      "name": "Smooth acceleration and stopping",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 25,
+      "name": "Responsive directional movement",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 26,
+      "name": "Realistic turning animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 27,
+      "name": "Sprint button",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 28,
+      "name": "Crouching and sneaking",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 29,
+      "name": "Jumping",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 30,
+      "name": "Vaulting over obstacles",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 31,
+      "name": "Climbing ladders",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 32,
+      "name": "Swimming animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 33,
+      "name": "Walking on uneven terrain",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 35,
+      "name": "Close-up character inspection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 36,
+      "name": "Extended zoom-out range",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 37,
+      "name": "Adjustable camera sensitivity",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 38,
+      "name": "Camera collision prevention",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 39,
+      "name": "Lock-on camera during combat",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 40,
+      "name": "Customizable joystick size and placement",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 41,
+      "name": "Male and female adult characters",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 42,
+      "name": "Realistic full-body character preview",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 43,
+      "name": "Face shape customization",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 44,
+      "name": "Eye shape customization",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 45,
+      "name": "Eye color selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 46,
+      "name": "Hair style selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 47,
+      "name": "Hair color selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 48,
+      "name": "Skin tone selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 49,
+      "name": "Height adjustment",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 50,
+      "name": "Body build adjustment",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 51,
+      "name": "Muscle definition adjustment",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 52,
+      "name": "Body proportion customization",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 53,
+      "name": "Facial hair selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 54,
+      "name": "Scars and birthmarks",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 55,
+      "name": "Tattoos",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 56,
+      "name": "Starting clothing selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 57,
+      "name": "Voice selection",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 58,
+      "name": "Character background selection",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 59,
+      "name": "Starting personality traits",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 60,
+      "name": "Save and reuse character presets",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 61,
+      "name": "Replace remaining geometric placeholder characters",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 62,
+      "name": "High-quality realistic faces",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 63,
+      "name": "Detailed hands and fingers",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 64,
+      "name": "Natural facial expressions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 66,
+      "name": "Realistic hair materials",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 67,
+      "name": "Detailed clothing textures",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 68,
+      "name": "Visible equipped backpacks",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 69,
+      "name": "Visible armor and accessories",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 70,
+      "name": "Realistic environmental lighting",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 71,
+      "name": "Soft dynamic shadows",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 72,
+      "name": "Reflective water surfaces",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 73,
+      "name": "Detailed grass and vegetation",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 75,
+      "name": "Realistic dirt and asphalt roads",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 77,
+      "name": "Detailed furniture and interiors",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 78,
+      "name": "Atmospheric fog and distant mountains",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 79,
+      "name": "Realistic sunrise and sunset",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 80,
+      "name": "Graphics matching approved NightFall concept art as closely as hardware permits",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 82,
+      "name": "Story-driven introductory sequence",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 84,
+      "name": "Meaningful long-term progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 85,
+      "name": "Rewards that improve actual gameplay",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 87,
+      "name": "Exploration with meaningful discoveries",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 88,
+      "name": "Interactive environmental objects",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 89,
+      "name": "Context-sensitive interaction prompts",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 90,
+      "name": "Consequences for failed objectives",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 91,
+      "name": "Multiple ways to complete missions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 92,
+      "name": "Realistic difficulty progression",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 93,
+      "name": "Optional difficulty settings",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 94,
+      "name": "Checkpoint system",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 95,
+      "name": "Useful quest journal",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 96,
+      "name": "Random encounters with consequences",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 97,
+      "name": "Unlockable gameplay mechanics",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 98,
+      "name": "Region-specific activities",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 101,
+      "name": "Larger explorable local maps",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 102,
+      "name": "Detailed interactive world atlas",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 103,
+      "name": "Unique handcrafted settlements",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 104,
+      "name": "Abandoned cities",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 105,
+      "name": "Underground bunkers",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 106,
+      "name": "Explorable hospitals",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 107,
+      "name": "Abandoned military outposts",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 108,
+      "name": "Mountain regions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 109,
+      "name": "Dense forests",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 110,
+      "name": "Lakes and rivers",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 111,
+      "name": "Swamps and wetlands",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 112,
+      "name": "Explorable caves",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 113,
+      "name": "Industrial complexes",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 114,
+      "name": "Abandoned farms",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 115,
+      "name": "Hidden secret locations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 116,
+      "name": "Map discovery and fog of war",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 117,
+      "name": "Custom map markers",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 118,
+      "name": "Waypoint route guidance",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 119,
+      "name": "Unlockable safehouse fast travel",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 120,
+      "name": "Seamless neighboring region transitions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 121,
+      "name": "Responsive melee combat",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 122,
+      "name": "Directional attacks",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 123,
+      "name": "Light and heavy attacks",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 124,
+      "name": "Weapon-specific animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 125,
+      "name": "Blocking",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 126,
+      "name": "Timed parrying",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 127,
+      "name": "Directional dodging",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 128,
+      "name": "Stamina-based combat",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 129,
+      "name": "Weapon reach and collision",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 130,
+      "name": "Enemy attack telegraphs",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 131,
+      "name": "Enemy stagger reactions",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 132,
+      "name": "Environmental combat interactions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 133,
+      "name": "Realistic enemy pursuit",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 134,
+      "name": "Stealth takedowns",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 135,
+      "name": "Ranged weapon combat",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 136,
+      "name": "Reloading animations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 137,
+      "name": "Ammunition management",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 138,
+      "name": "Companion combat assistance",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 139,
+      "name": "Unique boss encounters",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 140,
+      "name": "Balanced enemy difficulty",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 141,
+      "name": "Hunger system",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 142,
+      "name": "Thirst system",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 143,
+      "name": "Fatigue and sleep",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 144,
+      "name": "Body temperature",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 145,
+      "name": "Weather exposure",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 146,
+      "name": "Bleeding and wounds",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 147,
+      "name": "Infection system",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 148,
+      "name": "Medical treatment",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 149,
+      "name": "Food spoilage",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 150,
+      "name": "Cooking meals",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 151,
+      "name": "Water purification",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 152,
+      "name": "Hunting wildlife",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 153,
+      "name": "Fishing",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 154,
+      "name": "Gathering medicinal plants",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 155,
+      "name": "Camping",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 156,
+      "name": "Fire warmth",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 157,
+      "name": "Shelter protection",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 158,
+      "name": "Clothing weather resistance",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 159,
+      "name": "Realistic recovery times",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 160,
+      "name": "Optional hardcore survival mode",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 161,
+      "name": "Visual item inventory",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 162,
+      "name": "Stackable items",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 163,
+      "name": "Inventory search",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 164,
+      "name": "Item sorting and filters",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 165,
+      "name": "Equipment slots",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 166,
+      "name": "Backpack capacity upgrades",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 167,
+      "name": "Item weight system",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 168,
+      "name": "Item durability",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 169,
+      "name": "Weapon maintenance",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 170,
+      "name": "Armor repair",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 171,
+      "name": "Crafting recipes",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 172,
+      "name": "Discoverable crafting blueprints",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 173,
+      "name": "Workbench crafting",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 174,
+      "name": "Cooking stations",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 175,
+      "name": "Medical crafting",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 176,
+      "name": "Equipment upgrades",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 177,
+      "name": "Item rarity levels",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 178,
+      "name": "Legendary equipment",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 179,
+      "name": "Persistent storage containers",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 180,
+      "name": "NPC trading and bartering",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 181,
+      "name": "Persistent individual NPC identities",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 182,
+      "name": "NPC daily routines",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 183,
+      "name": "NPC sleeping schedules",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 184,
+      "name": "NPC occupations",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 185,
+      "name": "NPC-owned inventories",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 186,
+      "name": "NPC resource gathering",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 187,
+      "name": "Independent NPC conversations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 188,
+      "name": "NPC friendships and rivalries",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 189,
+      "name": "NPC faction membership",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 190,
+      "name": "NPC reputation tracking",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 191,
+      "name": "NPC reactions to player actions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 192,
+      "name": "NPCs remembering player promises",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 193,
+      "name": "NPC injuries and recovery",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 194,
+      "name": "Permanent NPC deaths",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 195,
+      "name": "Recruitable companions",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 196,
+      "name": "Companion equipment management",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 197,
+      "name": "Companion commands",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 198,
+      "name": "Companions with personal goals",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 199,
+      "name": "Hidden recruitable characters",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 200,
+      "name": "NPC rescue missions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 201,
+      "name": "Original NightFall-style conversation screen",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 202,
+      "name": "Free-text dialogue input",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 203,
+      "name": "Context-aware dialogue responses",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 204,
+      "name": "Permanent conversation memory",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 205,
+      "name": "Character-specific personalities",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 206,
+      "name": "Natural emotional reactions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 207,
+      "name": "Hidden relationship statuses",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 208,
+      "name": "Friendship progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 209,
+      "name": "Trust progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 210,
+      "name": "Adult romance progression",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 211,
+      "name": "Slow-burn relationship development",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 212,
+      "name": "Meaningful disagreements",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 213,
+      "name": "Apologies and reconciliation",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 214,
+      "name": "Gift giving",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 215,
+      "name": "Remembered anniversaries and events",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 216,
+      "name": "Companion loyalty",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 217,
+      "name": "Relationship-dependent quests",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 218,
+      "name": "Adult marriage system",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 219,
+      "name": "Shared homes with partners",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 220,
+      "name": "Character-specific offline voices",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 221,
+      "name": "Complete apocalypse campaign",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 222,
+      "name": "Complete medieval fantasy campaign",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 223,
+      "name": "Complete modern life campaign",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 224,
+      "name": "Long branching main storylines",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 225,
+      "name": "Distinct campaign introductions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 226,
+      "name": "Unique campaign endings",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 227,
+      "name": "Secret alternate endings",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 228,
+      "name": "Permanent story consequences",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 229,
+      "name": "Character-specific side stories",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 230,
+      "name": "Faction questlines",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 231,
+      "name": "Mystery investigations",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 232,
+      "name": "Survivor rescue storylines",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 233,
+      "name": "Settlement defense storylines",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 234,
+      "name": "Exploration-driven quests",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 235,
+      "name": "Companion backstory missions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 236,
+      "name": "Moral dilemmas",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 237,
+      "name": "Dynamic quest outcomes",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 238,
+      "name": "Time-sensitive missions",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 239,
+      "name": "Post-campaign free roam",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 240,
+      "name": "Completely isolated story saves",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 241,
+      "name": "Buildable player shelters",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 242,
+      "name": "Placeable furniture",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 243,
+      "name": "Upgradeable walls and doors",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 244,
+      "name": "Storage room construction",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 245,
+      "name": "Garden construction",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 246,
+      "name": "Farmable crops",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 247,
+      "name": "Defensive structures",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 248,
+      "name": "Settlement development",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 249,
+      "name": "Recruit settlers",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 250,
+      "name": "Assign settlement jobs",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 251,
+      "name": "Settlement resource production",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 252,
+      "name": "Trading caravans",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 253,
+      "name": "Dynamic faction conflicts",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 254,
+      "name": "Changing regional control",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 255,
+      "name": "Day and night cycles",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 256,
+      "name": "Changing seasons",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 257,
+      "name": "Dynamic weather",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 258,
+      "name": "Wildlife migration",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 259,
+      "name": "Persistent environmental changes",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 260,
+      "name": "Story-related vehicle sequences",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 261,
+      "name": "Character experience and levels",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 262,
+      "name": "Detailed skill trees",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 263,
+      "name": "Strength progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 264,
+      "name": "Agility progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 265,
+      "name": "Endurance progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 266,
+      "name": "Intelligence progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 267,
+      "name": "Survival skill progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 268,
+      "name": "Crafting skill progression",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 269,
+      "name": "Combat specialization",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 270,
+      "name": "Unlockable character perks",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 271,
+      "name": "Meaningful character backgrounds",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 272,
+      "name": "Reputation rewards",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 273,
+      "name": "Rare collectible discoveries",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 274,
+      "name": "Achievement system",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 275,
+      "name": "Fantasy-exclusive spellcasting",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 276,
+      "name": "Upgradeable fantasy spells",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 277,
+      "name": "Mana management",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 278,
+      "name": "Fantasy dungeons",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 279,
+      "name": "Unique legendary quests",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 280,
+      "name": "Modern campaign jobs and businesses",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 281,
+      "name": "Professional animated main menu",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 282,
+      "name": "Redesigned pause menu",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 283,
+      "name": "Character equipment screen",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 284,
+      "name": "Polished settings screen",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 285,
+      "name": "Customizable gameplay HUD",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 286,
+      "name": "Adjustable interface transparency",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 287,
+      "name": "Interactive map legend",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 288,
+      "name": "Dedicated relationship menu",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 289,
+      "name": "Quest objective tracker",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 290,
+      "name": "Multiple named save slots",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 291,
+      "name": "Save thumbnails",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 292,
+      "name": "Automatic backups",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 293,
+      "name": "Realistic footsteps",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 294,
+      "name": "Environmental ambient sounds",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 295,
+      "name": "Weather sound effects",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 296,
+      "name": "Weapon-specific sound effects",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 297,
+      "name": "Dynamic background music",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 298,
+      "name": "Separate audio volume controls",
+      "provisionalStatus": "remaining-partial-or-unverified",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 299,
+      "name": "Admin item and spell catalog",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    },
+    {
+      "id": 300,
+      "name": "Admin testing, reset and diagnostics tools",
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false
+    }
+  ],
+  "pending": [
+    {
+      "ids": [
+        180,
+        252
+      ],
+      "commit": "23f4ceb77dbb6f3dfcea623d78bf35d2517c71ea",
+      "run": 49584064526,
+      "description": "Resident purchasing/selling/barter and caravans. Count only after integration and migration checks pass."
+    }
+  ]
+}
