@@ -95,6 +95,19 @@ jobs:
           cp ../worlds-audit/offline-test.cjs .
           node offline-test.cjs
 
+      - name: Verify save compatibility with released v0.18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download worlds-v0.18-update --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.18-Update.zip' --dir input
+          echo '9f80d5fa02fd4803b2b5add13b8d46906ba3340f1dd99470f5a218147730c7c4  input/NightFall-Worlds-v0.18-Update.zip' | sha256sum -c
+          mkdir -p input/v018
+          unzip -q input/NightFall-Worlds-v0.18-Update.zip -d input/v018
+          cp worlds-audit/migration-test.cjs project/
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node migration-test.cjs
       - name: Bundle all offline content for internal Android verification
         run: |
           python - <<'PY'
