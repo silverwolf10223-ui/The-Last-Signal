@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "6dfb6c5d1b0897c21efe97ce9f5d5e1264391ccb",
-    "run": 49586484962,
-    "automatedTests": 176,
+    "sha": "eb6927d873d248c6ff18f795c003baf33ce05314",
+    "run": 49587848522,
+    "automatedTests": 183,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 127,
-  "remainingOrPartial": 163,
+  "provisionalImplemented": 132,
+  "remainingOrPartial": 158,
   "requirements": [
     {
       "id": 1,
@@ -502,7 +502,7 @@
     {
       "id": 90,
       "name": "Consequences for failed objectives",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -862,7 +862,7 @@
     {
       "id": 152,
       "name": "Hunting wildlife",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -910,7 +910,7 @@
     {
       "id": 160,
       "name": "Optional hardcore survival mode",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1378,7 +1378,7 @@
     {
       "id": 238,
       "name": "Time-sensitive missions",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1582,7 +1582,7 @@
     {
       "id": 272,
       "name": "Reputation rewards",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1757,22 +1757,40 @@
   "pending": [
     {
       "ids": [
-        272,
-        90,
-        238,
-        152
+        117,
+        189,
+        190,
+        191,
+        198,
+        200,
+        205,
+        206,
+        207,
+        210,
+        211,
+        212,
+        213,
+        215,
+        216,
+        217,
+        218,
+        219,
+        229,
+        230,
+        232,
+        235,
+        236,
+        237,
+        253,
+        254,
+        258,
+        287,
+        288,
+        290
       ],
-      "commit": "e84ee7cc8bfe0807f9186fa94fcde2e8c20ee2a0",
-      "run": 49587738878,
-      "description": "Mission deadlines, failure consequences, reputation rewards, track-based hunting and cooked meat. Prior browser run passed missions/rewards but migration failed due to sub-.002 survival-meter drift while ticking; fixture now pauses gameplay and tolerates only <=.01 hunger/thirst drift, all other save fields exact. Await full rerun. Animated wildlife remains partial."
-    },
-    {
-      "ids": [
-        160
-      ],
-      "commit": "eb6927d873d248c6ff18f795c003baf33ce05314",
-      "run": 49587848522,
-      "description": "Optional per-save hardcore survival with hourly needs drain, stronger cold damage, slower rest, starvation consequences, safe shelter toggle and save validation; separate from permadeath. Full automated checks pending."
+      "commit": "2aabf2f93e97f1c09e1d34b35db37a0f0b500982",
+      "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only."
     }
-  ]
+  ],
+  "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
 }
