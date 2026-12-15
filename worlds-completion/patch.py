@@ -75,3 +75,27 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="landmarks.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="landmarks-ui.js"></script></body>')
 for n in ['landmarks.js','landmarks-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+p=r/'expansion.js'
+edit(p,"if(root.WorldLandmarks&&!root.WorldLandmarks.valid(x))throw Error('Invalid landmark data.');","if(root.WorldLandmarks&&!root.WorldLandmarks.valid(x))throw Error('Invalid landmark data.');if(root.WorldAppearance&&!root.WorldAppearance.valid(x))throw Error('Invalid character appearance.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="appearance.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="appearance-ui.js"></script></body>')
+edit(p,'</style>','.nf-appearance-preview{display:block;height:175px;max-width:100%;object-fit:contain;margin:10px auto}.nf-appearance-swatches{display:flex;flex-wrap:wrap;gap:6px}.nf-appearance-swatches button{border-width:2px;font-size:11px}</style>')
+for n in ['appearance.js','appearance-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor=' function animatedStrike(a,phase,heavy=false)'
+assert anchor in s
+s=s.replace(anchor,''' function applyAppearance(player,st){
+ if(!player.body||!window.WorldAppearance)return;const A=window.WorldAppearance,p=A.get(st),key=JSON.stringify(p);
+ if(player.appearanceKey===key&&player.appearanceBody===player.body)return;player.appearanceKey=key;player.appearanceBody=player.body;
+ const caps={skin:0,hair:0,eyes:0,shoulders:0,waist:0,legs:0,muscle:0};
+ player.body.traverse(o=>{if(o.isMesh&&o.material){const arr=Array.isArray(o.material)?o.material:[o.material];let changed=false;const next=arr.map(m=>{const k=A.meshCategory(m.name)||A.meshCategory(o.name);if(!k||!m.color)return m;caps[k]++;let mat=m;if(!m.userData.nfAppearance){mat=m.clone();mat.userData.nfAppearance=true;mat.userData.nfBaseColor=m.color.getHex();changed=true;}mat.color.setHex(mat.userData.nfBaseColor).multiply(new T.Color(p[k]));return mat;});if(changed)o.material=Array.isArray(o.material)?next:next[0];}
+ if(o.isBone){const k=A.boneCategory(o.name);if(k){caps[k]++;if(!o.userData.nfRestScale)o.userData.nfRestScale=o.scale.toArray();const b=o.userData.nfRestScale;o.scale.set(b[0]*p[k],b[1],b[2]*p[k]);}}});status.appearanceCapabilities=caps;
+ }
+'''+anchor,1)
+anchor='if(player.mixer){player.mixer.update(view.paused?0:dt);'
+assert anchor in s
+s=s.replace(anchor,'applyAppearance(player,st);'+anchor,1)
+p.write_text(s)
