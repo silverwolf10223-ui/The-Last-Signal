@@ -489,7 +489,8 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   // prewarm race can leave an image on screen before its record is updated.
   const showingThisImage=/^(?:action-preview|action-ready|cached):/.test(a.dataset.tlsSceneImage||'')&&
     (a.dataset.tlsSceneImage||'').endsWith(':'+id);
-  status(warm.hasVisiblePreview||showingThisImage?'':'PAINTING A FRESH SCENE…');
+  if(!showingThisImage){clearObject();a.style.backgroundImage='radial-gradient(ellipse at 30% 20%,#68486888,transparent 65%),linear-gradient(150deg,#121c31,#261b34 60%,#101522)';expectedBackground=a.style.backgroundImage;a.style.filter='none';a.dataset.tlsSceneImage='pending:'+id;}
+  status(showingThisImage?'':'PAINTING A FRESH SCENE…');
   await installPrefetch(warm,key,token,id,w,started);return;
  }
  // Never pass off the old scene's image as the new one. A softly lit transition
