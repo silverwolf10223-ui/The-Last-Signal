@@ -11,7 +11,6 @@ edit(p,"window.NPCLife?.tick(s,dt);","window.NPCLife?.tick(s,dt);window.WorldSys
 p=r/'npc-life.js'
 edit(p,"note(s,e,'Received '+it.name+'.');","note(s,e,'Received '+it.name+'.');root.WorldSystems?.react(s,id,'gift');")
 edit(p,"note(s,e,'Thank you for treating my injury.');","note(s,e,'Thank you for treating my injury.');root.WorldSystems?.react(s,id,'aid');")
-edit(p,"d.d.facts.push({kind:'fulfilledPromise',text:p.text,hour:p.fulfilledHour,item", "d.d.facts.push({kind:'fulfilledPromise',text:p.text,hour:p.fulfilledHour,item") if False else None
 edit(p,"d.d.facts.push({kind:'fulfilledPromise',text:p.text,hour:p.fulfilledHour});return true;","d.d.facts.push({kind:'fulfilledPromise',text:p.text,hour:p.fulfilledHour});root.WorldSystems?.react(s,id,'promise');return true;")
 p=r/'expansion.js'
 edit(p,"if(root.Market&&!root.Market.valid(x))throw Error('Invalid merchant data.');","if(root.Market&&!root.Market.valid(x))throw Error('Invalid merchant data.');if(root.WorldSystems&&!root.WorldSystems.valid(x))throw Error('Invalid integrated world data.');")
