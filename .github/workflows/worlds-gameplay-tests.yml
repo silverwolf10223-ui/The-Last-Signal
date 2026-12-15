@@ -78,6 +78,7 @@ jobs:
           cp worlds-completion/systems.test.cjs project/tests/
           cp worlds-completion/adventures.test.cjs project/tests/
           cp worlds-completion/presentation.test.cjs project/tests/
+          cp worlds-completion/movement.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
