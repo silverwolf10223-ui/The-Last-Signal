@@ -1,4 +1,4 @@
-name: NightFall v0.16 offline ZIP update
+name: NightFall v0.17 living world update
 on:
   push:
     branches: [worlds-movement-fix]
@@ -39,9 +39,11 @@ jobs:
           python worlds-polish/patch.py
           python worlds-movement/patch.py
           python worlds-movement/polish.py
+          python worlds-living/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
+          cp worlds-living/living.test.cjs project/tests/
           node --test worlds-next/quality.test.cjs
           cd project
           npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
@@ -63,18 +65,20 @@ jobs:
           node file-render-test.cjs
           cp ../worlds-movement/touch-test.cjs .
           node touch-test.cjs
-      - name: Build full content v18 ZIP for installed APK
+          cp ../worlds-living/ui-test.cjs .
+          node ui-test.cjs
+      - name: Build full content v19 ZIP for installed APK
         run: |
           python - <<'PY'
           import pathlib,hashlib,json,zipfile
           r=pathlib.Path('project/android/app/src/main/assets')
           files={p.relative_to(r).as_posix():p for p in sorted(r.rglob('*')) if p.is_file() and p.name!='manifest.json'}
-          m={'game':'nightfall-worlds','format':1,'version':18,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
+          m={'game':'nightfall-worlds','format':1,'version':19,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
           assert len([n for n in files if n.startswith('visual/models/')])==11
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.16-Update.zip','w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
+          with zipfile.ZipFile('output/NightFall-Worlds-v0.17-Update.zip','w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
             z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
             for n,p in files.items():z.write(p,n)
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.16-Update.zip') as z:
+          with zipfile.ZipFile('output/NightFall-Worlds-v0.17-Update.zip') as z:
             assert z.testzip() is None
             assert all(i.compress_type==zipfile.ZIP_STORED and not i.flag_bits&8 for i in z.infolist())
           PY
@@ -85,10 +89,10 @@ jobs:
           JAVA
           mkdir -p /tmp/nfcheck extracted
           javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Verify.java
-          java -Xmx32m -cp /tmp/nfcheck Verify output/NightFall-Worlds-v0.16-Update.zip extracted
+          java -Xmx32m -cp /tmp/nfcheck Verify output/NightFall-Worlds-v0.17-Update.zip extracted
           python - <<'PY'
           import hashlib,json,pathlib
-          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text());assert m['version']==18
+          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text());assert m['version']==19
           for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
           print('PASS all extracted asset checksums')
           PY
@@ -96,4 +100,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create worlds-v0.16-update output/NightFall-Worlds-v0.16-Update.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.16 in-game movement and environment update' --notes 'Content v18. Full uncompressed ZIP for v0.15 large importer. Movement input, animation origin, camera, textured trees, body persistence, combat feedback and encounter cooldown. Browser and Java extractor tested. Actual phone performance and full 290-feature scope not verified. No APK or reinstall required.' --prerelease --latest=false
+          gh release create worlds-v0.17-update output/NightFall-Worlds-v0.17-Update.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.17 living world and regional expeditions' --notes 'Content v19. Full uncompressed ZIP for v0.15 large importer. 63 named regional expeditions, distinct region layouts, resident routines, local dialogue and reward choices, terrain continuity, compact HUD, plus previous movement/combat fixes. Browser and Java extractor tested. Actual phone performance and full 290-feature scope not verified. No APK or reinstall required.' --prerelease --latest=false
