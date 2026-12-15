@@ -1,0 +1,13 @@
+(function(root){'use strict';
+const node=typeof module!=='undefined',G=node?require('./game.js'):root.Game,I=node?require('./immersion.js'):root.Immersion,S=node?require('./simulation.js'):root.Simulation,C=node?require('./catalog.js'):root.Catalog;
+const definitions={water:{label:'Water source',item:'rawWater',capacity:4,interval:6},fish:{label:'Fishing spot',item:'fish',capacity:2,interval:12,tool:'fishingRod'},herbs:{label:'Medicinal plants',item:'herb',capacity:2,interval:12},seeds:{label:'Seed-bearing plants',item:'seed',capacity:2,interval:24}};
+function state(s){return s.world.foraging??={schema:1,regions:{}};}
+function region(s){const r=state(s).regions;return r[s.world.zone]??={};}
+function nodes(s){const l=I.layout(s),home=l.buildings.find(b=>b.kind==='home'),base=l.wet?{x:5,z:4}:{x:(home?.door.x??-8)+3,z:(home?.door.z??-5)+1},raw=[['water',base],...(l.wet?[['fish',{x:5,z:-5}]]:[]),['herbs',{x:-14,z:3}],['seeds',{x:-5,z:13}]];
+return raw.map(([id,p])=>({id,...(root.WorldAccess?.point(s,p)||p),...definitions[id]}));}
+function stock(s,id){const def=definitions[id];if(!def)return null;const r=region(s),hour=S.init(s.world).hour,a=r[id]??={remaining:def.capacity,lastHour:hour};if(hour>a.lastHour){const n=Math.floor((hour-a.lastHour)/def.interval);if(n){a.remaining=Math.min(def.capacity,a.remaining+n);a.lastHour+=n*def.interval;}}return a;}
+function eligible(s,id){const p=nodes(s).find(p=>p.id===id);if(!p||s.dead||I.room(s)||S.init(s.world).jail||G.dist(s,p)>2.5||s.enemies.some(e=>e.hp>0&&G.dist(s,e)<4)||p.tool&&!(s.inventory[p.tool]>0)||stock(s,id).remaining<=0)return false;return true;}
+function collect(s,id){if(!eligible(s,id))return false;const p=definitions[id],a=stock(s,id);if(!C.grant(s,p.item))return false;const hour=S.init(s.world).hour;if(a.remaining===p.capacity)a.lastHour=hour;a.remaining--;s.xp+=5;s.level=1+Math.floor(s.xp/50);root.Progression?.event(s,'gathered');root.Adventure?.record(s,'collect');root.Survival?.sync(s);s.world.journal.push('Collected '+C.items[p.item].name+' at '+p.label+'.');return true;}
+function valid(s){const a=s.world.foraging;if(!a)return true;return a.schema===1&&a.regions&&typeof a.regions==='object'&&!Array.isArray(a.regions)&&Object.entries(a.regions).every(([z,r])=>/^(?:[0-9]|1[0-9]|20)$/.test(z)&&r&&typeof r==='object'&&!Array.isArray(r)&&Object.entries(r).every(([id,p])=>definitions[id]&&p&&Number.isSafeInteger(p.remaining)&&p.remaining>=0&&p.remaining<=definitions[id].capacity&&Number.isSafeInteger(p.lastHour)&&p.lastHour>=0&&p.lastHour<=S.init(s.world).hour));}
+const api={definitions,state,region,nodes,stock,eligible,collect,valid};if(node)module.exports=api;else root.Foraging=api;
+})(globalThis);

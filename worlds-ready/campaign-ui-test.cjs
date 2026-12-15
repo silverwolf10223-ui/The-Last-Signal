@@ -4,7 +4,7 @@ async function ready(p,kind='game'){for(let i=0;i<180;i++){try{if(await p.evalua
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{const p=await browser.newPage({viewport:{width:987,height:443}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);await ready(p);
 await p.evaluate(()=>{s.inventory.wood=19;persist();s.inventory.wood=23;selectSlot(slot);});assert.equal(await p.evaluate(()=>s.inventory.wood),23,'re-selecting active campaign must preserve unsaved progress');await p.reload();await ready(p);assert.equal(await p.evaluate(()=>s.inventory.wood),23);
 for(let i=1;i<=3;i++){
- await p.evaluate(i=>{selectSlot(i);s.world.settings.difficulty='relaxed';s.enemies=[];s.inventory.food=15;s.inventory.water=15;Catalog.grant(s,'spear');Catalog.equip(s,'spear');persist();questJournal();},i);
+ await p.evaluate(i=>{selectSlot(i);hub(true);s.world.settings.difficulty='relaxed';s.inventory.food=15;s.inventory.water=15;Catalog.grant(s,'spear');Catalog.equip(s,'spear');persist();questJournal();},i);
  for(let chapter=0;chapter<9;chapter++){
   for(let hops=0;hops<22;hops++){const a=await p.evaluate(()=>({zone:s.world.zone,chapter:s.world.chapter}));if(a.zone===chapter)break;const b=p.getByRole('button',{name:/^Travel next region:/});await b.click();assert.equal(await p.evaluate(()=>s.world.chapter),chapter);}
   assert.equal(await p.evaluate(()=>s.world.zone),chapter);
