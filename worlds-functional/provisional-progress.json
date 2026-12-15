@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "eb6927d873d248c6ff18f795c003baf33ce05314",
-    "run": 49587848522,
-    "automatedTests": 183,
+    "sha": "ae704aecca61e4a0676fb4cabc5901267095626b",
+    "run": 49606751399,
+    "automatedTests": 209,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 132,
-  "remainingOrPartial": 158,
+  "provisionalImplemented": 171,
+  "remainingOrPartial": 119,
   "requirements": [
     {
       "id": 1,
@@ -172,20 +172,23 @@
     {
       "id": 28,
       "name": "Crouching and sneaking",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 29,
       "name": "Jumping",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 30,
       "name": "Vaulting over obstacles",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 31,
@@ -232,14 +235,16 @@
     {
       "id": 39,
       "name": "Lock-on camera during combat",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 40,
       "name": "Customizable joystick size and placement",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 41,
@@ -358,8 +363,9 @@
     {
       "id": 60,
       "name": "Save and reuse character presets",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 61,
@@ -508,8 +514,9 @@
     {
       "id": 91,
       "name": "Multiple ways to complete missions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 92,
@@ -526,8 +533,9 @@
     {
       "id": 94,
       "name": "Checkpoint system",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 95,
@@ -538,8 +546,9 @@
     {
       "id": 96,
       "name": "Random encounters with consequences",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 97,
@@ -640,8 +649,9 @@
     {
       "id": 115,
       "name": "Hidden secret locations",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 116,
@@ -652,8 +662,9 @@
     {
       "id": 117,
       "name": "Custom map markers",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 118,
@@ -754,8 +765,9 @@
     {
       "id": 134,
       "name": "Stealth takedowns",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 135,
@@ -1084,8 +1096,9 @@
     {
       "id": 189,
       "name": "NPC faction membership",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 190,
@@ -1138,8 +1151,9 @@
     {
       "id": 198,
       "name": "Companions with personal goals",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 199,
@@ -1150,8 +1164,9 @@
     {
       "id": 200,
       "name": "NPC rescue missions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 201,
@@ -1180,8 +1195,9 @@
     {
       "id": 205,
       "name": "Character-specific personalities",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 206,
@@ -1192,8 +1208,9 @@
     {
       "id": 207,
       "name": "Hidden relationship statuses",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 208,
@@ -1222,14 +1239,16 @@
     {
       "id": 212,
       "name": "Meaningful disagreements",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 213,
       "name": "Apologies and reconciliation",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 214,
@@ -1252,8 +1271,9 @@
     {
       "id": 217,
       "name": "Relationship-dependent quests",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 218,
@@ -1300,8 +1320,9 @@
     {
       "id": 225,
       "name": "Distinct campaign introductions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 226,
@@ -1336,20 +1357,23 @@
     {
       "id": 231,
       "name": "Mystery investigations",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 232,
       "name": "Survivor rescue storylines",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 233,
       "name": "Settlement defense storylines",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 234,
@@ -1366,14 +1390,16 @@
     {
       "id": 236,
       "name": "Moral dilemmas",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 237,
       "name": "Dynamic quest outcomes",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 238,
@@ -1384,8 +1410,9 @@
     {
       "id": 239,
       "name": "Post-campaign free roam",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 240,
@@ -1468,14 +1495,16 @@
     {
       "id": 253,
       "name": "Dynamic faction conflicts",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 254,
       "name": "Changing regional control",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 255,
@@ -1486,8 +1515,9 @@
     {
       "id": 256,
       "name": "Changing seasons",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 257,
@@ -1498,8 +1528,9 @@
     {
       "id": 258,
       "name": "Wildlife migration",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 259,
@@ -1522,8 +1553,9 @@
     {
       "id": 262,
       "name": "Detailed skill trees",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 263,
@@ -1630,8 +1662,9 @@
     {
       "id": 280,
       "name": "Modern campaign jobs and businesses",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 281,
@@ -1660,14 +1693,16 @@
     {
       "id": 285,
       "name": "Customizable gameplay HUD",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 286,
       "name": "Adjustable interface transparency",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 287,
@@ -1678,8 +1713,9 @@
     {
       "id": 288,
       "name": "Dedicated relationship menu",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 289,
@@ -1690,14 +1726,16 @@
     {
       "id": 290,
       "name": "Multiple named save slots",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 291,
       "name": "Save thumbnails",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 292,
@@ -1738,8 +1776,9 @@
     {
       "id": 298,
       "name": "Separate audio volume controls",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49606751399
     },
     {
       "id": 299,
@@ -1757,104 +1796,71 @@
   "pending": [
     {
       "ids": [
-        117,
-        189,
         190,
         191,
-        198,
-        200,
-        205,
         206,
-        207,
         210,
         211,
-        212,
-        213,
         215,
         216,
-        217,
         218,
         219,
         229,
         230,
-        232,
         235,
-        236,
-        237,
-        253,
-        254,
-        258,
-        287,
-        288,
-        290
+        287
       ],
       "commit": "2aabf2f93e97f1c09e1d34b35db37a0f0b500982",
-      "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only."
+      "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only.",
+      "lastRun": 49606751399,
+      "verificationNotes": "Integrated automated suite passed, but these individual feature areas still need fuller implementation or specific acceptance testing."
     },
     {
       "ids": [
-        40,
         57,
         59,
         77,
         82,
-        91,
         92,
-        94,
         97,
         105,
-        115,
         119,
         139,
         140,
         220,
-        225,
-        231,
-        233,
-        237,
-        239,
         242,
         244,
         248,
         278,
         279,
-        280,
         284,
-        285,
-        286,
         293,
         294,
         295,
         296,
-        297,
-        298
+        297
       ],
       "commit": "346e39a643856a4e7a4137782ed01014542bcdd1",
-      "description": "Second integrated batch: three campaign introductions, clue investigations and outcomes, staged combat expeditions and guardian, settlement defense with deadline, safehouse network and checkpoint recording, modern jobs/business inventory and sales, placeable interior furniture, per-save HUD/joystick settings, personality effects, procedural offline sound/music and installed local voice selection. Candidate coverage only: true underground dungeon geometry, checkpoint recovery integration, natural audio, detailed graphics and native device verification remain incomplete. Regression and UI cases registered; final verification trigger intentionally not run."
+      "description": "Second integrated batch: three campaign introductions, clue investigations and outcomes, staged combat expeditions and guardian, settlement defense with deadline, safehouse network and checkpoint recording, modern jobs/business inventory and sales, placeable interior furniture, per-save HUD/joystick settings, personality effects, procedural offline sound/music and installed local voice selection. Candidate coverage only: true underground dungeon geometry, checkpoint recovery integration, natural audio, detailed graphics and native device verification remain incomplete. Regression and UI cases registered; final verification trigger intentionally not run.",
+      "lastRun": 49606751399,
+      "verificationNotes": "Integrated automated suite passed, but these individual feature areas still need fuller implementation or specific acceptance testing."
     },
     {
       "ids": [
-        28,
-        29,
-        30,
         31,
         32,
         33,
-        39,
-        94,
-        96,
         133,
-        134,
         159,
         161,
         201,
-        262,
         281,
-        282,
-        291
+        282
       ],
       "commit": "0e6fbfc084d39ef459d6fd66983499ee27d31376",
-      "description": "Third integrated batch: movement controller for crouch, jump, vault, lookout ladders, water transitions, target lock, stealth detection/takedowns and obstacle-aware pursuit; location-based checkpoint recovery with persistent recovery fatigue; deterministic supply encounters; dependent advanced perks; visual inventory category cards, saved-map thumbnails and conversation portrait/menu presentation. Candidate coverage only; dedicated swim/crouch animations, exact camera tracking, real item artwork, character model/portrait matching and native gameplay verification remain incomplete. Test cases registered; full suite not triggered."
+      "description": "Third integrated batch: movement controller for crouch, jump, vault, lookout ladders, water transitions, target lock, stealth detection/takedowns and obstacle-aware pursuit; location-based checkpoint recovery with persistent recovery fatigue; deterministic supply encounters; dependent advanced perks; visual inventory category cards, saved-map thumbnails and conversation portrait/menu presentation. Candidate coverage only; dedicated swim/crouch animations, exact camera tracking, real item artwork, character model/portrait matching and native gameplay verification remain incomplete. Test cases registered; full suite not triggered.",
+      "lastRun": 49606751399,
+      "verificationNotes": "Integrated automated suite passed, but these individual feature areas still need fuller implementation or specific acceptance testing."
     },
     {
       "ids": [
@@ -1866,7 +1872,6 @@
         48,
         51,
         52,
-        60,
         101,
         103,
         104,
@@ -1879,15 +1884,33 @@
         111,
         113,
         114,
-        115,
         221,
         222,
         223,
-        224,
-        239
+        224
       ],
       "commit": "9fc5b7a4b06aec40706638932e3986d32f3dad12",
-      "description": "Fourth integrated batch: region-themed enterable landmark layouts and persistent hidden caches; nine ending-dependent three-chapter follow-up arcs; validated skin/hair/eye tint, proportions and reusable appearance presets with renderer capability reporting; texture filtering options and geometry/texture counts. These are candidate areas, not complete requirements: existing local boundary sizes unchanged, interiors reuse building assets, no dedicated underground geography, campaign extensions are short modular arcs, no new face/hair/tattoo/scar models, and GPU utilization unavailable. All final verification remains unrun. Also corrected earlier relationship integration control flow."
+      "description": "Fourth integrated batch: region-themed enterable landmark layouts and persistent hidden caches; nine ending-dependent three-chapter follow-up arcs; validated skin/hair/eye tint, proportions and reusable appearance presets with renderer capability reporting; texture filtering options and geometry/texture counts. These are candidate areas, not complete requirements: existing local boundary sizes unchanged, interiors reuse building assets, no dedicated underground geography, campaign extensions are short modular arcs, no new face/hair/tattoo/scar models, and GPU utilization unavailable. All final verification remains unrun. Also corrected earlier relationship integration control flow.",
+      "lastRun": 49606751399,
+      "verificationNotes": "Integrated automated suite passed, but these individual feature areas still need fuller implementation or specific acceptance testing."
+    },
+    {
+      "ids": [
+        10,
+        104,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        114,
+        115
+      ],
+      "commit": "1a55ff6b42dd8b64f0f9239a3cc8b7f5550bc9b6",
+      "run": 49607299870,
+      "description": "Retest genre-compatible landmark rewards and late-loaded texture filtering changes; build/regression/startup passed, full integration pending."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
