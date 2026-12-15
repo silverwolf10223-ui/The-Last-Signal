@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "23f4ceb77dbb6f3dfcea623d78bf35d2517c71ea",
-    "run": 49584064526,
-    "automatedTests": 164,
+    "sha": "16fa5b9f181fa701815f474f2e13a8b0447de48d",
+    "run": 49584888930,
+    "automatedTests": 166,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 120,
-  "remainingOrPartial": 170,
+  "provisionalImplemented": 121,
+  "remainingOrPartial": 169,
   "requirements": [
     {
       "id": 1,
@@ -1114,7 +1114,7 @@
     {
       "id": 194,
       "name": "Permanent NPC deaths",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1757,19 +1757,20 @@
   "pending": [
     {
       "ids": [
-        194
-      ],
-      "commit": "16fa5b9f181fa701815f474f2e13a8b0447de48d",
-      "run": 49584888930,
-      "description": "Permanent death cleanup and prevention of recruitment, healing and reappearance after reload. Regression and startup stages passed; browser and migration checks pending."
-    },
-    {
-      "ids": [
         188
       ],
       "commit": "904d13da9ef7435d4646f18c5d600fafa37786e9",
       "run": 49585272550,
       "description": "Daily autonomous mutual social encounters, friendship/rivalry progression and visible known connections with save persistence. Full automated checks pending; independent dialogue itself (187) remains partial."
+    },
+    {
+      "ids": [
+        158,
+        175
+      ],
+      "commit": "c7c930aaa958d96ed54c11bbe1fc5c1c19243b32",
+      "run": 49585747868,
+      "description": "Clothing warmth, rain protection, persistent wetness, drying and genre-specific medical crafting. Await regression, real UI and migration checks."
     }
   ]
 }
