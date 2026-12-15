@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "1a55ff6b42dd8b64f0f9239a3cc8b7f5550bc9b6",
-    "run": 49607299870,
-    "automatedTests": 210,
+    "sha": "c834f6608302d0ec322bf6562aeb0ec7c58d95af",
+    "run": 49608049058,
+    "automatedTests": 213,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 171,
-  "remainingOrPartial": 119,
+  "provisionalImplemented": 173,
+  "remainingOrPartial": 117,
   "requirements": [
     {
       "id": 1,
@@ -753,14 +753,16 @@
     {
       "id": 132,
       "name": "Environmental combat interactions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49608049058
     },
     {
       "id": 133,
       "name": "Realistic enemy pursuit",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49608049058
     },
     {
       "id": 134,
@@ -1850,7 +1852,6 @@
         31,
         32,
         33,
-        133,
         159,
         161,
         201,
@@ -1896,14 +1897,31 @@
     },
     {
       "ids": [
-        132,
-        133,
         200,
         233,
         248
       ],
       "commit": "c834f6608302d0ec322bf6562aeb0ec7c58d95af",
       "description": "New batch: bounded grid navigation for companions, rescued NPCs and enemies, active mission marker construction protection, destructible gates/fences and wood-cost repairs. Full suite triggered; coverage still provisional and native testing outstanding."
+    },
+    {
+      "ids": [
+        119,
+        190,
+        191,
+        206,
+        215,
+        216,
+        218,
+        219,
+        229,
+        230,
+        235,
+        244,
+        248
+      ],
+      "commit": "c0e106d9057c6cdae3d6d15af6cc2c8acec907d8",
+      "description": "New batch: earned membership ranks with three faction assignments; personal reputation and bounded reactions; annual relationship events; character backstory missions; command refusal after severe conflict and shared-home conversation; provision refund on failed safehouse transfer; dedicated 50 kg room lockers. Full regression and integration verification triggered. Template-based dialogue and existing model/animation assets remain limitations."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
