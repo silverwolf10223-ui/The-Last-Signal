@@ -8,14 +8,14 @@ const currentMovement=/\b(?:stand(?:s|ing)?|stood|rise(?:s|n)?|gets? up|got up|s
 const straddlingPose=/\b(?:straddl(?:e|es|ed|ing)|sitt?ing astride|sits? astride|seated astride|sitt?ing across (?:his|her|their|the) lap|on (?:his|her|their|the) lap)\b/i;
 const graphicTerms=/\b(?:intercourse|genitals?|masturbat\w*|orgasm\w*|penetrat\w*|porn\w*|sexual acts?|explicit sex|exposed nipples?)\b/i;
 function characterCast(body){
-  return normalizeSafeText(body?.castBible,660);
+  return normalizeSafeText(body?.castBible,1250);
 }
 function personAge(body){
   const explicit=body?.storyAge!==null&&body?.storyAge!==undefined?Number(body.storyAge):Number(body?.audience?.age);
   return Number.isInteger(explicit)&&explicit>=1&&explicit<=100?explicit:null;
 }
 function sceneDetails(body){
-  const rawLocation=clean(body?.label,110);
+  const rawLocation=[body?.location,body?.playerSpace?.location,body?.label].map(v=>clean(v,110)).find(v=>v&&!/^(?:unknown|adulthood|childhood|teen(?:age)? years|toddler|newborn|later life|age\s*\d+)(?:\s|[·:—-]|$)/i.test(v))||clean(body?.label,110);
   const location=/^(?:adulthood|childhood|teenage years|age\s*\d+)\b/i.test(rawLocation)?'Use the physical setting described in the current action and composition, not the age/chapter title':rawLocation||'Current saved location';
   const title=clean(body?.title,120);
   const runTitle=clean(body?.story,120);
@@ -70,7 +70,7 @@ export function buildSceneImagePrompt(body={}){
     'CURRENT ACTION: '+currentAction+'.',
     'VISIBLE ACTORS: '+actors.join(' and ')+'. Show all people physically participating in the action together in one frame, including the speaking character when present. No single-person portrait when multiple characters interact.',
     'LOCATION: '+s.location+'.',
-    'EXACT CHARACTER APPEARANCES: '+(s.cast||'Preserve the established faces and clothing')+'.',
+    'EXACT CHARACTER APPEARANCES AND CURRENT OUTFITS: '+(s.cast||'Preserve the established faces and clothing')+'. Keep these outfits unchanged even when characters move. Current outfit overrides any earlier clothing description. Same room architecture, furniture, weather and lighting unless the current action explicitly changes them.',
     'COMPOSITION: '+(protectMinor?'Age-appropriate fully clothed scene.':(s.direction||'Medium-wide shot of the actual action; show every participant and their interaction'))+'.',
     pose,
     wardrobeRule(s),
