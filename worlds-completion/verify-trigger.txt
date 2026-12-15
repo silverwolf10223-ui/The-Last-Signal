@@ -1,1 +1,1 @@
-Verify explicit idempotent Sprint and Walk controls, pause and focus cancellation, full legendary and relationship integration.
+Verify corrected reconstruction order, explicit Sprint and Walk controls, and persistent fracture rehabilitation. Run every independent browser suite even if one fails.
