@@ -1938,6 +1938,15 @@
       ],
       "commit": "2d175013fe3b06a5543284d1da10e14cce4c7d5a",
       "description": "Owned-home construction required by marriage and companion home regression tests; bereaved partners preserve memories without blocking future adult relationships; full three-rank faction assignment and personal history browser coverage; faction control and membership affect real market purchases. Verification triggered; physical-device testing still outstanding."
+    },
+    {
+      "ids": [
+        27,
+        279,
+        140
+      ],
+      "commit": "ddb4cf735fedd5ba35dad6d9a7b64b2dc276aa7d",
+      "description": "Sprint state synchronization fixes following browser failures in runs 49673584024 and 49675993292. Three genre-specific legendary quest arcs, two artifact prerequisites, cross-region investigation, material deliveries, guardian combat, once-per-save legendary reward; tests added. Full verification required; do not certify as complete until test run passes."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
