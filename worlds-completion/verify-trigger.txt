@@ -1,1 +1,1 @@
-Verify actual owned-home marriage progression, bereavement, extended faction and personal story UI, and faction-sensitive merchant prices.
+Verify sprint cancellation on all pause panels, blur and application background; rerun full relationship and faction economy integration.
