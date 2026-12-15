@@ -16,7 +16,7 @@
     tags: ['Main story', 'Your decisions'], stats: ['AGE', 'MEMORIES'],
     scenes: {
       start: {
-        label: 'ADULTHOOD · AGE 18', title: 'Chapter One: The Year Everything Changes',
+        label: 'Greyhaven College · Lockers', location:'Greyhaven College · Lockers', title: 'Chapter One: The Year Everything Changes',
         speaker: 'Narrator', line: 'The last school bell rings, and someone calls your name.',
         text: 'Rain slides down the windows of Greyhaven College as the final bell rings. You are eighteen, an adult student caught between familiar school routines and a future everyone keeps asking you to decide. At your locker, a classmate pauses as if they have something important to say, while a message from home lights up your phone. The ordinary afternoon suddenly feels like the beginning of something new.',
         choices: [], visualPrompt: 'Cinematic hand-painted anime scene in Greyhaven College, eighteen-year-old adult student seen from behind at campus lockers, wet rainy windows, classmate waiting nearby, reflective late-afternoon lighting, subtle drama, no visible text.'
@@ -378,7 +378,8 @@
       const sceneNumber = (Number(state.count) || 0) + 1;
       state.aiScenes ||= {};
       state.aiScenes[sceneId] = {
-        label:isLife ? ageLabel(info.age).toUpperCase() : ('NEW SCENE · ' + sceneNumber),
+        label:String(answer.location||(advanceTime?'Unknown physical location':previous.location||previous.playerSpace?.location||previous.label)||'Unknown physical location').slice(0,110),
+        location:String(answer.location||(advanceTime?'Unknown physical location':previous.location||previous.playerSpace?.location||previous.label)||'Unknown physical location').slice(0,110),
         title:isLife ? (advanceTime ? answer.title : 'My Life · ' + ageLabel(info.age)) : selected.title,
         speaker:answer.speaker || previous.speaker || 'Narrator',
         line:answer.line || previous.line || '“And then everything began to change.”',
@@ -498,7 +499,10 @@
     const hasChoices=!!scene?.nfCanContinue||(Array.isArray(scene?.choices)&&scene.choices.length>0);
     if ($('choices')) $('choices').classList.toggle('nf-hidden-choices',inLife&&!hasChoices);
     if ($('aiBtn')) $('aiBtn').classList.toggle('hide',inLife);
-    if (inLife && $('chapterTag')) $('chapterTag').textContent = ageLabel(lifeData().age).toUpperCase();
+    if (inLife && $('chapterTag')) {
+      const room=[scene?.location,scene?.label,state?.nfPlayerSpace?.location].find(v=>typeof v==='string'&&v.trim()&&!/^(?:age\s*\d+|adulthood|childhood|teen(?:age)? years|toddler|newborn|later life)(?:\s|[·:—-]|$)/i.test(v));
+      $('chapterTag').textContent=room||ageLabel(lifeData().age).toUpperCase();
+    }
     if (inLife && $('genreTag')) $('genreTag').textContent = 'MY LIFE';
     refreshNewLifeAction();
   }
