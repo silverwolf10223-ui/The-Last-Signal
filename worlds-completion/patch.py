@@ -60,3 +60,6 @@ anchor='batchStatic(world);'
 assert anchor in s
 s=s.replace(anchor,'''if(!open&&window.WorldMovement){const l=window.WorldMovement.ladderSite(state);if(l){for(const d of [-.28,.28])box(world,materials.timber,l.x+d,1.2,l.z,.09,2.4,.09);for(let i=1;i<9;i++)box(world,materials.timber,l.x,i*.27,l.z,.65,.075,.09);box(world,materials.timber,l.x,2.4,l.z,.9,.13,.9);}}'''+anchor,1)
 p.write_text(s)
+
+p=r/'survival.js'
+edit(p,"return (root.Progression?.speed(s)??1)*weightFactor","return (root.Progression?.speed(s)??1)*(1-.22*(state(s).rehab||0)/24)*weightFactor")
