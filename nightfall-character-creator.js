@@ -100,7 +100,7 @@ function recordWardrobe(world,state,scene){
   const key=name.toLowerCase().replace(/^the\s+/,'');
   if(['__proto__','constructor','prototype'].includes(key))continue;
   const isPlayer=!!player&&key===player.toLowerCase();
-  const escaped=name.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\function bible({world,scene,state}={}){');
+  const escaped=name.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&');
   const description=new RegExp('\\b'+escaped+'\\b\\s+(?:is\\s+|was\\s+)?(?:wears|wearing|wore|dressed in)\\s+([^.!?;]{3,120})','i').exec(text)?.[1];
   const authored=scene.wardrobeChanges?.find(e=>String(e?.name||'').toLowerCase()===name.toLowerCase()&&typeof e.evidence==='string'&&e.evidence.length>5&&text.includes(e.evidence)&&change.test(e.evidence)&&new RegExp('\\b'+escaped+'\\b','i').test(e.evidence)&&garment.test(e.outfit||''));
   if(authored)ledger[key]=trim(authored.outfit,150);
