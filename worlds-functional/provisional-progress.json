@@ -1759,19 +1759,20 @@
       "ids": [
         272,
         90,
-        238
+        238,
+        152
       ],
-      "commit": "5e37668c2d14606ff052fa48a2da07c2af8b2d0b",
-      "run": 49587146546,
-      "description": "Timed urgent deliveries across 21 regions per genre with item delivery, game-time deadline and persistent reputation penalty. Reputation reward reload test fixture corrected after failed browser run 49586629726; all checks must pass before counting."
+      "commit": "e84ee7cc8bfe0807f9186fa94fcde2e8c20ee2a0",
+      "run": 49587738878,
+      "description": "Mission deadlines, failure consequences, reputation rewards, track-based hunting and cooked meat. Prior browser run passed missions/rewards but migration failed due to sub-.002 survival-meter drift while ticking; fixture now pauses gameplay and tolerates only <=.01 hunger/thirst drift, all other save fields exact. Await full rerun. Animated wildlife remains partial."
     },
     {
       "ids": [
-        152
+        160
       ],
-      "commit": "d0149b760a75f7543bb4738d16d209045770b94b",
-      "run": 49587519518,
-      "description": "Track-based hunting with actual regional prey depletion, equipped weapons and ammunition, energy and durability costs, per-hour cooldown, raw meat cooking and spoilage, and save persistence. Animated roaming wildlife not implemented by this change."
+      "commit": "eb6927d873d248c6ff18f795c003baf33ce05314",
+      "run": 49587848522,
+      "description": "Optional per-save hardcore survival with hourly needs drain, stronger cold damage, slower rest, starvation consequences, safe shelter toggle and save validation; separate from permadeath. Full automated checks pending."
     }
   ]
 }
