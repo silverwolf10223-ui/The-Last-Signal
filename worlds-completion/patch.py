@@ -136,3 +136,8 @@ edit(p,'else if(distance<1.55&&q.cd===0&&los(s,e))q.wind=.48;','else if(distance
 p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="bosses.js"></script><script src="render.js"></script>')
 (r/'bosses.js').write_text((Path('worlds-completion')/'bosses.js').read_text())
+
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="diagnostics.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="diagnostics-ui.js"></script></body>')
+for n in ['diagnostics.js','diagnostics-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
