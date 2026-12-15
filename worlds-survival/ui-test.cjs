@@ -23,5 +23,7 @@ await p.getByRole('button',{name:/Character & activities/}).click();await p.getB
 assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),1);
 await p.locator('.nf-storage-row').filter({has:p.getByText('Wood × 1',{exact:true})}).getByRole('button',{name:'Take 1',exact:true}).click();
 assert.equal(await p.evaluate(()=>s.inventory.wood),5);assert.equal(await p.evaluate(()=>Survival.locker(s).items.wood),0);assert.equal(errors.length,0,errors.join(';'));
-console.log('PASS actual survival UI: camp, fire, cooking, purification, storage, reload and retrieval');
+await p.evaluate(()=>{Catalog.grant(s,'cloth',4);Catalog.grant(s,'herb',2);s.inventory.bandage=0;Catalog.grant(s,'coat');Catalog.equip(s,'coat');Simulation.init(s.world).weather='Storm';Survival.onHour(s);persist();NFSurvivalPanel();});
+assert.equal(await p.getByText(/Clothing protection: warmth.*Rain resistance.*Wetness/).count(),1);
+await p.getByRole('button',{name:/^Craft Bandage/}).click();await p.getByRole('button',{name:/^Craft Bandage/}).click();await p.getByRole('button',{name:/^Craft Medical kit/}).click();assert.equal(await p.evaluate(()=>s.inventory.medkit),1);await p.reload();assert.equal(await p.evaluate(()=>s.inventory.medkit),1);assert(await p.evaluate(()=>Survival.protection(s).rain>0));assert.equal(errors.length,0,errors.join(';'));console.log('PASS actual survival UI: camp, storage, weather clothing, medical crafting and save reload');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
