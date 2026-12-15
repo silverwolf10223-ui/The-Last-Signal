@@ -28,3 +28,7 @@ edit(p,'<script src="render.js"></script>','<script src="survival.js"></script><
 edit(p,'</body>','<script src="survival-ui.js"></script></body>')
 edit(p,'</style>','.nf-storage-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #ffffff22}.nf-storage-row span{flex:1;min-width:120px}.nf-storage-row button{padding:6px 10px}.nf-survival-status{padding:8px;border:1px solid #64736b;border-radius:6px}</style>')
 for n in ['survival.js','survival-ui.js']:(r/n).write_text((Path('worlds-survival')/n).read_text())
+
+# Use the same bandage recipe in the catalog and the original quick craft path.
+p=r/'catalog.js'
+edit(p,'const recipes={arrowAmmo:', 'const recipes={bandage:{cloth:2},arrowAmmo:')
