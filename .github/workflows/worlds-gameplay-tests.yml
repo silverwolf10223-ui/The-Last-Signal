@@ -1,7 +1,5 @@
 name: NightFall functional completion - internal tests only
 on:
-  push:
-    branches: [worlds-functional-completion]
   workflow_dispatch:
 permissions:
   contents: read
