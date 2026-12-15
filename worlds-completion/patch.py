@@ -18,3 +18,12 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="systems.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="systems-ui.js"></script></body>')
 for n in ['systems.js','systems-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+p=r/'simulation.js'
+edit(p,"root.WorldSystems?.onHour(s);","root.WorldSystems?.onHour(s);root.WorldAdventures?.hourly(s);")
+p=r/'expansion.js'
+edit(p,"if(root.WorldSystems&&!root.WorldSystems.valid(x))throw Error('Invalid integrated world data.');","if(root.WorldSystems&&!root.WorldSystems.valid(x))throw Error('Invalid integrated world data.');if(root.WorldAdventures&&!root.WorldAdventures.valid(x))throw Error('Invalid adventure data.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="adventures.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="adventures-ui.js"></script></body>')
+for n in ['adventures.js','adventures-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
