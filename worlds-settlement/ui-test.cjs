@@ -12,7 +12,7 @@ assert(await p.evaluate(()=>{const gate=Settlement.parts(s).find(p=>p.kind==='ga
 await p.getByRole('button',{name:'Return to world',exact:true}).click();
 for(let i=0;i<65;i++){if(await p.evaluate(()=>NFVisualStatus?.state==='Asset renderer active'&&document.getElementById('nf-startup').hidden))break;await p.waitForTimeout(1000)}
 assert.equal(await p.locator('#nf-startup').isVisible(),false);await p.evaluate(b=>{s.x=b.door.x;s.z=b.door.z;},home);await p.locator('#gather').click();
-assert.equal(await p.evaluate(()=>Immersion.room(s)?.id),home.id);await p.getByRole('button',{name:'Survival & local storage',exact:true}).click();await p.getByRole('button',{name:'Local storage',exact:true}).click();
+assert.equal(await p.evaluate(()=>Immersion.room(s)?.id),home.id);await p.locator('#gather').click();await p.getByRole('button',{name:'Survival & local storage',exact:true}).click();await p.getByRole('button',{name:'Local storage',exact:true}).click();
 await p.getByRole('button',{name:'Build storage chest · 4 wood + 2 cloth',exact:true}).click();assert(await p.evaluate(()=>!!Survival.locker(s)));
 await p.reload();assert.equal(await p.evaluate(()=>Settlement.parts(s).length),3);assert.equal(await p.evaluate(()=>Immersion.room(s)?.id),home.id);assert(await p.evaluate(()=>!!Survival.locker(s)));assert.equal(errors.length,0,errors.join(';'));
 console.log('PASS actual construction UI: shelter, workbench, crafted backpack, gate collision, entered shelter and persistent storage');
