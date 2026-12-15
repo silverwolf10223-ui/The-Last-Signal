@@ -6,3 +6,6 @@ Latest work: regression run 49466001069 passed 137 unit tests, but stopped at a 
 
 
 Release readiness: the death-recovery UI passed run 49478507948 (147 automated tests). Run 49479535061 passed 152 tests but contextual-dialogue UI test was blocked by CSP waitForFunction eval; replaced test wait with direct evaluate polling, without relaxing CSP. Added active-slot save protection and guided mission actions. New campaign UI integration test uses controlled movement and supplies, actual combat, mission reporting, adjacent travel and ending selection. It is not a complete manual playthrough. Physical Android, full requested scope and broader gameplay quality remain unverified.
+
+
+Run 49581075843 completed all 27 main objectives via guided UI and controlled combat fixtures, including all three endings and reloads. The final migration step failed on a browser navigation race; reopen same-origin pages without changing save assertions. Added searchable/filterable/sortable item browser and local equipment upgrades with real damage/defense effects. These upgrades are type-stack based, not individual item instances. No release.
