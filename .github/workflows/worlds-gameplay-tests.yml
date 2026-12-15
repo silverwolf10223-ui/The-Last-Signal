@@ -1,4 +1,4 @@
-name: NightFall Worlds standalone recovery APK
+name: NightFall Worlds clean-install APK verification
 on:
   push:
     branches: [worlds-gameplay-development]
@@ -9,7 +9,7 @@ jobs:
   apk:
     if: github.ref == 'refs/heads/worlds-gameplay-development'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Retrieve verified v0.13 and reconstruct renderer source
@@ -94,15 +94,51 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-disabled: true
-      - name: Build and verify standalone APK
+      - name: Rebuild clean release package
         run: |
-          gradle -p project/android assembleDebug
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.14.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.14.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.14.apk
-          unzip -l output/NightFall-Worlds-v0.14.apk | grep assets/bundled-content.zip
-      - name: Publish APK only
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/build.gradle')
+          s=p.read_text().replace('versionCode 11','versionCode 12').replace('0.14.0-dev','0.14.1')
+          # Compress the large bundled asset in the outer APK to reduce transfer size.
+          s=s.replace('androidResources { noCompress += "zip" }; ','')
+          p.write_text(s)
+          PY
+          gradle -p project/android assembleRelease
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=$(find project/android/app/build/outputs/apk/release -name '*.apk' | head -n1)
+          test -n "$APK"
+          "$BT/zipalign" -P 16 -f 4 "$APK" input/aligned.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/worlds-release.jks" -storepass changeit -keypass changeit -alias worlds -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=NightFall Worlds" -noprompt
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/worlds-release.jks" --ks-pass pass:changeit --key-pass pass:changeit --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out output/NightFall-Worlds-v0.14.1.apk input/aligned.apk
+          "$BT/zipalign" -c -P 16 4 output/NightFall-Worlds-v0.14.1.apk
+          "$BT/apksigner" verify --verbose --print-certs output/NightFall-Worlds-v0.14.1.apk
+          "$BT/aapt" dump badging output/NightFall-Worlds-v0.14.1.apk
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile,hashlib
+          p=Path('output/NightFall-Worlds-v0.14.1.apk')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert hashlib.sha256(z.read('assets/bundled-content.zip')).digest()==hashlib.sha256(Path('input/bundled-content.zip').read_bytes()).digest()
+              print('PASS: full APK integrity and bundled game content',p.stat().st_size)
+          PY
+      - name: Enable Android emulator acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Install and launch final APK on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 3072
+          disable-animations: true
+          script: bash worlds-recovery/install-test.sh
+      - name: Publish verified APK only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create worlds-v0.14-apk output/NightFall-Worlds-v0.14.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.14 standalone stability APK' --notes 'All offline content v16 included. Native crash journal, delayed nearby character loading, low preset initially, combat improvements. No ZIP import required. Not all 290 features implemented. Android hardware stability unverified. Back up saves before installation; debug signature may differ.' --prerelease --latest=false
+          gh release create worlds-v0.14.1-install output/NightFall-Worlds-v0.14.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.14.1 clean-install APK' --notes 'Rebuilt release package; aligned and v1/v2/v3 signed; Android 16 emulator fresh installation and launch verified. Entire offline content included. No ZIP import. Different signing key from older versions; clean install required. Physical device performance and all 290 features not fully verified.' --prerelease --latest=false
