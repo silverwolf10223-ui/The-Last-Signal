@@ -1,0 +1,45 @@
+name: Diagnose v0.15 Android startup
+on:
+  push:
+    branches: [worlds-v015-launch-diagnostics]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve identical APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output diagnostics
+          gh release download worlds-v0.15-graphics --pattern NightFall-Worlds-v0.15.apk --dir output
+          sha256sum output/NightFall-Worlds-v0.15.apk
+          sudo chmod 666 /dev/kvm
+      - name: Android 16 install and diagnose menu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 3072M
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none -partition-size 3072
+          emulator-boot-timeout: 420
+          disable-animations: true
+          script: bash worlds-recovery/diagnose-v015.sh
+      - name: Preserve test screenshot and accessibility evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in launch.png window.xml; do
+            if [ -s "diagnostics/$f" ]; then
+              cp "diagnostics/$f" "v015-diagnostic-$f"
+              gh release upload worlds-v0.15-graphics "v015-diagnostic-$f" --clobber
+            fi
+          done
