@@ -66,3 +66,12 @@ edit(p,"return (root.Progression?.speed(s)??1)*weightFactor","return (root.Progr
 
 p=r/'index.html'
 edit(p,'</style>','.nf-save-thumbnail{width:160px;height:100px;object-fit:contain;border:1px solid #708579;border-radius:8px;margin:6px 0}.nf-item-art{display:inline-grid;place-items:center;width:42px;height:42px;border:1px solid currentColor;border-radius:9px;background:#172529;font-size:25px;float:left;margin:3px 10px 8px 0}.nf-dialogue-portrait{width:70px;height:92px;object-fit:cover;border:1px solid #718178;border-radius:9px;flex:none}.hub .hero-menu{animation:nf-menu-in .25s ease-out}@keyframes nf-menu-in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.hub .hero-menu{animation:none}}</style>')
+
+p=r/'immersion.js'
+edit(p,'const base=baseLayout(s),extra=root.Settlement?.buildings(s)||[];','const raw=baseLayout(s),base=root.WorldLandmarks?.layout(s,raw)||raw,extra=root.Settlement?.buildings(s)||[];')
+p=r/'expansion.js'
+edit(p,"if(root.WorldPresentation&&!root.WorldPresentation.valid(x))throw Error('Invalid presentation settings.');","if(root.WorldPresentation&&!root.WorldPresentation.valid(x))throw Error('Invalid presentation settings.');if(root.WorldLandmarks&&!root.WorldLandmarks.valid(x))throw Error('Invalid landmark data.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="landmarks.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="landmarks-ui.js"></script></body>')
+for n in ['landmarks.js','landmarks-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
