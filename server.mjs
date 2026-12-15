@@ -132,7 +132,7 @@ app.get(['/api/image-budget','/api/nightfall-image-budget'],async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(!requireImageAccess(req,res))return;
  try{res.json(await getImageBudget(req))}
- catch(err){res.status(err.status||503).json({error:err.message})}
+ catch(err){const failure=publicImageFailure(err);res.status(failure.status).json(failure)}
 });
 
 function requireAI(res) {
@@ -1039,6 +1039,7 @@ function publicImageFailure(error){
    error:'The scene image request needs correction before retrying.'};
  if(status===401)return {kind:'error',code:'access_denied',retryable:false,status:401,
    error:'Enter your NightFall art access code.'};
+ if(status===503&&code.startsWith('budget_store_'))return {kind:'error',code,retryable:true,status:503,error:'Life artwork allowance storage is offline. No paid image was requested; your saved scene is safe.'};
  if(status===503)return {kind:'error',code:code||'provider_not_configured',retryable:false,status:503,
    error:String(error?.message||'The selected story art provider is not configured.').slice(0,160)};
  return {kind:'error',code:'provider_unavailable',retryable:true,status:502,
@@ -1073,9 +1074,9 @@ app.post(['/api/scene-image','/api/nightfall-scene-image'], async (req, res) => 
     const prompt=sceneImagePrompt(req.body);
     res.json(await generatePremiumImage(prompt,req,client,{safeFallbackPrompt:nonExplicitSceneImageFallback(req.body)}));
   } catch (e) {
-    console.error("Scene image generation error:", e.message);
-    const code = e?.status || 502;
-    res.status(code >= 400 && code < 600 ? code : 502).json({code:String(e.code||'provider_unavailable'),error: "AI scene image generation failed: " + String(e.message || "unknown error").replace(/sk-(?:proj-)?[A-Za-z0-9_-]+/g,"[REDACTED]").slice(0,350) });
+    const failure=publicImageFailure(e);
+    console.error('Scene image generation error:',failure.code);
+    res.status(failure.status).json(failure);
   }
 });
 
