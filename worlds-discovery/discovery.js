@@ -1,0 +1,20 @@
+(function(root){'use strict';
+const node=typeof module!=='undefined',G=node?require('./game.js'):root.Game,C=node?require('./catalog.js'):root.Catalog,I=node?require('./immersion.js'):root.Immersion,S=node?require('./simulation.js'):root.Simulation;
+const recipes={crossbow:{wood:5,iron:3,cloth:2},longbow:{wood:5,cloth:3,leather:1},guardian:{iron:4,wood:2,cloth:1},hazmat:{cloth:6,leather:3,iron:1},staff:{wood:4,crystal:3,cloth:1},toolkit:{iron:3,wood:1,cloth:1},binoculars:{iron:2,cloth:1}};
+const research={apocalypse:['crossbow','hazmat'],fantasy:['longbow','staff'],modern:['guardian']};
+function state(s){return s.world.discovery??={schema:1,regions:{},blueprints:[]};}
+function region(s){return state(s).regions[s.world.zone]??={mapFound:false,stage:'unstarted'};}
+function sites(s){const z=s.world.zone,wet=I.layout(s).wet;const pts=[{x:wet?-13:13,z:z%2?8:4},{x:wet?-5:14,z:z%2?-12:12}];return pts.map(p=>root.WorldAccess?.point(s,p)||p);}
+function safe(s){return !s.dead&&!S.init(s.world).jail&&!s.enemies.some(e=>e.hp>0&&!I.room(s)&&G.dist(s,e)<4);}
+function findMap(s){const room=I.room(s),r=region(s);if(!safe(s)||!room||room.owned||!['store','workshop','search'].includes(room.kind)||!I.data(s).rooms[s.world.zone+':'+room.id]?.searched||r.mapFound||!C.grant(s,'treasureMap'))return false;r.mapFound=true;s.world.journal.push('Found a regional treasure map among the supplies.');return true;}
+function decode(s){const r=region(s);if(!safe(s)||r.stage!=='unstarted'||!C.drop(s,'treasureMap',1))return false;r.stage='clue';s.world.journal.push('Decoded a regional treasure map. Investigate the first landmark.');return true;}
+function target(s){const stage=region(s).stage;return stage==='clue'?sites(s)[0]:stage==='cache'?sites(s)[1]:null;}
+function investigate(s){const r=region(s),p=target(s);if(!safe(s)||I.room(s)||!p||G.dist(s,p)>2.4)return false;if(r.stage==='clue'){r.stage='cache';s.world.journal.push('Found a clue pointing to the hidden supply cache.');return true;}
+const a=state(s),blueprint=research[s.world.genre].find(id=>!a.blueprints.includes(id)),reward=blueprint?'iron':'ration';if(!C.grant(s,reward,2))return false;if(blueprint)a.blueprints.push(blueprint);r.stage='complete';s.xp+=45;s.level=1+Math.floor(s.xp/50);s.world.journal.push(blueprint?'Recovered blueprint: '+C.items[blueprint].name+'.':'Recovered a hidden supply cache.');return true;}
+function learned(s,id){return state(s).blueprints.includes(id)||['binoculars','toolkit'].includes(id);}
+function station(s){return safe(s)&&(I.room(s)?.kind==='workshop'||!!root.Settlement?.bench(s));}
+function craft(s,id){const r=recipes[id];if(!r||!learned(s,id)||!station(s)||!C.allowed(s,C.items[id])||Object.entries(r).some(([k,n])=>!Number.isSafeInteger(s.inventory[k])||s.inventory[k]<n)||!Number.isSafeInteger((s.inventory[id]||0)+1))return false;if(!C.grant(s,id))return false;for(const [k,n] of Object.entries(r))C.drop(s,k,n);s.xp+=10;s.level=1+Math.floor(s.xp/50);root.Progression?.event(s,'crafted');return true;}
+function scout(s){if(!safe(s)||I.room(s)||!(s.inventory.binoculars>0))return null;return [...s.objects.filter(o=>G.dist(s,o)<=16).map(o=>({name:C.items[o.kind]?.name||o.kind,x:o.x,z:o.z,kind:'supply'})),...s.enemies.filter(e=>e.hp>0&&G.dist(s,e)<=16).map(e=>({name:'Hostile threat',x:e.x,z:e.z,kind:'enemy'}))].filter(p=>!root.CombatV2||root.CombatV2.los(s,p)).sort((a,b)=>G.dist(s,a)-G.dist(s,b));}
+function valid(s){const a=s.world.discovery;if(!a)return true;return a.schema===1&&a.regions&&typeof a.regions==='object'&&!Array.isArray(a.regions)&&Object.entries(a.regions).every(([z,r])=>/^(?:[0-9]|1[0-9]|20)$/.test(z)&&r&&typeof r.mapFound==='boolean'&&['unstarted','clue','cache','complete'].includes(r.stage))&&Array.isArray(a.blueprints)&&new Set(a.blueprints).size===a.blueprints.length&&a.blueprints.every(id=>research[s.world.genre].includes(id));}
+const api={recipes,research,state,region,sites,findMap,decode,target,investigate,learned,station,craft,scout,valid};if(node)module.exports=api;else root.Discovery=api;
+})(globalThis);

@@ -53,6 +53,7 @@ jobs:
           python worlds-ready/patch.py
           python worlds-foraging/patch.py
           python worlds-pack/patch.py
+          python worlds-discovery/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
@@ -69,6 +70,7 @@ jobs:
           cp worlds-finish/access.test.cjs project/tests/
           cp worlds-foraging/foraging.test.cjs project/tests/
           cp worlds-pack/pack.test.cjs project/tests/
+          cp worlds-discovery/discovery.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
