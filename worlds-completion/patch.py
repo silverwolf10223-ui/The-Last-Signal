@@ -62,7 +62,7 @@ s=s.replace(anchor,'''if(!open&&window.WorldMovement){const l=window.WorldMoveme
 p.write_text(s)
 
 p=r/'survival.js'
-edit(p,"return (root.Progression?.speed(s)??1)*weightFactor","return (root.Progression?.speed(s)??1)*(1-.22*(state(s).rehab||0)/24)*weightFactor")
+edit(p,"return (root.Progression?.speed(s)??1)*weightFactor","return (root.Progression?.speed(s)??1)*(1-.22*(state(s).rehab||0)/24)*recovery(s).movement*weightFactor")
 
 p=r/'index.html'
 edit(p,'</style>','.nf-save-thumbnail{width:160px;height:100px;object-fit:contain;border:1px solid #708579;border-radius:8px;margin:6px 0}.nf-item-art{display:inline-grid;place-items:center;width:42px;height:42px;border:1px solid currentColor;border-radius:9px;background:#172529;font-size:25px;float:left;margin:3px 10px 8px 0}.nf-dialogue-portrait{width:70px;height:92px;object-fit:cover;border:1px solid #718178;border-radius:9px;flex:none}.hub .hero-menu{animation:nf-menu-in .25s ease-out}@keyframes nf-menu-in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.hub .hero-menu{animation:none}}</style>')
