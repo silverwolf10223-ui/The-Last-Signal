@@ -1754,5 +1754,22 @@
       "originalDescriptionVerified": false
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "ids": [
+        194
+      ],
+      "commit": "16fa5b9f181fa701815f474f2e13a8b0447de48d",
+      "run": 49584888930,
+      "description": "Permanent death cleanup and prevention of recruitment, healing and reappearance after reload. Regression and startup stages passed; browser and migration checks pending."
+    },
+    {
+      "ids": [
+        188
+      ],
+      "commit": "904d13da9ef7435d4646f18c5d600fafa37786e9",
+      "run": 49585272550,
+      "description": "Daily autonomous mutual social encounters, friendship/rivalry progression and visible known connections with save persistence. Full automated checks pending; independent dialogue itself (187) remains partial."
+    }
+  ]
 }
