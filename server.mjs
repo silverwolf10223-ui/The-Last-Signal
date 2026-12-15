@@ -546,7 +546,7 @@ function storyGenerationRequest(body={}) {
     line:currentText.includes(sceneMarker)?'':clean(current?.line,310),speaker:clean(current?.speaker,75)
   };
   const sceneState={label:actualPreviousScene.label,speaker:actualPreviousScene.speaker,line:actualPreviousScene.line,text:actualPreviousScene.text};
-  const recentConversations=(Array.isArray(body.recentConversations)?body.recentConversations:[]).slice(-7).map(turn=>({mode:clean(turn?.mode,20),target:clean(turn?.target,70),player:clean(turn?.player,300),responses:(Array.isArray(turn?.responses)?turn.responses:[]).slice(0,3).map(r=>({speaker:clean(r?.speaker,70),text:clean(r?.text,260)}))}));
+  const recentConversations=(Array.isArray(body.recentConversations)?body.recentConversations:[]).slice(-7).map(turn=>({mode:clean(turn?.mode,20),target:clean(turn?.target||turn?.to,70),player:clean(turn?.player,300),responses:(Array.isArray(turn?.responses)?turn.responses:Array.isArray(turn?.replies)?turn.replies:[]).slice(0,3).map(r=>typeof r==='string'?{utterance:clean(r,330)}:{speaker:clean(r?.speaker,70),text:clean(r?.text,260)})}));
 
 
   const notes=Array.isArray(continuity?.memories)?continuity.memories.slice(-9).map(m=>({title:clean(m?.title,90),action:clean(m?.action,180),event:clean(m?.narrative,300)})):[];
