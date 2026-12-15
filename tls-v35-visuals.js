@@ -298,9 +298,10 @@ function requestPicture(key,payload,onPreview){
     const chunk=await reader.read();if(chunk.done)break;
     buffer+=decoder.decode(chunk.value,{stream:true});
     if(buffer.length>8_000_000)throw Error('Image stream too large');
-    let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line)}
+    let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line);if(finalPicture)break}
+    if(finalPicture){reader.cancel().catch(()=>{});break;}
    }
-    buffer+=decoder.decode();if(buffer.trim())accept(buffer);
+    if(!finalPicture){buffer+=decoder.decode();if(buffer.trim())accept(buffer);}
    }catch(error){
     // A complete-looking streamed preview can be on-screen even when the
     // final acknowledgement fails. Do not call that picture unavailable.
@@ -313,6 +314,17 @@ function requestPicture(key,payload,onPreview){
  pendingPictures.set(key,job);
  job.finally(()=>{if(pendingPictures.get(key)===job)pendingPictures.delete(key);previewListeners.delete(key)}).catch(()=>{});
  return job;
+}
+// Decode before switching the visible scene; a CSS assignment alone is not a decoded image.
+async function decodePicture(image){
+ const started=performance.now();
+ const img=new Image();img.decoding='async';img.src=image;
+ let timer;
+ try{
+  if(typeof img.decode!=='function')return {ms:null,ok:true};
+  await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('decode timeout')),4000)})]);
+  return {ms:Math.round(performance.now()-started),ok:true};
+ }catch(_){return {ms:null,ok:false}}finally{clearTimeout(timer)}
 }
 function safePicture(image){
  return typeof image==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)&&image.length<=6_000_000;
@@ -337,7 +349,7 @@ function prefetchForAction({sceneId,visualPrompt,finalScene,playerSpace,action,a
  if(!finalScene||typeof finalScene.text!=='string'||!finalScene.text.trim())return null;
  if(prefetchedActions.has(sceneId))return prefetchedActions.get(sceneId).promise;
  const previousScene=s.scene;
- const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,promise:null,
+ const record={sceneId,storyId:w.id,state:s,previousScene,cancelled:false,image:null,preview:null,promise:null,
   actionStartedAt:Number.isFinite(actionStartedAt)?actionStartedAt:performance.now(),firstArtLogged:false};
  prefetchedActions.set(sceneId,record);
  const payload={
@@ -358,8 +370,14 @@ function prefetchForAction({sceneId,visualPrompt,finalScene,playerSpace,action,a
  };
  const canShow=()=>!record.cancelled&&activeWorld()?.id===w.id&&activeState()===s&&
    (s.scene===previousScene||s.scene===sceneId);
- const show=(image,kind)=>{
+ let previewSequence=0;
+ const show=async(image,kind)=>{
   if(!canShow()||!safePicture(image))return;
+  record.preview=image;
+  if(s.scene!==sceneId)return; // Never show a future scene over old dialogue.
+  const seq=++previewSequence;
+  const decoded=await decodePicture(image);
+  if(!canShow()||s.scene!==sceneId||seq!==previewSequence||record.image||!decoded.ok)return;
   // While the new beat is still being written, this is its REAL generated
   // illustration, created from the text model's committed visual plan.
   if(s.scene===previousScene&&!document.body.classList.contains('nf-generating'))return;
@@ -389,7 +407,7 @@ function prefetchForAction({sceneId,visualPrompt,finalScene,playerSpace,action,a
     if(!record.cancelled&&safePicture(data.image)){
      record.image=data.image;
       record.imageKind=data.kind;
-     show(data.image,'action-ready');
+     // Install the final image once through installPrefetch.
    }
    return data;
  })();
@@ -411,10 +429,13 @@ function cancelPrefetch(sceneId){
 }
 async function installPrefetch(record,key,token,id,w,started){
  try{
-   const data=record.image?{image:record.image,kind:record.imageKind}:await record.promise;
+   const data=await record.promise;
   if(record.cancelled||token!==visualToken||activeState()!==record.state||!safePicture(data.image))return true;
   const a=artElement();if(!a)return true;
    const isPreview=data.kind==='preview-only';
+   const decoded=await decodePicture(data.image);
+   if(record.cancelled||token!==visualToken||activeState()!==record.state)return true;
+   if(!decoded.ok)throw Error('Image could not be decoded');
    a.dataset.tlsSceneImage=(isPreview?'preview:':'online:')+id;display(data.image);
    status(isPreview?'ART PREVIEW SHOWN · TAP HERE TO RETRY':'');
    if(!isPreview&&!savingPictures.has(key)){
@@ -423,7 +444,11 @@ async function installPrefetch(record,key,token,id,w,started){
     .catch(error=>console.warn('VISUAL: prewarmed art cache failed',error))
     .finally(()=>savingPictures.delete(key));
   }
-  log('Action illustration installed in',Math.round(performance.now()-started)+'ms');
+  const metrics={scene:id,story:w.id,kind:isPreview?'preview-only':'final',actionToPictureMs:Math.round(performance.now()-record.actionStartedAt),phoneDecodeMs:decoded.ms,serverGenerationMs:data.generationMs||null};
+  window.NightFallArtTimings=Array.isArray(window.NightFallArtTimings)?window.NightFallArtTimings:[];
+  window.NightFallArtTimings.push(metrics);if(window.NightFallArtTimings.length>20)window.NightFallArtTimings.shift();
+  window.dispatchEvent(new CustomEvent('nightfall:art-performance',{detail:metrics}));
+  log('Action illustration installed',metrics);
   }catch(error){
    if(token===visualToken){currentArtKey='';status(reportArtError(error));console.warn('VISUAL: action artwork unavailable',error.message)}
  }finally{prefetchedActions.delete(record.sceneId)}
@@ -459,6 +484,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
  const warm=prefetchedActions.get(id);
  if(warm&&warm.storyId===w.id&&warm.state===s&&!warm.cancelled){
   if(warm.image){await installPrefetch(warm,key,token,id,w,started);return}
+  if(warm.preview&&safePicture(warm.preview)){a.dataset.tlsSceneImage='action-preview:'+id;display(warm.preview);warm.hasVisiblePreview=true;}
   // The preview is the generated scene art, not a missing placeholder. A
   // prewarm race can leave an image on screen before its record is updated.
   const showingThisImage=/^(?:action-preview|action-ready|cached):/.test(a.dataset.tlsSceneImage||'')&&
@@ -520,6 +546,8 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     status('REFINING THIS SCENE…');
   });
   const receivedAt=performance.now();
+  const decoded=await decodePicture(data.image);
+  if(!decoded.ok)throw Error('Image could not be decoded');
   if(!reference)pinCreatureReference(w,s,monsterSceneText,data.image).catch(()=>{});
   // The response already contains a compressed JPEG. Install it directly;
   // base64-to-Blob conversion, decoding and disk writes are background work.
@@ -536,7 +564,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
   }
   const metrics={scene:id,story:w.id,networkMs:Math.round(receivedAt-requestStart),
    firstPreviewVisibleMs,
-   phoneDecodeMs:0,
+   phoneDecodeMs:decoded.ms,
    totalMs:Math.round(performance.now()-started),serverGenerationMs:data.generationMs||data.generateMs||null};
   if(token===visualToken){
    log('New unique scene image',metrics);
