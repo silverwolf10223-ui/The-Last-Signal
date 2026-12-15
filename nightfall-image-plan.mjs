@@ -15,7 +15,8 @@ function personAge(body){
   return Number.isInteger(explicit)&&explicit>=1&&explicit<=100?explicit:null;
 }
 function sceneDetails(body){
-  const location=clean(body?.label||'Current saved location',110);
+  const rawLocation=clean(body?.label,110);
+  const location=/^(?:adulthood|childhood|teenage years|age\s*\d+)\b/i.test(rawLocation)?'Use the physical setting described in the current action and composition, not the age/chapter title':rawLocation||'Current saved location';
   const title=clean(body?.title,120);
   const runTitle=clean(body?.story,120);
   const hero=clean(body?.hero||'the protagonist',75);
@@ -74,7 +75,7 @@ export function buildSceneImagePrompt(body={}){
     pose,
     wardrobeRule(s),
     audience,
-    'Preserve each actor’s actions and item ownership. No invented weapons or people.',
+    'Preserve each actor’s actions and item ownership. No invented weapons or people. '+(s.equipment?'Known ownership (only depict objects involved in this action): '+s.equipment.slice(0,250):''),
     s.prior?'Current unchanged physical state: '+s.prior+'.':'',
     'No captions, logos or text. Dynamic cinematic framing, detailed setting, painted shadows.'
   ].filter(Boolean).join(' ').replace(/\\s+/g,' ').slice(0,2900);
