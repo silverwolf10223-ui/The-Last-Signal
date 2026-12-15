@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "904d13da9ef7435d4646f18c5d600fafa37786e9",
-    "run": 49585272550,
-    "automatedTests": 169,
+    "sha": "c7c930aaa958d96ed54c11bbe1fc5c1c19243b32",
+    "run": 49585747868,
+    "automatedTests": 171,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 122,
-  "remainingOrPartial": 168,
+  "provisionalImplemented": 124,
+  "remainingOrPartial": 166,
   "requirements": [
     {
       "id": 1,
@@ -898,7 +898,7 @@
     {
       "id": 158,
       "name": "Clothing weather resistance",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1000,7 +1000,7 @@
     {
       "id": 175,
       "name": "Medical crafting",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1757,21 +1757,28 @@
   "pending": [
     {
       "ids": [
-        158,
-        175
-      ],
-      "commit": "c7c930aaa958d96ed54c11bbe1fc5c1c19243b32",
-      "run": 49585747868,
-      "description": "Clothing warmth, rain protection, persistent wetness, drying and genre-specific medical crafting. Await regression, real UI and migration checks."
-    },
-    {
-      "ids": [
         183,
         187
       ],
       "commit": "2e6fb7c906d154a72fc4d473f1a04fc8ce4dabc2",
       "run": 49586156544,
       "description": "Personal NPC sleep windows, home return and energy recovery; autonomous two-speaker contextual encounters retained in the social menu. Test-backed status pending full automated checks; conversations use offline templates."
+    },
+    {
+      "ids": [
+        273
+      ],
+      "commit": "6dfb6c5d1b0897c21efe97ce9f5d5e1264391ccb",
+      "run": 49586484962,
+      "description": "Rare artifact collections, 8 unique discoveries per campaign, map markers, once-only milestone rewards and save validation. Full automated checks pending."
+    },
+    {
+      "ids": [
+        272
+      ],
+      "commit": "1776b3ed84e898b5bb4b87b1e47ac3aafa5047e1",
+      "run": 49586629726,
+      "description": "One-time earned community reputation rewards paid by local merchant treasury; proximity, completed community expedition and reputation requirements. Full automated checks pending."
     }
   ]
 }
