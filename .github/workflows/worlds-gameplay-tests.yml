@@ -34,6 +34,8 @@ jobs:
           python worlds-next/native.py
           # Exact released content overrides reconstructed textual files.
           unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
           python worlds-gameplay/apply.py
           python worlds-recovery/patch.py
           python -m pip install pillow
@@ -104,39 +106,43 @@ jobs:
           cd project
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
-          node file-render-test.cjs
+          failures=0
+          run_case() { if node "$1"; then echo "PASS suite $1"; else echo "::error::FAILED suite $1"; failures=$((failures+1)); fi; }
+          run_case file-render-test.cjs
           cp ../worlds-movement/touch-test.cjs .
-          node touch-test.cjs
+          run_case touch-test.cjs
           cp ../worlds-living/ui-test.cjs .
-          node ui-test.cjs
+          run_case ui-test.cjs
           cp ../worlds-survival/ui-test.cjs survival-ui-test.cjs
-          node survival-ui-test.cjs
+          run_case survival-ui-test.cjs
           cp ../worlds-foraging/ui-test.cjs foraging-ui-test.cjs
-          node foraging-ui-test.cjs
+          run_case foraging-ui-test.cjs
           cp ../worlds-npcs/ui-test.cjs npc-ui-test.cjs
-          node npc-ui-test.cjs
+          run_case npc-ui-test.cjs
           cp ../worlds-settlement/ui-test.cjs settlement-ui-test.cjs
-          node settlement-ui-test.cjs
+          run_case settlement-ui-test.cjs
           cp ../worlds-progression/ui-test.cjs progression-ui-test.cjs
-          node progression-ui-test.cjs
+          run_case progression-ui-test.cjs
           cp ../worlds-pack/ui-test.cjs pack-ui-test.cjs
-          node pack-ui-test.cjs
+          run_case pack-ui-test.cjs
           cp ../worlds-discovery/ui-test.cjs discovery-ui-test.cjs
-          node discovery-ui-test.cjs
+          run_case discovery-ui-test.cjs
           cp ../worlds-market/ui-test.cjs market-ui-test.cjs
-          node market-ui-test.cjs
+          run_case market-ui-test.cjs
           cp ../worlds-completion/ui-test.cjs systems-ui-test.cjs
-          node systems-ui-test.cjs
+          run_case systems-ui-test.cjs
           cp ../worlds-completion/adventures-ui-test.cjs adventures-ui-test.cjs
-          node adventures-ui-test.cjs
+          run_case adventures-ui-test.cjs
           cp ../worlds-audit/offline-test.cjs .
-          node offline-test.cjs
+          run_case offline-test.cjs
           cp ../worlds-death/ui-test.cjs death-ui-test.cjs
-          node death-ui-test.cjs
+          run_case death-ui-test.cjs
           cp ../worlds-finish/ui-test.cjs access-ui-test.cjs
-          node access-ui-test.cjs
+          run_case access-ui-test.cjs
           cp ../worlds-ready/campaign-ui-test.cjs .
-          node campaign-ui-test.cjs
+          run_case campaign-ui-test.cjs
+          echo "Browser suite failures: $failures"
+          test "$failures" -eq 0
 
       - name: Verify save compatibility with released v0.18
         env:
