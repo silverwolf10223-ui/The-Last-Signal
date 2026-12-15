@@ -2,7 +2,7 @@
 (()=>{
 const M=WorldMovement;
 const cancelSprint=()=>{M.setSprint(s,false);const b=$('nf-sprint');if(b)b.textContent='Sprint';};
-NFOptions.sprint=()=>{if(paused||document.hidden){cancelSprint();return false;}return M.sprinting(s);};
+NFOptions.sprint=()=>{if(paused){cancelSprint();return false;}return M.sprinting(s);};
 $('pauseMenu').addEventListener('click',cancelSprint,true);window.addEventListener('blur',cancelSprint);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSprint();});
 const row=document.createElement('div');row.className='actionrow';row.id='nf-movement-controls';
 const crouch=btn('Sneak',()=>{if(M.crouch(s)){persist();refresh();}}),jump=btn('Jump',()=>{if(!M.jump(s))toast('Cannot jump here.');}),vault=btn('Vault',()=>{if(!M.vault(s,facing))toast('Approach a low fence or gate and face it.');}),ladder=btn('Climb',()=>{if(!M.climb(s))toast('Approach the lookout ladder.');}),swim=btn('Swim',()=>{if(!M.swimming(s))toast('Approach the water.');else persist();}),dive=btn('Dive',()=>{if(!M.dive(s))toast('Enter deep water first.');else persist();}),lock=btn('Lock target',()=>{M.lock(s);refresh();}),takedown=btn('Takedown',()=>{if(M.takedown(s)){toast('Unaware threat defeated.');persist();}else toast('Sneak close to an unaware, weakened threat.');});
