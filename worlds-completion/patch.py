@@ -123,7 +123,7 @@ p=r/'expansion.js'
 edit(p,"if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');","if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');if(root.WorldRenderOptions&&!root.WorldRenderOptions.valid(x))throw Error('Invalid texture settings.');")
 
 p=r/'combat-v2.js'
-edit(p,"if(!e)return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};","if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,reach,damage);if(barrier)return {performed:true,hit:false,text:barrier.remaining>0?barrier.name+' damaged.':barrier.name+' destroyed.'};return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};}")
+edit(p,"if(!e)return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};","if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,a?.range||1.9,damage);if(barrier)return {performed:true,hit:false,text:barrier.remaining>0?barrier.name+' damaged.':barrier.name+' destroyed.'};return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};}")
 
 p=r/'combat-v2.js'
 # Apply boss-specific armor and attack behavior only to expedition guardians.
@@ -141,3 +141,6 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="diagnostics.js"></script><script src="render.js"></script>')
 edit(p,'</body>','<script src="diagnostics-ui.js"></script></body>')
 for n in ['diagnostics.js','diagnostics-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+
+p=r/'combat-v2.js'
+edit(p,"if(auto&&!e)return {performed:false,hit:false,text:'Move closer to a clear target.'};","if(auto&&!e&&!root.Settlement?.barrierTarget(s,f,a?.range||1.9))return {performed:false,hit:false,text:'Move closer to a clear target.'};")
