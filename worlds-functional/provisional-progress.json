@@ -2,16 +2,16 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "2daf91d6336528d2368a2bdceb58a940e0afdff5",
-    "run": 49582910567,
-    "automatedTests": 161,
+    "sha": "23f4ceb77dbb6f3dfcea623d78bf35d2517c71ea",
+    "run": 49584064526,
+    "automatedTests": 164,
     "browserIntegration": "passed",
     "migration": "passed",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 118,
-  "remainingOrPartial": 172,
+  "provisionalImplemented": 120,
+  "remainingOrPartial": 170,
   "requirements": [
     {
       "id": 1,
@@ -1030,7 +1030,7 @@
     {
       "id": 180,
       "name": "NPC trading and bartering",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1462,7 +1462,7 @@
     {
       "id": 252,
       "name": "Trading caravans",
-      "provisionalStatus": "remaining-partial-or-unverified",
+      "provisionalStatus": "implemented-test-backed",
       "originalDescriptionVerified": false
     },
     {
@@ -1754,15 +1754,5 @@
       "originalDescriptionVerified": false
     }
   ],
-  "pending": [
-    {
-      "ids": [
-        180,
-        252
-      ],
-      "commit": "23f4ceb77dbb6f3dfcea623d78bf35d2517c71ea",
-      "run": 49584064526,
-      "description": "Resident purchasing/selling/barter and caravans. Count only after integration and migration checks pass."
-    }
-  ]
+  "pending": []
 }
