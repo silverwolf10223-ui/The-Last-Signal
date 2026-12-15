@@ -123,10 +123,29 @@ jobs:
               assert hashlib.sha256(z.read('assets/bundled-content.zip')).digest()==hashlib.sha256(Path('input/bundled-content.zip').read_bytes()).digest()
               print('PASS: full APK integrity and bundled game content',p.stat().st_size)
           PY
-      - name: Enable Android emulator acceleration
+      - name: Preserve signed APK independently of emulator infrastructure
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-v0.14.1-APK
+          path: output/NightFall-Worlds-v0.14.1.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+  android_install:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NightFall-Worlds-v0.14.1-APK
+          path: output
+      - name: Enable emulator acceleration and inspect disk capacity
         run: |
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
+          df -h
       - name: Install and launch final APK on Android 16
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -134,11 +153,14 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 3072
+          disk-size: 3072M
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none -partition-size 3072
+          emulator-boot-timeout: 420
           disable-animations: true
           script: bash worlds-recovery/install-test.sh
       - name: Publish verified APK only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create worlds-v0.14.1-install output/NightFall-Worlds-v0.14.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.14.1 clean-install APK' --notes 'Rebuilt release package; aligned and v1/v2/v3 signed; Android 16 emulator fresh installation and launch verified. Entire offline content included. No ZIP import. Different signing key from older versions; clean install required. Physical device performance and all 290 features not fully verified.' --prerelease --latest=false
+          gh release create worlds-v0.14.1-install output/NightFall-Worlds-v0.14.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.14.1 clean-install APK' --notes 'Release-signed APK with full offline content. Android 16 emulator clean install and main menu verified. No ZIP import required. Physical device performance and all 290 requested features remain unverified.' --prerelease --latest=false
