@@ -1764,6 +1764,14 @@
       "commit": "5e37668c2d14606ff052fa48a2da07c2af8b2d0b",
       "run": 49587146546,
       "description": "Timed urgent deliveries across 21 regions per genre with item delivery, game-time deadline and persistent reputation penalty. Reputation reward reload test fixture corrected after failed browser run 49586629726; all checks must pass before counting."
+    },
+    {
+      "ids": [
+        152
+      ],
+      "commit": "d0149b760a75f7543bb4738d16d209045770b94b",
+      "run": 49587519518,
+      "description": "Track-based hunting with actual regional prey depletion, equipped weapons and ammunition, energy and durability costs, per-hour cooldown, raw meat cooking and spoilage, and save persistence. Animated roaming wildlife not implemented by this change."
     }
   ]
 }
