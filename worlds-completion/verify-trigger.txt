@@ -1,1 +1,1 @@
-Fix sprint reset on hub and blur; validate full character presets and recover malformed graphics settings; rerun full suite.
+Repair graphics migration patch against v16 source; reset sprint directly on pause; add persistent regional survey reports and reward tests.
