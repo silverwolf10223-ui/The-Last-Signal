@@ -4,8 +4,8 @@ const live=new WeakMap(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function runtime(s){let a=live.get(s);if(!a||a.zone!==s.world.zone){a={zone:s.world.zone,jump:0,cooldown:0,vault:null,lock:null,ladder:null,sprint:false};live.set(s,a);}return a;}
 function clear(s,p){return Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=18&&Math.abs(p.z)<=18&&!I.blocked(s,p.x,p.z)&&!s.walls.some(w=>G.dist(w,p)<.85);}
 function safe(s){return !s.dead&&!I.room(s)&&!S.init(s.world).jail&&!s.world.vehicle?.active;}
-function sprinting(s){const a=runtime(s),sim=S.init(s.world);if(!safe(s)||a.ladder||a.vault||sim.stealth.active||sim.swim.active||I.data(s).stamina<5)a.sprint=false;return a.sprint;}
-function setSprint(s,on){const a=runtime(s);if(!on){a.sprint=false;return true;}if(!safe(s)||a.ladder||a.vault||S.init(s.world).stealth.active||S.init(s.world).swim.active||I.data(s).stamina<20)return false;a.sprint=true;return true;}
+function sprinting(s){const a=runtime(s),sim=S.init(s.world);if(!safe(s)||a.ladder||a.vault||sim.stealth.active||sim.swim.active||I.data(s).stamina<5){if(a.sprint)a.sprintReason='movement constraint';a.sprint=false;}return a.sprint;}
+function setSprint(s,on,reason='toggle'){const a=runtime(s);if(!on){a.sprint=false;a.sprintReason=reason;return true;}if(!safe(s)||a.ladder||a.vault||S.init(s.world).stealth.active||S.init(s.world).swim.active||I.data(s).stamina<20)return false;a.sprint=true;a.sprintReason='enabled';return true;}
 function sprintCost(s,dt,distance){if(!sprinting(s)||!Number.isFinite(dt)||!Number.isFinite(distance)||distance<=.001)return false;const i=I.data(s);i.stamina=Math.max(0,i.stamina-26*clamp(dt,0,.15));if(i.stamina<5)runtime(s).sprint=false;return true;}
 function crouch(s){if(!safe(s)||runtime(s).ladder)return false;const m=S.init(s.world);m.stealth.active=!m.stealth.active;if(m.stealth.active){m.swim.active=false;setSprint(s,false);}return true;}
 function jump(s){const a=runtime(s),m=S.init(s.world),i=I.data(s);if(!safe(s)||a.ladder||a.cooldown>0||m.swim.active||i.stamina<12)return false;i.stamina-=12;a.jump=.62;a.cooldown=.9;return true;}
