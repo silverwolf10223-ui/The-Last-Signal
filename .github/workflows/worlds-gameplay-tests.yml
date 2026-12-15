@@ -49,6 +49,7 @@ jobs:
           python worlds-campaign/patch.py
           python worlds-audit/patch.py
           python worlds-death/patch.py
+          python worlds-finish/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
@@ -62,6 +63,7 @@ jobs:
           cp worlds-campaign/campaign.test.cjs project/tests/
           cp worlds-audit/integrity.test.cjs project/tests/
           cp worlds-death/death.test.cjs project/tests/
+          cp worlds-finish/access.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
