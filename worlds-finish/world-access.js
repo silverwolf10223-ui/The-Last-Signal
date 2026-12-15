@@ -11,7 +11,7 @@ function point(s,p){if(reachable(s,p))return {x:p.x,z:p.z};return nearest(graph(
 function contact(s){return point(s,{x:-2,z:-2});}
 function mission(s){return point(s,{x:s.world.zone%2?8:-8,z:s.world.zone%3===0?7:-7});}
 function protectedPoints(s){const out=[contact(s),mission(s),...I.layout(s).buildings.map(b=>b.door)];const local=s.world.living?.regions?.[s.world.zone];if(local)out.push(...local.sites,local.person);return out;}
-function protectedPlacement(s,p){if(p.room)return false;return protectedPoints(s).some(a=>Math.abs(a.x-p.x)<p.w/2+1.35&&Math.abs(a.z-p.z)<p.d/2+1.35);}
-function repair(s){if(I.room(s))return;for(const e of s.enemies)if(e.hp>0&&!reachable(s,e))Object.assign(e,point(s,e));for(const o of s.objects)if(!reachable(s,o))Object.assign(o,point(s,o));const l=s.world.living?.regions?.[s.world.zone];if(l){for(const a of [...l.sites,l.person])if(!reachable(s,a))Object.assign(a,point(s,a));}if(!reachable(s,s))Object.assign(s,point(s,s));}
+function protectedPlacement(s,p){if(p.room)return false;return protectedPoints(s).some(a=>Math.abs(a.x-p.x)<p.w/2+.75&&Math.abs(a.z-p.z)<p.d/2+.75);}
+function repair(s){if(I.room(s))return;for(const e of s.enemies)if(e.hp>0&&!reachable(s,e))Object.assign(e,point(s,e));for(const o of s.objects)if(!reachable(s,o))Object.assign(o,point(s,o));const l=s.world.living?.regions?.[s.world.zone];if(l){for(const a of [...l.sites,l.person])if(!reachable(s,a))Object.assign(a,point(s,a));}if(I.blocked(s,s.x,s.z)||s.walls.some(w=>G.dist(s,w)<.85))Object.assign(s,point(s,s));}
 const api={reachable,point,contact,mission,protectedPlacement,repair};if(node)module.exports=api;else root.WorldAccess=api;
 })(globalThis);
