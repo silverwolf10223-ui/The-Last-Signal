@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-dialogue-839';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-hq-8411';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
