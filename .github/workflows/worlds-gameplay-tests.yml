@@ -77,6 +77,7 @@ jobs:
           cp worlds-market/market.test.cjs project/tests/
           cp worlds-completion/systems.test.cjs project/tests/
           cp worlds-completion/adventures.test.cjs project/tests/
+          cp worlds-completion/presentation.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
@@ -119,6 +120,8 @@ jobs:
           node market-ui-test.cjs
           cp ../worlds-completion/ui-test.cjs systems-ui-test.cjs
           node systems-ui-test.cjs
+          cp ../worlds-completion/adventures-ui-test.cjs adventures-ui-test.cjs
+          node adventures-ui-test.cjs
           cp ../worlds-audit/offline-test.cjs .
           node offline-test.cjs
           cp ../worlds-death/ui-test.cjs death-ui-test.cjs
