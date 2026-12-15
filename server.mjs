@@ -1,4 +1,5 @@
 import express from "express";
+import { lifeArtworkProfileStatus, warmLifeArtworkProfile } from "./nightfall-life-openai.mjs";
 import OpenAI from "openai";
 import path from "node:path";
 import fs from "node:fs";
@@ -116,7 +117,8 @@ app.get('/api/image-status', (_req, res) => {
     providerBenchmark: fastImageBenchmarkStatus(),
     alternateBenchmarks: alternativeImageBenchmarkStatus(),
     imageBillingMode: 'by-story-mode',
-    lifeImageProvider: fastLifeMode()?'runware:100@1':'gpt-image-2.5-flare',
+    lifeImageProvider: fastLifeMode()?'runware:100@1':lifeArtworkProfileStatus().model,
+    lifeArtProfile:lifeArtworkProfileStatus(),
     lifeImageConfigured: lifeImageProviderReady(),
     dungeonImageProvider: 'runware:100@1',
     lifeImageBudgetRequiresSharedStorage: true,
@@ -1283,6 +1285,7 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`The Last Signal at http://localhost:${port}; serving ${indexPath}`);
   // Do not spend prepaid Runware credits on automatic startup benchmarks.
+  void warmLifeArtworkProfile().catch(()=>{});
 });
 
 

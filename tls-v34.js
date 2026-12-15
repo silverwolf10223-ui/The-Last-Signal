@@ -83,7 +83,7 @@ function boot(){cleanHome();recoverHome();paintCards();paintScene();installAISta
  window.TLSV34={paintCards,paintScene,theme,recoverHome,hideSplash:()=>window.TLSV34HideSplash?.()};
   // This was never loaded by the legacy index, leaving the new artwork engine idle.
   if(!window.TLSVisuals&&!document.querySelector('script[data-nightfall-visuals]')){
-    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-dialogue-839';
+    const artScript=document.createElement('script');artScript.src='/tls-v35-visuals.js?v=nf-hq-8411';
     artScript.dataset.nightfallVisuals='true';
     artScript.onerror=()=>console.warn('NightFall: scene artwork script was not installed');
     document.head.appendChild(artScript);
@@ -830,9 +830,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           const chunk=await reader.read();if(chunk.done)break;
           buffer+=decoder.decode(chunk.value,{stream:true});
           if(buffer.length>50000)throw Error('Online story stream exceeded its size limit');
-          let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line)}
+          let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);accept(line);if(story)break}
+          if(story){reader.cancel().catch(()=>{});break;}
         }
-        buffer+=decoder.decode();if(buffer.trim())accept(buffer);
+        if(!story){buffer+=decoder.decode();if(buffer.trim())accept(buffer); }
       }finally{reader.releaseLock?.()}
       if(!story)throw Error('Online story stream ended before a complete scene.');
       if(story.visualPrompt)onVisual?.(String(story.visualPrompt).slice(0,430));
@@ -954,7 +955,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         speaker:String(data.speaker||previous?.speaker||'Narrator').slice(0,70),
         line:spoken.slice(0,220),text:narrative,playerAction:chosenMode==='Direct'?'':action,playerActionMode:chosenMode,
         directorInstruction:chosenMode==='Direct'?action:'',
-        playerSpace:stableSpace,
+        playerSpace:stableSpace,nfArtRevision:1,
         visualPrompt:visualPlan||
           ('Illustrate the immediate consequence of the player action: '+action+'. '+generated.slice(0,500)),
         dialogue:replies,

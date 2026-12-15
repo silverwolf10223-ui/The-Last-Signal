@@ -1,7 +1,7 @@
 name: NightFall Story stability checks
 on:
   push:
-    branches: [nightfall-story-stability-20261214, nightfall-scene-art-accuracy]
+    branches: [nightfall-story-stability-20261214, nightfall-scene-art-accuracy, nightfall-hq-speed]
   pull_request:
     branches: [main]
     paths:
@@ -10,6 +10,8 @@ on:
       - 'server.mjs'
       - 'tls-v35-visuals.js'
       - 'tls-v34.js'
+      - 'nightfall-character-creator.js'
+      - 'tests/nightfall-hq-speed.test.mjs'
       - 'nightfall-image-plan.mjs'
       - 'tests/nightfall-scene-art-accuracy.test.mjs'
       - 'tests/nightfall-room-continuity.test.mjs'
@@ -25,5 +27,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check server.mjs && node --check nightfall-life-openai.mjs && node --check nightfall-image-budget.mjs && node --check tls-v35-visuals.js && node --check tls-v34.js && node --check nightfall-image-plan.mjs
-      - run: node --test tests/nightfall-life-budget-stability.test.mjs tests/nightfall-fast-life.test.mjs tests/nightfall-room-continuity.test.mjs tests/nightfall-scene-art-accuracy.test.mjs
+      - run: node --check server.mjs && node --check nightfall-life-openai.mjs && node --check nightfall-image-budget.mjs && node --check tls-v35-visuals.js && node --check tls-v34.js && node --check nightfall-image-plan.mjs && node --check nightfall-character-creator.js
+      - run: node --test tests/nightfall-life-budget-stability.test.mjs tests/nightfall-fast-life.test.mjs tests/nightfall-room-continuity.test.mjs tests/nightfall-scene-art-accuracy.test.mjs tests/nightfall-hq-speed.test.mjs

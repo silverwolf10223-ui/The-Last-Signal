@@ -72,8 +72,22 @@ function nameOnly(value){
  const n=trim(value,80).split(/\s[·|—]\s/)[0].replace(/\s+(?:speaks|says)$/i,'').trim();
  return /^(narrator|you|player|system|unknown|narration|story|inner voice)$/i.test(n)?'':n;
 }
+function characterForRun(state,world){
+ const existing=state?.nfVisualIdentity?.playerAvatar;
+ if(existing&&avatarFor(existing.avatarId))return existing;
+ const legacy=state?.character;
+ const selected=legacy&&avatarFor(legacy.avatarId)?legacy:saved();
+ if(!selected||!avatarFor(selected.avatarId))return null;
+ const avatar=avatarFor(selected.avatarId);
+ const record={avatarId:avatar.id,gender:avatar.gender,name:trim(state?.character?.name||state?.playerName||selected.name,40),look:avatar.look};
+ if(state){
+  if(!state.nfVisualIdentity||typeof state.nfVisualIdentity!=='object')state.nfVisualIdentity={version:3,seed:hash((world?.id||'story')+'|'+Date.now()+'|'+Math.random()),actors:{}};
+  state.nfVisualIdentity.playerAvatar=record;
+ }
+ return record;
+}
 function bible({world,scene,state}={}){
- const character=saved(),story=world||{},text=[scene?.text,scene?.nfNow,scene?.line,scene?.title].join(' ');
+ const story=world||{},character=characterForRun(state,story),text=[scene?.text,scene?.nfNow,scene?.visualPrompt,scene?.line,scene?.title].join(' ');
  const all=[],seen=new Set();
  function add(raw,description,label){
   const name=nameOnly(raw),key=name.toLowerCase().replace(/^the\s+/,'');
@@ -85,7 +99,7 @@ function bible({world,scene,state}={}){
   add(name,appearance({...character,name})+
    '; age-appropriate clothing changes are allowed; face and other identifying features remain the same','PLAYER '+name);
  }
- for(const raw of [story.hero,scene?.speaker]){
+ for(const raw of [character?null:story.hero,scene?.speaker,...(Array.isArray(scene?.dialogue)?scene.dialogue.map(d=>d?.speaker):[])]){
   const name=nameOnly(raw);
   if(!name||/^(?:Protagonist|Narrator)$/i.test(name))continue;
   if(character&&name.toLowerCase()===character.name.toLowerCase()){add(name,appearance(character));continue}
@@ -177,6 +191,6 @@ function updateName(name){
  p.name=trim(name,40);try{localStorage.setItem(KEY,JSON.stringify(p))}catch(_){return false}
  window.dispatchEvent(new Event('nightfall:character-ready'));return true;
 }
-window.NightFallCharacter={version:'8.0',get:saved,appearance:()=>appearance(saved()),bible,open,ensure,updateName};
+window.NightFallCharacter={version:'8.1',get:saved,forRun:characterForRun,appearance:()=>appearance(saved()),bible,open,ensure,updateName};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensure,{once:true});else ensure();
 })();

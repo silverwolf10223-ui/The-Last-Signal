@@ -7,7 +7,33 @@ const RESERVE_CENTS=10; // At most 100 reserved Life images per UTC month.
 const STREAM_MODEL='gpt-image-2.5-flare';
 const IMAGE_SIZE='768x1152';
 const IMAGE_FORMAT='jpeg';
-const IMAGE_COMPRESSION=90;
+const IMAGE_COMPRESSION=86; // Preserve phone-size detail while reducing transfer bytes.
+// Opt-in trial: no untested model silently replaces the known-good renderer.
+const trialModel='gpt-image-2.6-flare';
+let trialReady=false,trialCheckedAt=0,trialCheck=null;
+const trialRequested=()=>process.env.NIGHTFALL_LIFE_ART_PROFILE==='flare26-balanced';
+export function lifeArtworkProfile(){
+ const trial=trialRequested()&&trialReady;
+ return trial?{model:trialModel,size:'1024x1536',quality:'medium',complexity:'medium',output_format:'jpeg',output_compression:IMAGE_COMPRESSION,stream:true,partial_images:1}:{model:STREAM_MODEL,size:IMAGE_SIZE,quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,stream:true,partial_images:1};
+}
+export function lifeArtworkProfileStatus(){const p=lifeArtworkProfile();return {model:p.model,quality:p.quality,size:p.size,trialRequested:trialRequested(),trialReady};}
+// Model access probe is non-generative and never reserves or spends an image.
+export async function warmLifeArtworkProfile(){
+ if(!trialRequested()||!process.env.OPENAI_API_KEY)return false;
+ if(trialCheckedAt&&Date.now()-trialCheckedAt<3600000)return trialReady;
+ if(trialCheck)return trialCheck;
+ trialCheck=(async()=>{
+  try{
+   const r=await fetch('https://api.openai.com/v1/models/'+trialModel,{headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY},signal:AbortSignal.timeout(3500)});
+   trialReady=r.ok;
+   await r.body?.cancel?.().catch(()=>{});
+  }catch(_){trialReady=false}
+  trialCheckedAt=Date.now();
+  console.info('NightFall Life art profile',lifeArtworkProfileStatus());
+  return trialReady;
+ })();
+ try{return await trialCheck}finally{trialCheck=null}
+}
 const EXPIRE_SECONDS=120*24*60*60;
 const RESERVE_SCRIPT=`
 local spent = tonumber(redis.call('GET', KEYS[1]) or '0')
@@ -66,7 +92,7 @@ function budgetFailure(error){
 }
 export async function getLifeImageBudget(){
   if(!lifeBudgetReady())throw Object.assign(Error('Capped artwork is not configured'),{status:503});
-  try{return budget(await command(['GET',monthKey()]))}
+  try{return budget(await command(['GET',monthKey()]),lifeArtworkProfile().model===STREAM_MODEL?RESERVE_CENTS:20)}
   catch(error){throw budgetFailure(error)}
 }
 
@@ -117,8 +143,14 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
  if(typeof prompt!=='string'||prompt.trim().length<10)throw Object.assign(Error('A meaningful Life scene is required.'),{status:400,code:'invalid_scene'});
  if(typeof onImage!=='function')throw Error('Image stream receiver required');
  if(!isLifeImageReady())throw Object.assign(Error('OpenAI Life artwork needs the server API key and durable monthly budget storage configured.'),{status:503,code:'life_not_configured'});
- let allowance=await reserveImage(req);
  const started=Date.now();
+ if(trialRequested()&&!trialCheckedAt)await warmLifeArtworkProfile();
+ const profile=lifeArtworkProfile();
+ // Reserve before any paid call, including the optional higher-detail profile.
+ // Conservative reservations are not actual provider-side billing ceilings.
+ const reservation=profile.model===STREAM_MODEL?RESERVE_CENTS:20;
+ let allowance=await reserveImage(req,reservation);
+ const reservedAt=Date.now();
  let response;
  let usedSafeFallback=false,emittedImage=false;
  try{
@@ -127,9 +159,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
      response=await fetch('https://api.openai.com/v1/images/generations',{
        method:'POST',
        headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
-       body:JSON.stringify({model:STREAM_MODEL,prompt:picturePrompt.slice(0,4400),size:IMAGE_SIZE,
-         quality:'low',output_format:IMAGE_FORMAT,output_compression:IMAGE_COMPRESSION,
-         stream:true,partial_images:1}),
+       body:JSON.stringify({...profile,prompt:picturePrompt.slice(0,4400)}),
        signal:AbortSignal.timeout(90000)
      });
      if(response.ok)break;
@@ -138,7 +168,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
      const safer=String(options.safeFallbackPrompt||'').trim();
      if(attempt===0&&failure.code==='content_filtered'&&safer.length>=80&&safer.length<=2900&&safer!==picturePrompt){
        // Reserve this second paid attempt independently; never bypass the Life monthly cap.
-       allowance=await reserveImage(req);
+       allowance=await reserveImage(req,reservation);
        usedSafeFallback=true;
        picturePrompt=safer;
        console.info('NightFall Life: one non-explicit scene-art retry reserved');
@@ -167,7 +197,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
       if(kind==='partial'&&firstPreviewMs===null)firstPreviewMs=elapsedMs;
       if(kind==='final')finalImage=true;
       await onImage({kind,image:'data:image/'+format+';base64,'+event.b64_json,
-        generationMs:elapsedMs,firstPreviewMs,engine:STREAM_MODEL,billingMode:'openai-capped',
+        generationMs:elapsedMs,budgetMs:reservedAt-started,firstPreviewMs,engine:profile.model,billingMode:'openai-capped',
         ...(kind==='final'?{budget:allowance}: {})});
       emittedImage=true;
     };
@@ -180,7 +210,7 @@ export async function streamLifeImage(prompt,req,onImage,options={}){
     buffer+=decoder.decode();
     if(buffer.trim())await processEvent(buffer);
     if(!finalImage)throw Error('Provider finished without a final image');
-    console.info('NightFall image stream timing',{model:STREAM_MODEL,firstPreviewMs,totalMs:Date.now()-started,provider:'openai'});
+    console.info('NightFall image stream timing',{model:profile.model,quality:profile.quality,budgetMs:reservedAt-started,firstPreviewMs,totalMs:Date.now()-started,provider:'openai'});
     return {generationMs:Date.now()-started,firstPreviewMs};
   }catch(error){
     const safer=String(options.safeFallbackPrompt||'').trim();
