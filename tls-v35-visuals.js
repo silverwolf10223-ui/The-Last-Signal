@@ -226,7 +226,7 @@ function currentRunTitle(w){
  }catch(_){}
  return String(w?.title||'Current story').slice(0,120);
 }
-function sceneKey(w,scene,sceneData,progress={}){const content=[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||''].join('|');let hash=2166136261;
+function sceneKey(w,scene,sceneData,progress={}){const content=(sceneData?.nfArtRevision===1?[sceneData.title,sceneData.label,sceneData.line,sceneData.text,sceneData.visualPrompt]:[sceneData?.title,sceneData?.label,sceneData?.line,sceneData?.text,progress?.lastDecision?.at||'start',progress?.count||0,progress?.sceneDirection||'']).join('|');let hash=2166136261;
  for(let i=0;i<content.length;i++)hash=Math.imul(hash^content.charCodeAt(i),16777619);return (currentRunKey()||'legacy')+'|'+w.id+'|'+scene+'|'+(hash>>>0).toString(36);
 }
 function accessCode(){
@@ -355,7 +355,7 @@ function prefetchForAction({sceneId,visualPrompt,finalScene,playerSpace,action,a
  const payload={
    storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
    story:currentRunTitle(w),genre:w.genre,hero:s.character?.name||w.hero,
-   heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
+   heroGender:String(window.NightFallCharacter?.forRun?.(s,w)?.gender||s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
    previousNarrative:String(scene.nfNow||scene.text||'').slice(-1000),previousLabel:String(scene.label||'').slice(0,90),
     mood:scene.mood||w.tone,scene:sceneId,playerSpace:playerSpace||s.nfPlayerSpace||scene.playerSpace||null,
    label:finalScene.label,title:finalScene.title,
@@ -528,7 +528,7 @@ async function paint(){if(!document.body.classList.contains('playing'))return;
     ...(reference?{imageReference:reference}:{}),
     key,storyId:w.id,storyAge:w.id==='nightfall-my-life'?(Number(s.nfLife?.age)||18):null,
     story:currentRunTitle(w),genre:w.genre,hero:s.character?.name||w.hero,
-    heroGender:String(s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
+    heroGender:String(window.NightFallCharacter?.forRun?.(s,w)?.gender||s.character?.gender||window.NightFallCharacter?.get?.()?.gender||'').slice(0,12),
     previousNarrative:before?.narrative||'',previousLabel:before?.label||'',mood:scene.mood||w.tone,scene:id,label:scene.label,title:scene.title,
     playerSpace:scene.playerSpace||s.nfPlayerSpace||null,
     speaker:scene.speaker,line:scene.line,narrative:String(scene.nfNow||scene.text||'').slice(0,1900),beat:s.count||0,
