@@ -1,0 +1,7 @@
+'use strict';
+(()=>{
+const R=CampaignResolution;
+function epilogue(){const p=panel('Campaign resolution'),x=R.state(s);if(!R.complete(s)){para(p,'Complete the main story first.');}else if(x.ending){const q=R.choices[s.world.genre][x.ending.id];para(p,q.name);para(p,q.description);para(p,'Reputation +'+x.ending.rep+' · '+x.ending.regions.length+' affected regions. Your world remains open to explore.');}else{para(p,'Your decision is permanent. Speak to your main contact in the final region when the area is safe.');for(const q of R.options(s)){para(p,q.name+' · '+q.description);para(p,'Cost: '+(Object.entries(q.cost).map(([id,n])=>n+' '+Catalog.items[id].name).join(' + ')||'None')+' · Reputation +'+q.rep);const b=btn('Choose '+q.name,()=>{if(R.decide(s,q.id)){persist();epilogue();}else toast('Requirements not met.');});b.disabled=!q.available;p.append(b);}}p.append(btn('Return to journal',()=>questJournal()),btn('Return to world',closePanel));}
+const j=questJournal;questJournal=function(){j();if(R.complete(s))$('panel').prepend(btn(R.ending(s)?'View campaign resolution':'Resolve campaign ending',epilogue));};$('journal').onclick=questJournal;
+const c=conversation;conversation=function(id,...args){c(id,...args);if(id==='contact'&&R.complete(s)&&R.near(s))$('panel').append(btn(R.ending(s)?'Discuss our final decision':'Decide what comes next',epilogue));};hub(true);
+})();

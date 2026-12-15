@@ -1,5 +1,5 @@
 {
-  "source": "User confirmed 290 dot options, December 14 2026",
+  "source": "Confirmed selection IDs 1–300 excluding 17,34,65,74,76,81,83,86,99,100; feature names are a reconstructed engineering backlog, not verified against original dot wording.",
   "excluded": [
     17,
     34,
@@ -12,1457 +12,1747 @@
     99,
     100
   ],
-  "releasePolicy": "No user ZIP/APK until functional acceptance and regression tests; visual improvements later without dropping selected requirements",
+  "releasePolicy": "No user ZIP/APK until functional acceptance and regression tests; visual improvements later without dropping selected requirements; exact original numbered descriptions must be recovered and cross-checked before claiming all 290 are integrated.",
   "requirements": [
     {
       "id": 1,
       "name": "Prevent startup crashes",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 2,
       "name": "Startup loading screen with actual progress",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 3,
       "name": "Automatic graphics recovery mode",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 4,
       "name": "Fix memory leaks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 5,
       "name": "Distance-based level of detail (LOD)",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 6,
       "name": "Higher rendering resolution when zoomed in",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 7,
       "name": "Lower rendering resolution when zoomed out",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 8,
       "name": "Adaptive FPS optimization",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 9,
       "name": "30 FPS and 60 FPS options",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 10,
       "name": "Adjustable texture quality",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 11,
       "name": "Adjustable shadow quality",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 12,
       "name": "Adjustable render distance",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 13,
       "name": "Low, medium, high and ultra presets",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 14,
       "name": "Background rendering suspension",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 15,
       "name": "Sequential asset loading",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 16,
       "name": "Optimized character texture memory",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 18,
       "name": "Persistent crash reports",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 19,
       "name": "Automatic save recovery",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 20,
       "name": "Real-time CPU, GPU and RAM diagnostics",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 21,
       "name": "Fix backward step before walking",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 22,
       "name": "Natural walking animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 23,
       "name": "Natural running animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 24,
       "name": "Smooth acceleration and stopping",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 25,
       "name": "Responsive directional movement",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 26,
       "name": "Realistic turning animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 27,
       "name": "Sprint button",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 28,
       "name": "Crouching and sneaking",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 29,
       "name": "Jumping",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 30,
       "name": "Vaulting over obstacles",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 31,
       "name": "Climbing ladders",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 32,
       "name": "Swimming animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 33,
       "name": "Walking on uneven terrain",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 35,
       "name": "Close-up character inspection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 36,
       "name": "Extended zoom-out range",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 37,
       "name": "Adjustable camera sensitivity",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 38,
       "name": "Camera collision prevention",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 39,
       "name": "Lock-on camera during combat",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 40,
       "name": "Customizable joystick size and placement",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 41,
       "name": "Male and female adult characters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 42,
       "name": "Realistic full-body character preview",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 43,
       "name": "Face shape customization",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 44,
       "name": "Eye shape customization",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 45,
       "name": "Eye color selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 46,
       "name": "Hair style selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 47,
       "name": "Hair color selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 48,
       "name": "Skin tone selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 49,
       "name": "Height adjustment",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 50,
       "name": "Body build adjustment",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 51,
       "name": "Muscle definition adjustment",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 52,
       "name": "Body proportion customization",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 53,
       "name": "Facial hair selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 54,
       "name": "Scars and birthmarks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 55,
       "name": "Tattoos",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 56,
       "name": "Starting clothing selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 57,
       "name": "Voice selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 58,
       "name": "Character background selection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 59,
       "name": "Starting personality traits",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 60,
       "name": "Save and reuse character presets",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 61,
       "name": "Replace remaining geometric placeholder characters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 62,
       "name": "High-quality realistic faces",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 63,
       "name": "Detailed hands and fingers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 64,
       "name": "Natural facial expressions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 66,
       "name": "Realistic hair materials",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 67,
       "name": "Detailed clothing textures",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 68,
       "name": "Visible equipped backpacks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 69,
       "name": "Visible armor and accessories",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 70,
       "name": "Realistic environmental lighting",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 71,
       "name": "Soft dynamic shadows",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 72,
       "name": "Reflective water surfaces",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 73,
       "name": "Detailed grass and vegetation",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 75,
       "name": "Realistic dirt and asphalt roads",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 77,
       "name": "Detailed furniture and interiors",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 78,
       "name": "Atmospheric fog and distant mountains",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 79,
       "name": "Realistic sunrise and sunset",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 80,
       "name": "Graphics matching approved NightFall concept art as closely as hardware permits",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 82,
       "name": "Story-driven introductory sequence",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 84,
       "name": "Meaningful long-term progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 85,
       "name": "Rewards that improve actual gameplay",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 87,
       "name": "Exploration with meaningful discoveries",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 88,
       "name": "Interactive environmental objects",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 89,
       "name": "Context-sensitive interaction prompts",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 90,
       "name": "Consequences for failed objectives",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 91,
       "name": "Multiple ways to complete missions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 92,
       "name": "Realistic difficulty progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 93,
       "name": "Optional difficulty settings",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 94,
       "name": "Checkpoint system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 95,
       "name": "Useful quest journal",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 96,
       "name": "Random encounters with consequences",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 97,
       "name": "Unlockable gameplay mechanics",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 98,
       "name": "Region-specific activities",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 101,
       "name": "Larger explorable local maps",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 102,
       "name": "Detailed interactive world atlas",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 103,
       "name": "Unique handcrafted settlements",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 104,
       "name": "Abandoned cities",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 105,
       "name": "Underground bunkers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 106,
       "name": "Explorable hospitals",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 107,
       "name": "Abandoned military outposts",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 108,
       "name": "Mountain regions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 109,
       "name": "Dense forests",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 110,
       "name": "Lakes and rivers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 111,
       "name": "Swamps and wetlands",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 112,
       "name": "Explorable caves",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 113,
       "name": "Industrial complexes",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 114,
       "name": "Abandoned farms",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 115,
       "name": "Hidden secret locations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 116,
       "name": "Map discovery and fog of war",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 117,
       "name": "Custom map markers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 118,
       "name": "Waypoint route guidance",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 119,
       "name": "Unlockable safehouse fast travel",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 120,
       "name": "Seamless neighboring region transitions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 121,
       "name": "Responsive melee combat",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 122,
       "name": "Directional attacks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 123,
       "name": "Light and heavy attacks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 124,
       "name": "Weapon-specific animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 125,
       "name": "Blocking",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 126,
       "name": "Timed parrying",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 127,
       "name": "Directional dodging",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 128,
       "name": "Stamina-based combat",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 129,
       "name": "Weapon reach and collision",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 130,
       "name": "Enemy attack telegraphs",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 131,
       "name": "Enemy stagger reactions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 132,
       "name": "Environmental combat interactions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 133,
       "name": "Realistic enemy pursuit",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 134,
       "name": "Stealth takedowns",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 135,
       "name": "Ranged weapon combat",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 136,
       "name": "Reloading animations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 137,
       "name": "Ammunition management",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 138,
       "name": "Companion combat assistance",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 139,
       "name": "Unique boss encounters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 140,
       "name": "Balanced enemy difficulty",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 141,
       "name": "Hunger system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 142,
       "name": "Thirst system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 143,
       "name": "Fatigue and sleep",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 144,
       "name": "Body temperature",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 145,
       "name": "Weather exposure",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 146,
       "name": "Bleeding and wounds",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 147,
       "name": "Infection system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 148,
       "name": "Medical treatment",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 149,
       "name": "Food spoilage",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 150,
       "name": "Cooking meals",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 151,
       "name": "Water purification",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 152,
       "name": "Hunting wildlife",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 153,
       "name": "Fishing",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 154,
       "name": "Gathering medicinal plants",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 155,
       "name": "Camping",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 156,
       "name": "Fire warmth",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 157,
       "name": "Shelter protection",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 158,
       "name": "Clothing weather resistance",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 159,
       "name": "Realistic recovery times",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 160,
       "name": "Optional hardcore survival mode",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 161,
       "name": "Visual item inventory",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 162,
       "name": "Stackable items",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 163,
       "name": "Inventory search",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 164,
       "name": "Item sorting and filters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 165,
       "name": "Equipment slots",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 166,
       "name": "Backpack capacity upgrades",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 167,
       "name": "Item weight system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 168,
       "name": "Item durability",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 169,
       "name": "Weapon maintenance",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 170,
       "name": "Armor repair",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 171,
       "name": "Crafting recipes",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 172,
       "name": "Discoverable crafting blueprints",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 173,
       "name": "Workbench crafting",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 174,
       "name": "Cooking stations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 175,
       "name": "Medical crafting",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 176,
       "name": "Equipment upgrades",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 177,
       "name": "Item rarity levels",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 178,
       "name": "Legendary equipment",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 179,
       "name": "Persistent storage containers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 180,
       "name": "NPC trading and bartering",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 181,
       "name": "Persistent individual NPC identities",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 182,
       "name": "NPC daily routines",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 183,
       "name": "NPC sleeping schedules",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 184,
       "name": "NPC occupations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 185,
       "name": "NPC-owned inventories",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 186,
       "name": "NPC resource gathering",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 187,
       "name": "Independent NPC conversations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 188,
       "name": "NPC friendships and rivalries",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 189,
       "name": "NPC faction membership",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 190,
       "name": "NPC reputation tracking",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 191,
       "name": "NPC reactions to player actions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 192,
       "name": "NPCs remembering player promises",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 193,
       "name": "NPC injuries and recovery",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 194,
       "name": "Permanent NPC deaths",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 195,
       "name": "Recruitable companions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 196,
       "name": "Companion equipment management",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 197,
       "name": "Companion commands",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 198,
       "name": "Companions with personal goals",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 199,
       "name": "Hidden recruitable characters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 200,
       "name": "NPC rescue missions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 201,
       "name": "Original NightFall-style conversation screen",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 202,
       "name": "Free-text dialogue input",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 203,
       "name": "Context-aware dialogue responses",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 204,
       "name": "Permanent conversation memory",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 205,
       "name": "Character-specific personalities",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 206,
       "name": "Natural emotional reactions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 207,
       "name": "Hidden relationship statuses",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 208,
       "name": "Friendship progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 209,
       "name": "Trust progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 210,
       "name": "Adult romance progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 211,
       "name": "Slow-burn relationship development",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 212,
       "name": "Meaningful disagreements",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 213,
       "name": "Apologies and reconciliation",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 214,
       "name": "Gift giving",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 215,
       "name": "Remembered anniversaries and events",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 216,
       "name": "Companion loyalty",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 217,
       "name": "Relationship-dependent quests",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 218,
       "name": "Adult marriage system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 219,
       "name": "Shared homes with partners",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 220,
       "name": "Character-specific offline voices",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 221,
       "name": "Complete apocalypse campaign",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 222,
       "name": "Complete medieval fantasy campaign",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 223,
       "name": "Complete modern life campaign",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 224,
       "name": "Long branching main storylines",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 225,
       "name": "Distinct campaign introductions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 226,
       "name": "Unique campaign endings",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 227,
       "name": "Secret alternate endings",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 228,
       "name": "Permanent story consequences",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 229,
       "name": "Character-specific side stories",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 230,
       "name": "Faction questlines",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 231,
       "name": "Mystery investigations",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 232,
       "name": "Survivor rescue storylines",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 233,
       "name": "Settlement defense storylines",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 234,
       "name": "Exploration-driven quests",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 235,
       "name": "Companion backstory missions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 236,
       "name": "Moral dilemmas",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 237,
       "name": "Dynamic quest outcomes",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 238,
       "name": "Time-sensitive missions",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 239,
       "name": "Post-campaign free roam",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 240,
       "name": "Completely isolated story saves",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 241,
       "name": "Buildable player shelters",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 242,
       "name": "Placeable furniture",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 243,
       "name": "Upgradeable walls and doors",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 244,
       "name": "Storage room construction",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 245,
       "name": "Garden construction",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 246,
       "name": "Farmable crops",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 247,
       "name": "Defensive structures",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 248,
       "name": "Settlement development",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 249,
       "name": "Recruit settlers",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 250,
       "name": "Assign settlement jobs",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 251,
       "name": "Settlement resource production",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 252,
       "name": "Trading caravans",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 253,
       "name": "Dynamic faction conflicts",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 254,
       "name": "Changing regional control",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 255,
       "name": "Day and night cycles",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 256,
       "name": "Changing seasons",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 257,
       "name": "Dynamic weather",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 258,
       "name": "Wildlife migration",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 259,
       "name": "Persistent environmental changes",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 260,
       "name": "Story-related vehicle sequences",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 261,
       "name": "Character experience and levels",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 262,
       "name": "Detailed skill trees",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 263,
       "name": "Strength progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 264,
       "name": "Agility progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 265,
       "name": "Endurance progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 266,
       "name": "Intelligence progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 267,
       "name": "Survival skill progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 268,
       "name": "Crafting skill progression",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 269,
       "name": "Combat specialization",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 270,
       "name": "Unlockable character perks",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 271,
       "name": "Meaningful character backgrounds",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 272,
       "name": "Reputation rewards",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 273,
       "name": "Rare collectible discoveries",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 274,
       "name": "Achievement system",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 275,
       "name": "Fantasy-exclusive spellcasting",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 276,
       "name": "Upgradeable fantasy spells",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 277,
       "name": "Mana management",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 278,
       "name": "Fantasy dungeons",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 279,
       "name": "Unique legendary quests",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 280,
       "name": "Modern campaign jobs and businesses",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 281,
       "name": "Professional animated main menu",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 282,
       "name": "Redesigned pause menu",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 283,
       "name": "Character equipment screen",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 284,
       "name": "Polished settings screen",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 285,
       "name": "Customizable gameplay HUD",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 286,
       "name": "Adjustable interface transparency",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 287,
       "name": "Interactive map legend",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 288,
       "name": "Dedicated relationship menu",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 289,
       "name": "Quest objective tracker",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 290,
       "name": "Multiple named save slots",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 291,
       "name": "Save thumbnails",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 292,
       "name": "Automatic backups",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 293,
       "name": "Realistic footsteps",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 294,
       "name": "Environmental ambient sounds",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 295,
       "name": "Weather sound effects",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 296,
       "name": "Weapon-specific sound effects",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 297,
       "name": "Dynamic background music",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 298,
       "name": "Separate audio volume controls",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 299,
       "name": "Admin item and spell catalog",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     },
     {
       "id": 300,
       "name": "Admin testing, reset and diagnostics tools",
-      "acceptance": "unverified"
+      "acceptance": "unverified",
+      "sourceVerified": false
     }
   ]
 }
