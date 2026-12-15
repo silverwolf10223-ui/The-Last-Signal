@@ -99,3 +99,10 @@ anchor='if(player.mixer){player.mixer.update(view.paused?0:dt);'
 assert anchor in s
 s=s.replace(anchor,'applyAppearance(player,st);'+anchor,1)
 p.write_text(s)
+
+p=r/'expansion.js'
+edit(p,"if(root.WorldAppearance&&!root.WorldAppearance.valid(x))throw Error('Invalid character appearance.');","if(root.WorldAppearance&&!root.WorldAppearance.valid(x))throw Error('Invalid character appearance.');if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="epilogue.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="epilogue-ui.js"></script></body>')
+for n in ['epilogue.js','epilogue-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
