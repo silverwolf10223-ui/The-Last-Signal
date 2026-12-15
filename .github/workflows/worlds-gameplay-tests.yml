@@ -1,13 +1,13 @@
-name: NightFall v0.18 combat and dialogue
+name: NightFall functional completion - internal tests only
 on:
   push:
-    branches: [worlds-movement-fix]
+    branches: [worlds-functional-completion]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   apk:
-    if: github.ref == 'refs/heads/worlds-movement-fix'
+    if: github.ref == 'refs/heads/worlds-functional-completion'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -41,11 +41,14 @@ jobs:
           python worlds-movement/polish.py
           python worlds-living/patch.py
           python worlds-quality/patch.py
+          python worlds-functional/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
           cp worlds-living/living.test.cjs project/tests/
           cp worlds-quality/quality.test.cjs project/tests/
+          cp worlds-functional/functional.test.cjs project/tests/
+          node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
           npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
@@ -69,37 +72,3 @@ jobs:
           node touch-test.cjs
           cp ../worlds-living/ui-test.cjs .
           node ui-test.cjs
-      - name: Build full content v20 ZIP for installed APK
-        run: |
-          python - <<'PY'
-          import pathlib,hashlib,json,zipfile
-          r=pathlib.Path('project/android/app/src/main/assets')
-          files={p.relative_to(r).as_posix():p for p in sorted(r.rglob('*')) if p.is_file() and p.name!='manifest.json'}
-          m={'game':'nightfall-worlds','format':1,'version':20,'files':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()}}
-          assert len([n for n in files if n.startswith('visual/models/')])==11
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.18-Update.zip','w',compression=zipfile.ZIP_STORED,allowZip64=False) as z:
-            z.writestr('manifest.json',json.dumps(m,separators=(',',':')))
-            for n,p in files.items():z.write(p,n)
-          with zipfile.ZipFile('output/NightFall-Worlds-v0.18-Update.zip') as z:
-            assert z.testzip() is None
-            assert all(i.compress_type==zipfile.ZIP_STORED and not i.flag_bits&8 for i in z.infolist())
-          PY
-          cat >/tmp/Verify.java <<'JAVA'
-          import com.nightfall.survival.LargeUpdate;
-          import java.io.*;
-          public class Verify { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS shipped Android ZIP extractor");}}
-          JAVA
-          mkdir -p /tmp/nfcheck extracted
-          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/Verify.java
-          java -Xmx32m -cp /tmp/nfcheck Verify output/NightFall-Worlds-v0.18-Update.zip extracted
-          python - <<'PY'
-          import hashlib,json,pathlib
-          r=pathlib.Path('extracted');m=json.loads((r/'manifest.json').read_text());assert m['version']==20
-          for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
-          print('PASS all extracted asset checksums')
-          PY
-      - name: Publish ZIP only, no APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create worlds-v0.18-update output/NightFall-Worlds-v0.18-Update.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NightFall Worlds v0.18 combat and dialogue refinement' --notes 'Content v20. Full uncompressed ZIP for v0.15 large importer. Assisted combat targeting, heavy attack input fix, hold attack, enemy health/windup feedback, mission-aware and injury-aware dialogue, recorded turn-ins. Previous living world changes retained. Browser and Java extractor tested. Actual phone performance and full 290-feature scope not verified. No APK or reinstall required.' --prerelease --latest=false

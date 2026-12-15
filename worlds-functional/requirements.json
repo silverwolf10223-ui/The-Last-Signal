@@ -1,0 +1,1468 @@
+{
+  "source": "User confirmed 290 dot options, December 14 2026",
+  "excluded": [
+    17,
+    34,
+    65,
+    74,
+    76,
+    81,
+    83,
+    86,
+    99,
+    100
+  ],
+  "releasePolicy": "No user ZIP/APK until functional acceptance and regression tests; visual improvements later without dropping selected requirements",
+  "requirements": [
+    {
+      "id": 1,
+      "name": "Prevent startup crashes",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 2,
+      "name": "Startup loading screen with actual progress",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 3,
+      "name": "Automatic graphics recovery mode",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 4,
+      "name": "Fix memory leaks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 5,
+      "name": "Distance-based level of detail (LOD)",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 6,
+      "name": "Higher rendering resolution when zoomed in",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 7,
+      "name": "Lower rendering resolution when zoomed out",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 8,
+      "name": "Adaptive FPS optimization",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 9,
+      "name": "30 FPS and 60 FPS options",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 10,
+      "name": "Adjustable texture quality",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 11,
+      "name": "Adjustable shadow quality",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 12,
+      "name": "Adjustable render distance",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 13,
+      "name": "Low, medium, high and ultra presets",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 14,
+      "name": "Background rendering suspension",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 15,
+      "name": "Sequential asset loading",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 16,
+      "name": "Optimized character texture memory",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 18,
+      "name": "Persistent crash reports",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 19,
+      "name": "Automatic save recovery",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 20,
+      "name": "Real-time CPU, GPU and RAM diagnostics",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 21,
+      "name": "Fix backward step before walking",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 22,
+      "name": "Natural walking animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 23,
+      "name": "Natural running animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 24,
+      "name": "Smooth acceleration and stopping",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 25,
+      "name": "Responsive directional movement",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 26,
+      "name": "Realistic turning animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 27,
+      "name": "Sprint button",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 28,
+      "name": "Crouching and sneaking",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 29,
+      "name": "Jumping",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 30,
+      "name": "Vaulting over obstacles",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 31,
+      "name": "Climbing ladders",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 32,
+      "name": "Swimming animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 33,
+      "name": "Walking on uneven terrain",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 35,
+      "name": "Close-up character inspection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 36,
+      "name": "Extended zoom-out range",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 37,
+      "name": "Adjustable camera sensitivity",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 38,
+      "name": "Camera collision prevention",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 39,
+      "name": "Lock-on camera during combat",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 40,
+      "name": "Customizable joystick size and placement",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 41,
+      "name": "Male and female adult characters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 42,
+      "name": "Realistic full-body character preview",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 43,
+      "name": "Face shape customization",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 44,
+      "name": "Eye shape customization",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 45,
+      "name": "Eye color selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 46,
+      "name": "Hair style selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 47,
+      "name": "Hair color selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 48,
+      "name": "Skin tone selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 49,
+      "name": "Height adjustment",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 50,
+      "name": "Body build adjustment",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 51,
+      "name": "Muscle definition adjustment",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 52,
+      "name": "Body proportion customization",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 53,
+      "name": "Facial hair selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 54,
+      "name": "Scars and birthmarks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 55,
+      "name": "Tattoos",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 56,
+      "name": "Starting clothing selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 57,
+      "name": "Voice selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 58,
+      "name": "Character background selection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 59,
+      "name": "Starting personality traits",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 60,
+      "name": "Save and reuse character presets",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 61,
+      "name": "Replace remaining geometric placeholder characters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 62,
+      "name": "High-quality realistic faces",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 63,
+      "name": "Detailed hands and fingers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 64,
+      "name": "Natural facial expressions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 66,
+      "name": "Realistic hair materials",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 67,
+      "name": "Detailed clothing textures",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 68,
+      "name": "Visible equipped backpacks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 69,
+      "name": "Visible armor and accessories",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 70,
+      "name": "Realistic environmental lighting",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 71,
+      "name": "Soft dynamic shadows",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 72,
+      "name": "Reflective water surfaces",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 73,
+      "name": "Detailed grass and vegetation",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 75,
+      "name": "Realistic dirt and asphalt roads",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 77,
+      "name": "Detailed furniture and interiors",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 78,
+      "name": "Atmospheric fog and distant mountains",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 79,
+      "name": "Realistic sunrise and sunset",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 80,
+      "name": "Graphics matching approved NightFall concept art as closely as hardware permits",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 82,
+      "name": "Story-driven introductory sequence",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 84,
+      "name": "Meaningful long-term progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 85,
+      "name": "Rewards that improve actual gameplay",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 87,
+      "name": "Exploration with meaningful discoveries",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 88,
+      "name": "Interactive environmental objects",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 89,
+      "name": "Context-sensitive interaction prompts",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 90,
+      "name": "Consequences for failed objectives",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 91,
+      "name": "Multiple ways to complete missions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 92,
+      "name": "Realistic difficulty progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 93,
+      "name": "Optional difficulty settings",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 94,
+      "name": "Checkpoint system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 95,
+      "name": "Useful quest journal",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 96,
+      "name": "Random encounters with consequences",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 97,
+      "name": "Unlockable gameplay mechanics",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 98,
+      "name": "Region-specific activities",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 101,
+      "name": "Larger explorable local maps",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 102,
+      "name": "Detailed interactive world atlas",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 103,
+      "name": "Unique handcrafted settlements",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 104,
+      "name": "Abandoned cities",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 105,
+      "name": "Underground bunkers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 106,
+      "name": "Explorable hospitals",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 107,
+      "name": "Abandoned military outposts",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 108,
+      "name": "Mountain regions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 109,
+      "name": "Dense forests",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 110,
+      "name": "Lakes and rivers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 111,
+      "name": "Swamps and wetlands",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 112,
+      "name": "Explorable caves",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 113,
+      "name": "Industrial complexes",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 114,
+      "name": "Abandoned farms",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 115,
+      "name": "Hidden secret locations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 116,
+      "name": "Map discovery and fog of war",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 117,
+      "name": "Custom map markers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 118,
+      "name": "Waypoint route guidance",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 119,
+      "name": "Unlockable safehouse fast travel",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 120,
+      "name": "Seamless neighboring region transitions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 121,
+      "name": "Responsive melee combat",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 122,
+      "name": "Directional attacks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 123,
+      "name": "Light and heavy attacks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 124,
+      "name": "Weapon-specific animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 125,
+      "name": "Blocking",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 126,
+      "name": "Timed parrying",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 127,
+      "name": "Directional dodging",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 128,
+      "name": "Stamina-based combat",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 129,
+      "name": "Weapon reach and collision",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 130,
+      "name": "Enemy attack telegraphs",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 131,
+      "name": "Enemy stagger reactions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 132,
+      "name": "Environmental combat interactions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 133,
+      "name": "Realistic enemy pursuit",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 134,
+      "name": "Stealth takedowns",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 135,
+      "name": "Ranged weapon combat",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 136,
+      "name": "Reloading animations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 137,
+      "name": "Ammunition management",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 138,
+      "name": "Companion combat assistance",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 139,
+      "name": "Unique boss encounters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 140,
+      "name": "Balanced enemy difficulty",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 141,
+      "name": "Hunger system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 142,
+      "name": "Thirst system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 143,
+      "name": "Fatigue and sleep",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 144,
+      "name": "Body temperature",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 145,
+      "name": "Weather exposure",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 146,
+      "name": "Bleeding and wounds",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 147,
+      "name": "Infection system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 148,
+      "name": "Medical treatment",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 149,
+      "name": "Food spoilage",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 150,
+      "name": "Cooking meals",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 151,
+      "name": "Water purification",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 152,
+      "name": "Hunting wildlife",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 153,
+      "name": "Fishing",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 154,
+      "name": "Gathering medicinal plants",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 155,
+      "name": "Camping",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 156,
+      "name": "Fire warmth",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 157,
+      "name": "Shelter protection",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 158,
+      "name": "Clothing weather resistance",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 159,
+      "name": "Realistic recovery times",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 160,
+      "name": "Optional hardcore survival mode",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 161,
+      "name": "Visual item inventory",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 162,
+      "name": "Stackable items",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 163,
+      "name": "Inventory search",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 164,
+      "name": "Item sorting and filters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 165,
+      "name": "Equipment slots",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 166,
+      "name": "Backpack capacity upgrades",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 167,
+      "name": "Item weight system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 168,
+      "name": "Item durability",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 169,
+      "name": "Weapon maintenance",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 170,
+      "name": "Armor repair",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 171,
+      "name": "Crafting recipes",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 172,
+      "name": "Discoverable crafting blueprints",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 173,
+      "name": "Workbench crafting",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 174,
+      "name": "Cooking stations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 175,
+      "name": "Medical crafting",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 176,
+      "name": "Equipment upgrades",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 177,
+      "name": "Item rarity levels",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 178,
+      "name": "Legendary equipment",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 179,
+      "name": "Persistent storage containers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 180,
+      "name": "NPC trading and bartering",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 181,
+      "name": "Persistent individual NPC identities",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 182,
+      "name": "NPC daily routines",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 183,
+      "name": "NPC sleeping schedules",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 184,
+      "name": "NPC occupations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 185,
+      "name": "NPC-owned inventories",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 186,
+      "name": "NPC resource gathering",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 187,
+      "name": "Independent NPC conversations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 188,
+      "name": "NPC friendships and rivalries",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 189,
+      "name": "NPC faction membership",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 190,
+      "name": "NPC reputation tracking",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 191,
+      "name": "NPC reactions to player actions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 192,
+      "name": "NPCs remembering player promises",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 193,
+      "name": "NPC injuries and recovery",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 194,
+      "name": "Permanent NPC deaths",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 195,
+      "name": "Recruitable companions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 196,
+      "name": "Companion equipment management",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 197,
+      "name": "Companion commands",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 198,
+      "name": "Companions with personal goals",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 199,
+      "name": "Hidden recruitable characters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 200,
+      "name": "NPC rescue missions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 201,
+      "name": "Original NightFall-style conversation screen",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 202,
+      "name": "Free-text dialogue input",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 203,
+      "name": "Context-aware dialogue responses",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 204,
+      "name": "Permanent conversation memory",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 205,
+      "name": "Character-specific personalities",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 206,
+      "name": "Natural emotional reactions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 207,
+      "name": "Hidden relationship statuses",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 208,
+      "name": "Friendship progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 209,
+      "name": "Trust progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 210,
+      "name": "Adult romance progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 211,
+      "name": "Slow-burn relationship development",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 212,
+      "name": "Meaningful disagreements",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 213,
+      "name": "Apologies and reconciliation",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 214,
+      "name": "Gift giving",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 215,
+      "name": "Remembered anniversaries and events",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 216,
+      "name": "Companion loyalty",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 217,
+      "name": "Relationship-dependent quests",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 218,
+      "name": "Adult marriage system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 219,
+      "name": "Shared homes with partners",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 220,
+      "name": "Character-specific offline voices",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 221,
+      "name": "Complete apocalypse campaign",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 222,
+      "name": "Complete medieval fantasy campaign",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 223,
+      "name": "Complete modern life campaign",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 224,
+      "name": "Long branching main storylines",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 225,
+      "name": "Distinct campaign introductions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 226,
+      "name": "Unique campaign endings",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 227,
+      "name": "Secret alternate endings",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 228,
+      "name": "Permanent story consequences",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 229,
+      "name": "Character-specific side stories",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 230,
+      "name": "Faction questlines",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 231,
+      "name": "Mystery investigations",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 232,
+      "name": "Survivor rescue storylines",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 233,
+      "name": "Settlement defense storylines",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 234,
+      "name": "Exploration-driven quests",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 235,
+      "name": "Companion backstory missions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 236,
+      "name": "Moral dilemmas",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 237,
+      "name": "Dynamic quest outcomes",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 238,
+      "name": "Time-sensitive missions",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 239,
+      "name": "Post-campaign free roam",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 240,
+      "name": "Completely isolated story saves",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 241,
+      "name": "Buildable player shelters",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 242,
+      "name": "Placeable furniture",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 243,
+      "name": "Upgradeable walls and doors",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 244,
+      "name": "Storage room construction",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 245,
+      "name": "Garden construction",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 246,
+      "name": "Farmable crops",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 247,
+      "name": "Defensive structures",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 248,
+      "name": "Settlement development",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 249,
+      "name": "Recruit settlers",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 250,
+      "name": "Assign settlement jobs",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 251,
+      "name": "Settlement resource production",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 252,
+      "name": "Trading caravans",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 253,
+      "name": "Dynamic faction conflicts",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 254,
+      "name": "Changing regional control",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 255,
+      "name": "Day and night cycles",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 256,
+      "name": "Changing seasons",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 257,
+      "name": "Dynamic weather",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 258,
+      "name": "Wildlife migration",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 259,
+      "name": "Persistent environmental changes",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 260,
+      "name": "Story-related vehicle sequences",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 261,
+      "name": "Character experience and levels",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 262,
+      "name": "Detailed skill trees",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 263,
+      "name": "Strength progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 264,
+      "name": "Agility progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 265,
+      "name": "Endurance progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 266,
+      "name": "Intelligence progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 267,
+      "name": "Survival skill progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 268,
+      "name": "Crafting skill progression",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 269,
+      "name": "Combat specialization",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 270,
+      "name": "Unlockable character perks",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 271,
+      "name": "Meaningful character backgrounds",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 272,
+      "name": "Reputation rewards",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 273,
+      "name": "Rare collectible discoveries",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 274,
+      "name": "Achievement system",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 275,
+      "name": "Fantasy-exclusive spellcasting",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 276,
+      "name": "Upgradeable fantasy spells",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 277,
+      "name": "Mana management",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 278,
+      "name": "Fantasy dungeons",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 279,
+      "name": "Unique legendary quests",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 280,
+      "name": "Modern campaign jobs and businesses",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 281,
+      "name": "Professional animated main menu",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 282,
+      "name": "Redesigned pause menu",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 283,
+      "name": "Character equipment screen",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 284,
+      "name": "Polished settings screen",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 285,
+      "name": "Customizable gameplay HUD",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 286,
+      "name": "Adjustable interface transparency",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 287,
+      "name": "Interactive map legend",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 288,
+      "name": "Dedicated relationship menu",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 289,
+      "name": "Quest objective tracker",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 290,
+      "name": "Multiple named save slots",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 291,
+      "name": "Save thumbnails",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 292,
+      "name": "Automatic backups",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 293,
+      "name": "Realistic footsteps",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 294,
+      "name": "Environmental ambient sounds",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 295,
+      "name": "Weather sound effects",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 296,
+      "name": "Weapon-specific sound effects",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 297,
+      "name": "Dynamic background music",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 298,
+      "name": "Separate audio volume controls",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 299,
+      "name": "Admin item and spell catalog",
+      "acceptance": "unverified"
+    },
+    {
+      "id": 300,
+      "name": "Admin testing, reset and diagnostics tools",
+      "acceptance": "unverified"
+    }
+  ]
+}

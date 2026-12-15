@@ -1,0 +1,6 @@
+'use strict';
+(()=>{
+ window.NFReleaseInputs=()=>{keys={};touch=[0,0];motion=0;if(pointer!==null){const id=pointer;pointer=null;try{if(pad.hasPointerCapture(id))pad.releasePointerCapture(id)}catch{}}padOrigin=null;stick.style.transform='';try{CombatV2.guard(s,false)}catch{}};
+ window.addEventListener('blur',NFReleaseInputs);document.addEventListener('visibilitychange',()=>{if(document.hidden)NFReleaseInputs()});
+ const old=inventory;inventory=function(){old();const p=$('panel');sectionTitle(p,'Equipment condition & repair');let found=false;for(const [id,n] of Object.entries(s.inventory)){if(n<=0)continue;const condition=Catalog.condition(s,id);if(condition===null)continue;found=true;const a=Catalog.items[id],cost=Catalog.repairCost(s,id);const row=document.createElement('div');row.className='quest-card';para(row,a.name+' · '+Math.round(condition)+'% condition');if(cost){const label=Object.entries(cost).map(([k,v])=>v+' '+Catalog.items[k].name).join(' + '),b=btn('Repair +35% · '+label,()=>{if(Catalog.repair(s,id)){persist();inventory();toast(a.name+' repaired.')}else toast('Missing repair materials.');});b.disabled=s.dead||Object.entries(cost).some(([k,v])=>(s.inventory[k]||0)<v);row.append(b);}p.append(row)}if(!found)para(p,'No repairable equipment in your pack.');};$('inventory').onclick=inventory;
+})();
