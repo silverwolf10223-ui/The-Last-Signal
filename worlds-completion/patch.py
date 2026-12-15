@@ -121,3 +121,6 @@ edit(p,'</body>','<script src="render-options-ui.js"></script></body>')
 for n in ['render-options.js','render-options-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
 p=r/'expansion.js'
 edit(p,"if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');","if(root.WorldEpilogue&&!root.WorldEpilogue.valid(x))throw Error('Invalid post-campaign data.');if(root.WorldRenderOptions&&!root.WorldRenderOptions.valid(x))throw Error('Invalid texture settings.');")
+
+p=r/'combat-v2.js'
+edit(p,"if(!e)return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};","if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,reach,damage);if(barrier)return {performed:true,hit:false,text:barrier.remaining>0?barrier.name+' damaged.':barrier.name+' destroyed.'};return {performed:true,hit:false,text:isRanged?'Shot missed.':'Attack missed.'};}")
