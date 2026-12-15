@@ -5,7 +5,7 @@ def edit(p,a,b):
 p=r/'simulation.js'
 edit(p,"root.Living?.urgentHour(s);","root.Living?.urgentHour(s);root.WorldSystems?.onHour(s);")
 # Hidden-character romance uses persistent slow-burn rules instead of an instant menu toggle.
-edit(p,"if(kind==='romance'){if(n.trust>=4", "if(kind==='romance'){if(root.WorldSystems){t=root.WorldSystems.social(s,key,'court')||'Speak with them nearby when safe.';break;}if(n.trust>=4")
+edit(p,"if(kind==='romance'){if(n.trust>=4", "if(kind==='romance'){if(root.WorldSystems){t=root.WorldSystems.social(s,key,'court')||'Speak with them nearby when safe.';}else if(n.trust>=4")
 p=r/'render.js'
 edit(p,"window.NPCLife?.tick(s,dt);","window.NPCLife?.tick(s,dt);window.WorldSystems?.rescueTick(s,dt);")
 p=r/'npc-life.js'
