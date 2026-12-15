@@ -10,8 +10,8 @@
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 175,
-  "remainingOrPartial": 115,
+  "provisionalImplemented": 182,
+  "remainingOrPartial": 108,
   "requirements": [
     {
       "id": 1,
@@ -112,8 +112,9 @@
     {
       "id": 18,
       "name": "Persistent crash reports",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 19,
@@ -166,8 +167,9 @@
     {
       "id": 27,
       "name": "Sprint button",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 28,
@@ -675,8 +677,9 @@
     {
       "id": 119,
       "name": "Unlockable safehouse fast travel",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 120,
@@ -1107,8 +1110,9 @@
     {
       "id": 190,
       "name": "NPC reputation tracking",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 191,
@@ -1263,14 +1267,16 @@
     {
       "id": 215,
       "name": "Remembered anniversaries and events",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 216,
       "name": "Companion loyalty",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 217,
@@ -1445,8 +1451,9 @@
     {
       "id": 244,
       "name": "Storage room construction",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49617030335
     },
     {
       "id": 245,
@@ -1802,19 +1809,15 @@
   "pending": [
     {
       "ids": [
-        190,
         191,
         206,
         210,
         211,
-        215,
-        216,
         218,
         219,
         229,
         230,
-        235,
-        287
+        235
       ],
       "commit": "2aabf2f93e97f1c09e1d34b35db37a0f0b500982",
       "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only.",
@@ -1830,12 +1833,10 @@
         92,
         97,
         105,
-        119,
         139,
         140,
         220,
         242,
-        244,
         248,
         278,
         279,
@@ -1910,22 +1911,33 @@
     },
     {
       "ids": [
-        119,
-        190,
         191,
         206,
-        215,
-        216,
         218,
         219,
         229,
         230,
         235,
-        244,
         248
       ],
       "commit": "c0e106d9057c6cdae3d6d15af6cc2c8acec907d8",
       "description": "New batch: earned membership ranks with three faction assignments; personal reputation and bounded reactions; annual relationship events; character backstory missions; command refusal after severe conflict and shared-home conversation; provision refund on failed safehouse transfer; dedicated 50 kg room lockers. Full regression and integration verification triggered. Template-based dialogue and existing model/animation assets remain limitations."
+    },
+    {
+      "ids": [
+        191,
+        206,
+        210,
+        211,
+        218,
+        219,
+        229,
+        230,
+        235,
+        248
+      ],
+      "commit": "2d175013fe3b06a5543284d1da10e14cce4c7d5a",
+      "description": "Owned-home construction required by marriage and companion home regression tests; bereaved partners preserve memories without blocking future adult relationships; full three-rank faction assignment and personal history browser coverage; faction control and membership affect real market purchases. Verification triggered; physical-device testing still outstanding."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
