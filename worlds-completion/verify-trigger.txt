@@ -1,1 +1,1 @@
-Verify unified pause sprint state and three genre-specific legendary expeditions, including real guardian combat, full quest UI and save reload.
+Verify sprint activation and cancellation with detailed failure diagnostics; retain legendary expedition coverage.
