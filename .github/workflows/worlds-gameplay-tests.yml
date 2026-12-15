@@ -42,12 +42,14 @@ jobs:
           python worlds-living/patch.py
           python worlds-quality/patch.py
           python worlds-functional/patch.py
+          python worlds-survival/patch.py
       - name: Compile renderer and run all regression tests
         run: |
           cp worlds-gameplay/combat.test.cjs project/tests/
           cp worlds-living/living.test.cjs project/tests/
           cp worlds-quality/quality.test.cjs project/tests/
           cp worlds-functional/functional.test.cjs project/tests/
+          cp worlds-survival/survival.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
