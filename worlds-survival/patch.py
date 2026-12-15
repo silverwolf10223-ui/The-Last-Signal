@@ -6,6 +6,7 @@ p=r/'catalog.js'
 edit(p,"for(const [id,name,rarity,weight,damage,range,genres]","item('cookedFish','Cooked fish','Consumable','Common',.45,all,{effect:'hunger',amount:48});\nfor(const [id,name,rarity,weight,damage,range,genres]")
 edit(p,"if(target[a.effect]>=100)return false;target[a.effect]=clamp(target[a.effect]+a.amount,0,100);drop(s,id);return true;","if(target[a.effect]>=100&&!root.Survival?.medicalNeeded(s,id))return false;target[a.effect]=clamp(target[a.effect]+a.amount,0,100);drop(s,id);root.Survival?.medicalEffect(s,id);return true;")
 p=r/'simulation.js'
+edit(p,"if(m.injuries.fracture>0)m.injuries.fracture=Math.max(0,m.injuries.fracture-1);","if(!root.Survival&&m.injuries.fracture>0)m.injuries.fracture=Math.max(0,m.injuries.fracture-1);")
 edit(p,"function hour(w,s){const m=init(w);m.hour++;","function hour(w,s){const m=init(w);root.Survival?.sync(s);m.hour++;")
 edit(p,"m.needs.temperature=37+(m.weather==='Snow'?-1:0);","if(!root.Survival)m.needs.temperature=37+(m.weather==='Snow'?-1:0);")
 edit(p,"if(m.jail>0)m.jail--;if(s.hp<=0)s.dead=true;}","if(m.jail>0)m.jail--;if(s.hp<=0)s.dead=true;root.Survival?.onHour(s);}")
