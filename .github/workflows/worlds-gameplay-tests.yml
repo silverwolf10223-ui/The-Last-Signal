@@ -103,6 +103,8 @@ jobs:
           node settlement-ui-test.cjs
           cp ../worlds-progression/ui-test.cjs progression-ui-test.cjs
           node progression-ui-test.cjs
+          cp ../worlds-pack/ui-test.cjs pack-ui-test.cjs
+          node pack-ui-test.cjs
           cp ../worlds-audit/offline-test.cjs .
           node offline-test.cjs
           cp ../worlds-death/ui-test.cjs death-ui-test.cjs
