@@ -1,1 +1,1 @@
-Batch A: measured startup progress, serialized asset queue, adaptive budget, actor detail tiers, texture estimates and live diagnostics. Run complete tests and verify package.
+Batch B plus Batch A startup repair: verify asset queue loaded before renderer, nine opening objectives, safe remote personal story access, organized menu and live status, all regression/browser/save/package tests.
