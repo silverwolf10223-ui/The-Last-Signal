@@ -332,7 +332,7 @@ edit(p,'if(status.renderFPS<targetFPS*.78)loadFactor=Math.max(.55,loadFactor-.1)
 edit(p,'status.geometryCount=renderer.info.memory.geometries;','status.assetQueue=assetQueue.snapshot();status.geometryCount=renderer.info.memory.geometries;')
 # Record distinct texture allocations, not a claim of exact GPU memory usage.
 edit(p,'for(const map of maps){const filter=','let estimated=0;for(const map of maps){const image=map.image;estimated+=window.WorldPerformance.estimateTextureBytes(image?.width,image?.height,map.generateMipmaps!==false);const filter=')
-edit(p,'map.needsUpdate=true;}}}status.appliedViewDistance','map.needsUpdate=true;}}status.estimatedTextureBytes=estimated;}status.appliedViewDistance')
+edit(p,'map.needsUpdate=true;}}}','map.needsUpdate=true;}}status.estimatedTextureBytes=estimated;}')
 s=p.read_text()
 # Both actor loops use the same distance tiers; keep player independent and preserve a marker for distant actors.
 old="const d=Math.hypot(st.x-npc.x,st.z-npc.z),far=d>Math.max(5,14/view.zoom);if(a.body)a.body.visible=d<Math.max(11,20/view.zoom);if(a.proxy){if(!a.proxy.parent)a.root.add(a.proxy);a.proxy.visible=!a.body&&d<12}if(!far)a.mixer?.update(view.paused?0:dt);"
