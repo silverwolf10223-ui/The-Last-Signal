@@ -380,17 +380,17 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='function applyAppearancePose(player,st){'
 assert anchor in s
-s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const live=A.expressionWeights(player.morphTargets,values,performance.now()*.001,st.hp);A.applyMorphs(player.morphTargets,live);status.automaticFacialMorphs=Object.keys(live).filter(k=>!Object.hasOwn(values,k)&&live[k]>0).length;status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;if(!status.lastMorphSample||performance.now()-status.lastMorphSample>300){status.lastMorphSample=performance.now();status.facialMorphWeights=A.morphReport(player.morphTargets);}}
+s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}if(player.variantBody!==player.body){player.variantBody=player.body;player.variantMeshes=A.collectVariants(player.body);player.variantKey=null;}const selected=A.variants(st,avatar),variantKey=JSON.stringify(selected);if(player.variantKey!==variantKey){A.applyVariants(player.variantMeshes,selected);player.variantKey=variantKey;}const live=A.expressionWeights(player.morphTargets,values,performance.now()*.001,st.hp);A.applyMorphs(player.morphTargets,live);status.automaticFacialMorphs=Object.keys(live).filter(k=>!Object.hasOwn(values,k)&&live[k]>0).length;status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;if(!status.lastMorphSample||performance.now()-status.lastMorphSample>300){status.lastMorphSample=performance.now();status.facialMorphWeights=A.morphReport(player.morphTargets);}}
  '''+anchor,1)
 anchor='applyAppearancePose(player,st);movementPose(player,st,n*.001);'
 assert anchor in s
 s=s.replace(anchor,'applyAppearancePose(player,st);applyFacialMorphs(player,st);movementPose(player,st,n*.001);',1)
 anchor='window.NFRealistic={start,preview:async(id,canvas,options={})=>{'
 assert anchor in s
-s=s.replace(anchor,'window.NFRealistic={start,inspectMorphs:async id=>{const g=await getAsset(id);return [...window.WorldAppearance.collectMorphs(g.scene).keys()];},preview:async(id,canvas,options={})=>{',1)
+s=s.replace(anchor,'window.NFRealistic={start,inspectMorphs:async id=>{const g=await getAsset(id);return [...window.WorldAppearance.collectMorphs(g.scene).keys()];},inspectVariants:async id=>{const g=await getAsset(id),A=window.WorldAppearance,f=A.collectVariants(g.scene);return {hair:A.variantOptions(f,'hair'),beard:A.variantOptions(f,'beard')};},preview:async(id,canvas,options={})=>{',1)
 anchor='model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),h=Math.max(.1,b.max.y-b.min.y)'
 assert anchor in s
-s=s.replace(anchor,'A?.applyMorphs(A.collectMorphs(model),options.morphs||{});'+anchor,1)
+s=s.replace(anchor,'A?.applyMorphs(A.collectMorphs(model),options.morphs||{});A?.applyVariants(A.collectVariants(model),options.variants||{});'+anchor,1)
 p.write_text(s)
 
 # World-space field-route marker follows the current objective; one shared group is reused.
