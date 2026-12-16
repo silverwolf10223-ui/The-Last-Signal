@@ -1,1 +1,1 @@
-Consolidated run after successful 132: pre-upload character texture budget and real offline audio and locomotion acceptance; retain prior 267-test baseline; no release.
+Next consolidated acceptance: texture budget, local audio, walk/run, background suspension, camera sensitivity, female adult avatar and player personality effects; no release.
