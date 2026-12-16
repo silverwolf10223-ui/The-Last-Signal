@@ -1,1 +1,1 @@
-Verify adaptive shadow detail, collision-safe camera, actor-owned resource disposal and weather-responsive water, including actual wet region swimming pose and renderer checks. Run full regression, browser, save migration and package validation.
+Consolidated verification: 54 ending-specific follow-up chapters, legacy save continuation, guardian fights, terrain, weapon/reload animations, customized model preview, local voice assignments, dynamic soundscape and item illustrations. Run all gameplay, graphics, browser, migration and extraction checks.
