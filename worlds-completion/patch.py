@@ -526,12 +526,12 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='batchStatic(world);world.userData.nfVegetation=0;'
 assert anchor in s
-s=s.replace(anchor,"if(!open&&window.WorldMovement){const gates=window.WorldMovement.edgeGates(st,window.Atlas.adjacent(st.world.zone));for(const g of gates){const x=g.x-g.dx*.35,z=g.z-g.dz*.35;for(const side of [-1,1]){const px=x+g.dz*side*1.35,pz=z-g.dx*side*1.35;box(world,materials.timber,px,.6,pz,.14,1.2,.14);box(world,materials.poi,px,1.14,pz,.25,.25,.25);}}world.userData.nfRegionGates=gates.length;}else world.userData.nfRegionGates=0;"+anchor,1)
+s=s.replace(anchor,"if(!open&&window.WorldMovement){const gates=window.NFRegionGates?.()||[];for(const g of gates){const x=g.x-g.dx*.35,z=g.z-g.dz*.35;for(const side of [-1,1]){const px=x+g.dz*side*1.35,pz=z-g.dx*side*1.35;box(world,materials.timber,px,.6,pz,.14,1.2,.14);box(world,materials.poi,px,1.14,pz,.25,.25,.25);}}world.userData.nfRegionGates=gates.length;}else world.userData.nfRegionGates=0;"+anchor,1)
 p.write_text(s)
 p=r/'index.html'
 edit(p,'</style>','#nf-region-exit{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);padding:7px 12px;background:#142a2ce8;border:1px solid #9aaf8c;color:#eff4dc;border-radius:9px;font-size:12px;z-index:20;pointer-events:none;text-align:center;max-width:62%}#nf-region-exit[hidden]{display:none}</style>')
 edit(p,'</body>','<script src="region-crossing-ui.js"></script></body>')
-(r/'region-crossing-ui.js').write_text("'use strict';(()=>{const hint=document.createElement('div');hint.id='nf-region-exit';hint.hidden=true;document.body.append(hint);const old=updateHUD;updateHUD=function(now){old(now);const g=!paused&&!document.hidden?WorldMovement.nearGate(s,Atlas.adjacent(s.world.zone)):null;hint.hidden=!g;if(g){const open=Expansion.canTravel(s.world,Simulation.init(s.world),g.zone);hint.textContent=(open?'Walk through exit to ':'Route closed: ')+Worlds.genres[s.world.genre].towns[g.zone];}};})();")
+(r/'region-crossing-ui.js').write_text("'use strict';(()=>{const hint=document.createElement('div');hint.id='nf-region-exit';hint.hidden=true;document.body.append(hint);window.NFRegionGates=()=>WorldMovement.edgeGates(s,Atlas.adjacent(s.world.zone));const old=updateHUD;updateHUD=function(now){old(now);const g=!paused&&!document.hidden?WorldMovement.nearGate(s,Atlas.adjacent(s.world.zone)):null;hint.hidden=!g;if(g){const open=Expansion.canTravel(s.world,Simulation.init(s.world),g.zone);hint.textContent=(open?'Walk through exit to ':'Route closed: ')+Worlds.genres[s.world.genre].towns[g.zone];}};})();")
 
 # Dispose shared GLTF cache generations, including queued parses that finish after shutdown.
 p=Path('project/tools/visual-runtime.mjs')
@@ -544,11 +544,12 @@ p.write_text(s)
 # Give walk-only rigs actual additional sprint limb articulation, plus a small damped turning lean.
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
+s=s.replace('function movementPose(a,st,phase){','function movementPose(a,st,phase,view){',1)
 anchor="const pose=V.pose(st,phase);status.movementPose=pose?.mode||'normal';"
 assert anchor in s
 s=s.replace(anchor,"const pose=V.pose(st,phase)||(!view.paused&&view.motion>.01&&!view.swing&&window.NFOptions?.sprint()&&!a.actions.run?V.runPose(phase):null);status.movementPose=pose?.mode||'normal';",1)
 # The body tilt is separate from the movement heading and does not change collision or position.
 anchor='movementPose(player,st,n*.001);status.weaponAnimation=null;'
 assert anchor in s
-s=s.replace(anchor,"movementPose(player,st,n*.001);if(player.body){const heading=player.root.rotation.y,V=window.WorldVisualGear;const target=view.motion>.01&&!view.paused?V.turningLean(player.nfLastHeading??heading,heading,dt):0;player.nfLastHeading=heading;player.nfLean=(player.nfLean||0)+(target-(player.nfLean||0))*Math.min(1,dt*12);player.body.rotation.z=player.nfLean;status.turningLean=player.nfLean;}status.weaponAnimation=null;",1)
+s=s.replace(anchor,"movementPose(player,st,n*.001,view);if(player.body){const heading=player.root.rotation.y,V=window.WorldVisualGear;const target=view.motion>.01&&!view.paused?V.turningLean(player.nfLastHeading??heading,heading,dt):0;player.nfLastHeading=heading;player.nfLean=(player.nfLean||0)+(target-(player.nfLean||0))*Math.min(1,dt*12);player.body.rotation.z=player.nfLean;status.turningLean=player.nfLean;}status.weaponAnimation=null;",1)
 p.write_text(s)
