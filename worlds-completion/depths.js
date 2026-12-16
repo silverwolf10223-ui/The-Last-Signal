@@ -10,7 +10,7 @@ function canEnter(s){const b=I.room(s);return !!spec(s)&&!s.dead&&!S.init(s.worl
 function enter(s){if(!canEnter(s))return false;const b=I.room(s),a=state(s);a.records[s.world.zone]??={stage:0,choices:[]};a.active={zone:s.world.zone,door:{x:b.door.x,z:b.door.z},surface:{x:s.x,z:s.z}};Object.assign(s,exitPoint);return true;}
 function roomLayout(s,l){if(!active(s))return l;const b=l.buildings.find(b=>b.id==='b81');if(!b)return l;const v={...b,x:0,z:0,w:11,d:12,h:3.1,name:spec(s)[0],kind:'depths',landmark:false,depths:true};return {...l,urban:false,wet:false,trees:0,buildings:[v]};}
 function stage(s){return record(s)?.stage??0;}
-function barriers(s){if(!active(s))return [];const a=stage(s),out=[{x:0,z:1,w:4,d:.34},{x:4.25,z:1,w:2.5,d:.34},{x:-4.25,z:1,w:2.5,d:.34},{x:0,z:-2.5,w:4,d:.34},{x:-4.25,z:-2.5,w:2.5,d:.34},{x:4.25,z:-2.5,w:2.5,d:.34}];
+function barriers(s){if(!active(s))return [];const a=stage(s),out=[{x:0,z:1,w:4,d:.34},{x:4.65,z:1,w:1.7,d:.34},{x:-4.65,z:1,w:1.7,d:.34},{x:0,z:-2.5,w:4,d:.34},{x:-4.65,z:-2.5,w:1.7,d:.34},{x:4.65,z:-2.5,w:1.7,d:.34}];
 // First passage is at x=-3, second at x=+3; permanent walls seal the unused openings.
 out.push({x:3,z:1,w:1.6,d:.34},{x:-3,z:-2.5,w:1.6,d:.34});
 if(a<1)out.push({x:-3,z:1,w:1.6,d:.38,gate:true});if(a<2)out.push({x:3,z:-2.5,w:1.6,d:.38,gate:true});return out;}
