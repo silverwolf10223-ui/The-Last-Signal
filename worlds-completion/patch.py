@@ -826,3 +826,26 @@ assert anchor in s
 s=s.replace(anchor,'entities.clear();if(world){disposeScene(world);world=null;}scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();',1)
 p.write_text(s)
 edit(p,'status.completedFrames=(status.completedFrames||0)+1;','status.renderedZone=st.world.zone;status.completedFrames=(status.completedFrames||0)+1;')
+
+# Real resident diversity, LOD-aware preloading and retry only for failed current-generation assets.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='promise.catch(()=>assets.delete(id));'
+assert anchor in s
+s=s.replace(anchor,'promise.catch(()=>{if(assets.get(id)===promise){assets.delete(id);assetQueue.forget(id);}});',1)
+anchor='a&&a.model===model&&(!allowLoad||a.body||a.loading||a.failed)'
+assert anchor in s
+s=s.replace(anchor,'a&&a.model===model&&(!allowLoad||a.body||a.loading||a.failed&&(id==="player"||performance.now()<(a.retryAt||0)))',1)
+anchor='a.loading=false;a.failed=true;if(id===\'player\')status.error=e.message;'
+assert anchor in s
+s=s.replace(anchor,'a.loading=false;a.failed=true;a.retryAt=performance.now()+15000;if(id===\'player\')status.error=e.message;',1)
+anchor="let model=npc.id==='contact'?window.WorldPresentation.residentAvatar(st,npc.id):contactModels[st.world.genre];const a=actor('npc:'+npc.id,model,ready&&Math.hypot(st.x-npc.x,st.z-npc.z)<9);"
+assert anchor in s
+s=s.replace(anchor,"let model=npc.id==='contact'?window.WorldPresentation.residentAvatar(st,npc.id):window.WorldAppearance.actorAvatar(st.world.genre,'resident',npc.id);const distance=Math.hypot(st.x-npc.x,st.z-npc.z),loadTier=window.WorldPerformance.lod(distance,view.zoom,loadFactor);const a=actor('npc:'+npc.id,model,ready&&(['animated','static'].includes(loadTier)||distance<9));",1)
+anchor="a=actor(id,'andre',ready&&d<9)"
+assert anchor in s
+s=s.replace(anchor,"a=actor(id,window.WorldAppearance.actorAvatar(st.world.genre,'enemy',st.world.zone+':'+id),ready&&(d<9||['animated','static'].includes(window.WorldPerformance.lod(d,view.zoom,loadFactor))))",1)
+anchor='status.actorLOD={animated:0,static:0,marker:0,hidden:0};'
+assert anchor in s
+s=s.replace(anchor,anchor+"status.actorModels=[...entities.entries()].filter(([id,a])=>id!=='player').map(([id,a])=>({id,model:a.model,ready:!!a.body,visible:!!a.body?.visible,tier:a.lodTier,failed:!!a.failed}));",1)
+p.write_text(s)
