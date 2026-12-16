@@ -1050,3 +1050,87 @@ anchor="const gt=renderer.userDataNFTime??=(window.WorldDiagnostics.gpuTimer(ren
 assert anchor in s,anchor
 s=s.replace(anchor,"if(!status.preloadComplete){renderStart=n;renderFrames=0;return ready;}"+anchor,1)
 p.write_text(s)
+
+
+# Large-world foundation: preserve town coordinates and saves; stream geometry in 24-unit cells.
+p=r/'index.html'
+edit(p,'<script src="landmarks.js"></script>','<script src="world-chunks.js"></script><script src="landmarks.js"></script>')
+(r/'world-chunks.js').write_text((Path('worlds-completion')/'world-chunks.js').read_text())
+p=r/'game.js'
+edit(p,'-(s.world?24:19),s.world?24:19','-(s.world?48:19),s.world?48:19')
+edit(p,'-(s.world?24:19),s.world?24:19','-(s.world?48:19),s.world?48:19')
+p=r/'world-access.js'
+edit(p,'N=97,lo=-24,step=.5','N=193,lo=-48,step=.5')
+edit(p,'Math.abs(p.x)<=24&&Math.abs(p.z)<=24','Math.abs(p.x)<=48&&Math.abs(p.z)<=48')
+p=r/'immersion.js'
+edit(p,'if(b.outskirts&&root.WorldLandmarks)','if((b.outskirts||b.remote)&&root.WorldLandmarks)')
+# All legacy room/mission IDs remain unchanged. New remote structures are normal searchable buildings.
+p=r/'render.js'
+edit(p,'const q=(x,z)=>[60+x*2.3,60+z*2.3]','const q=(x,z)=>[60+x*1.15,60+z*1.15]')
+edit(p,'x-b.w*1.15,z-b.d*1.15,b.w*2.3,b.d*2.3','x-b.w*.575,z-b.d*.575,b.w*1.15,b.d*1.15')
+edit(p,'Math.abs(v.x)>19||Math.abs(v.z)>19','Math.abs(v.x)>48||Math.abs(v.z)>48')
+for f in r.glob('*.js'):
+ t=f.read_text()
+ n=re.sub(r'(\b(?:5[56789]|60)\s*\+\s*[a-zA-Z_$][\w.$]*\.(?:x|z)\s*\*\s*)2\.3\b',r'\g<1>1.15',t)
+ if n!=t:f.write_text(n)
+p=r/'atlas.js'
+s=p.read_text()
+s=s.replace('17.7','45.7')
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+# Replace one monolithic terrain mesh with per-cell textured meshes and an explicit loading budget.
+anchor='function resetWorld(state,L,open){'
+assert anchor in s,anchor
+s=s.replace(anchor,"""
+ function streamWorld(st,L,open,initial=false){
+   if(!world)return;
+   const W=window.WorldChunks,S=window.WorldTerrain,g=window.NFOptions?.graphics()||{},distance=W.range(g.range,g.preset);
+   const cells=world.userData.nfChunks??=new Map(),plan=W.plan(st.x,st.z,distance);
+   const diff=W.changes(cells,plan,initial?Infinity:2);
+   // Retire distant tile buffers before building replacements; models and shared materials are retained.
+   for(const k of diff.remove){const group=cells.get(k);disposeScene(group);cells.delete(k);}
+   for(const c of diff.add){
+     const group=new T.Group();group.userData.nfChunk=c.key;
+     const geo=new T.PlaneGeometry(W.SIZE,W.SIZE,12,12);geo.rotateX(-Math.PI/2);
+     const pos=geo.attributes.position,uv=geo.attributes.uv,colors=[];
+     for(let i=0;i<pos.count;i++){
+       const x=c.i*W.SIZE+W.SIZE/2+pos.getX(i),z=c.j*W.SIZE+W.SIZE/2+pos.getZ(i),edge=Math.max(Math.abs(x),Math.abs(z));
+       const height=edge>W.HALF?S.height(L,x,z)+Math.min(1,(edge-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):S.height(L,x,z);
+       pos.setXYZ(i,x,height,z);uv.setXY(i,x/150+.5,z/150+.5);colors.push(...S.groundColor(L,x,z,st.world.genre));
+     }
+     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();
+     const ground=new T.Mesh(geo,materials.soil);ground.receiveShadow=true;group.add(ground);
+     if(!open){
+       for(const b of L.buildings.filter(b=>b.remote&&W.cell(b.x,b.z).i===c.i&&W.cell(b.x,b.z).j===c.j)){contactShadow(group,materials,b.x,b.z,b.w*.75,b.d*.75);makeHouse(group,b,materials,false,st.world.genre);}
+       const trees=W.trees(L,c.i,c.j,st.world.seed+st.world.zone);
+       // Outer tree clusters use shared primitives and are instanced together per tile.
+       for(const [x,z,h,y] of trees){const base=S.sample(L,x,z);cylinder(group,materials.timber,x,base+h*.32,z,.12+h*.012,h*.64,.12+h*.012);for(let k=0;k<3;k++){const a=y+k*2.09;shape(group,leafGeo,k%2?materials.leafLight:materials.leafDark,x+Math.sin(a)*h*.15,base+h*(.64+k*.09),z+Math.cos(a)*h*.15,h*.25,h*.21,h*.24,a);}}
+       group.userData.nfOuterTrees=trees.length;batchStatic(group);
+     }
+     world.add(group);cells.set(c.key,group);
+   }
+   status.streamedChunks=cells.size;status.chunkTarget=plan.length;status.chunkDistance=distance;status.chunkKeys=[...cells.keys()];
+   status.remoteTrees=[...cells.values()].reduce((n,q)=>n+(q.userData.nfOuterTrees||0),0);
+   status.chunkBuilds=(status.chunkBuilds||0)+diff.add.length;status.chunkRetired=(status.chunkRetired||0)+diff.remove.length;
+ }
+ """+anchor,1)
+a=s.index('const terrainGeo=new T.PlaneGeometry(150,150,90,90);',s.index(anchor))
+b=s.index('const roadMat=',a)
+old=s[a:b]
+assert 'materials.soil.vertexColors=true;' in old and 'const ground=shape(world,terrainGeo' in old,old[:200]
+m=old[old.index('materials.soil.vertexColors=true;'):old.index('const ground=shape(world,terrainGeo')]
+s=s[:a]+m+'streamWorld(state,L,open,true);'+s[b:]
+anchor='for(const b of L.buildings){if(!open)contactShadow(world,materials,b.x,b.z,b.w*.68,b.d*.68);makeHouse(world,{...b,theme:L.theme},materials,open?.id===b.id,state.world.genre);}'
+assert anchor in s,anchor
+s=s.replace(anchor,'for(const b of L.buildings){if(b.remote&&open?.id!==b.id)continue;if(!open)contactShadow(world,materials,b.x,b.z,b.w*.68,b.d*.68);makeHouse(world,{...b,theme:L.theme},materials,open?.id===b.id,state.world.genre);}',1)
+anchor="resetWorld(st,L,open);resourceKey='';}syncResources(st);"
+assert anchor in s,anchor
+s=s.replace(anchor,"resetWorld(st,L,open);resourceKey='';}else streamWorld(st,L,open);syncResources(st);",1)
+# Main road geometry now spans the entire expanded zone, connecting the outer gates.
+s=s.replace('includes(L.theme)?1.7:3.1,.02,48)','includes(L.theme)?1.7:3.1,.02,96)',1)
+s=s.replace('0,.018,-4,48,.02,','0,.018,-4,96,.02,',1)
+s=s.replace('if(L.wet)box(world,materials.water,15.5,.034,0,17,.018,48)','if(L.wet)box(world,materials.water,27.5,.034,0,41,.018,96)',1)
+s=s.replace('const geom=new T.PlaneGeometry(17,48);','const geom=new T.PlaneGeometry(41,96);',1)
+s=s.replace('water.position.set(15.5,.065,0);','water.position.set(27.5,.065,0);',1)
+p.write_text(s)
