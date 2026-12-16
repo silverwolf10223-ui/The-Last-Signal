@@ -5,7 +5,7 @@ on:
     branches: [worlds-functional-completion]
     paths: ['worlds-completion/verify-trigger.txt']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     if: github.ref == 'refs/heads/worlds-functional-completion'
@@ -116,6 +116,7 @@ jobs:
           cd project
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          python ../worlds-completion/complete-setup-test.py smoke.cjs
           node smoke.cjs
       - name: Test Android-like file URL rendering and consolidated settings
         run: |
@@ -124,7 +125,9 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
           failures=0
-          run_case() { if node "$1"; then echo "PASS suite $1"; else echo "::error::FAILED suite $1"; failures=$((failures+1)); fi; }
+          run_case() { if [ "$1" != initial-character-test.cjs ]; then python ../worlds-completion/complete-setup-test.py "$1" || return 1; fi; if node "$1"; then echo "PASS suite $1"; else echo "::error::FAILED suite $1"; failures=$((failures+1)); fi; }
+          cp ../worlds-completion/initial-character-test.cjs .
+          run_case initial-character-test.cjs
           run_case file-render-test.cjs
           cp ../worlds-completion/budget-audio-ui-test.cjs .
           run_case budget-audio-ui-test.cjs
@@ -183,6 +186,13 @@ jobs:
 
       - name: Package tested offline update candidate
         run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('worlds-completion/package-candidate.py')
+          s=p.read_text()
+          assert s.count("'version':old['version']+1")==1
+          p.write_text(s.replace("'version':old['version']+1","'version':24"))
+          PY
           python worlds-completion/package-candidate.py
           cat >/tmp/VerifyWorlds.java <<'JAVA'
           import com.nightfall.survival.LargeUpdate;
@@ -199,6 +209,19 @@ jobs:
           for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
           print('PASS candidate manifest and every extracted asset checksum')
           PY
+      - name: Publish verified v0.24 device-test update
+        if: ${{ success() && github.event_name == 'push' && github.event.head_commit.message == 'Worlds: verify one-time setup and publish v0.24 test ZIP' }}
+        env:
+          GH_TOKEN: ${{ secrets.WORLDS_RELEASE_TOKEN || github.token }}
+        run: |
+          tag=worlds-v0.24-device-test
+          cd output/candidate
+          cp NightFall-Worlds-Test-Candidate.zip NightFall-Worlds-v0.24-Test-Update.zip
+          sha256sum NightFall-Worlds-v0.24-Test-Update.zip > RELEASE-SHA256.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing version left unchanged"; exit 0
+          fi
+          gh release create "$tag" NightFall-Worlds-v0.24-Test-Update.zip RELEASE-SHA256.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "NightFall Worlds v0.24 — Android device test" --notes "Automated regression, startup, browser-rendering, save migration, and ZIP extraction checks passed on this exact source. Physical Android and final art acceptance remain outstanding. Includes one-time character setup for new saves, expanded map and wardrobe refinements. Back up Worlds saves before importing. For NightFall Worlds only."
       - name: Retain verified candidate for optional device testing (not a release)
         continue-on-error: true # Storage quota is separate from test correctness; extraction and checksums remain required.
         uses: actions/upload-artifact@v4
