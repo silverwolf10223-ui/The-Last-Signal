@@ -890,3 +890,24 @@ anchor='cam.position.set(0,1.05,3.9);cam.lookAt(0,.88,0);'
 assert anchor in s
 s=s.replace(anchor,'if(options.framing==="face"){const top=1.75*height;cam.position.set(0,top-.14,.87);cam.lookAt(0,top-.18,0);}else{'+anchor+'}',1)
 p.write_text(s)
+
+# Distinct roof geometry and inexpensive contact shading on all quality presets.
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"function roofGeometry(w,d,h){const a=[-w/2,0,-d/2],b=[w/2,0,-d/2],c=[w/2,0,d/2],e=[-w/2,0,d/2],f=[0,h,-d/2],g=[0,h,d/2];const v=[],uv=[];function t(x,y,z){v.push(...x,...y,...z);uv.push(0,0,1,0,1,1)}t(a,e,g);t(a,g,f);t(b,f,g);t(b,g,c);t(a,f,b);t(e,c,g);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();return geo;}","function roofGeometry(w,d,h,style='gable'){const v=[],uv=[];for(const t of window.WorldScenery.roofPanels(w,d,h,style))for(const q of t){v.push(...q);uv.push(q[0]/w+.5,q[2]/d+.5);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();return geo;}")
+s=p.read_text()
+anchor='function makeHouse(p,b,m,open,genre){'
+assert anchor in s
+s=s.replace(anchor,"function contactShadow(parent,materials,x,z,w,d,y=.018){if(!materials.nfContactShadow){const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d');const g=ctx.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(14,18,14,0.38)');g.addColorStop(.5,'rgba(14,18,14,0.23)');g.addColorStop(1,'rgba(14,18,14,0)');ctx.fillStyle=g;ctx.fillRect(0,0,64,64);const tex=new T.CanvasTexture(c);materials.nfContactShadow=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});}const q=new T.Mesh(shadowGeo,materials.nfContactShadow);q.rotation.x=-Math.PI/2;q.position.set(x,y,z);q.scale.set(w,d,1);q.renderOrder=1;q.userData.shared=true;parent.add(q);return q;}"+anchor,1)
+anchor='const roof=new T.Mesh(roofGeometry(w+.5,d+.55,1.1),m.roof);'
+assert anchor in s
+s=s.replace(anchor,"const roofStyle=window.WorldScenery.roofProfile(b,genre);const roof=new T.Mesh(roofGeometry(w+.5,d+.55,1.1,roofStyle),m.roof);roof.userData.nfRoofStyle=roofStyle;",1)
+anchor='for(const b of L.buildings)makeHouse(world,b,materials,open?.id===b.id,state.world.genre);'
+assert anchor in s
+s=s.replace(anchor,"for(const b of L.buildings){if(!open)contactShadow(world,materials,b.x,b.z,b.w*.68,b.d*.68);makeHouse(world,{...b,theme:L.theme},materials,open?.id===b.id,state.world.genre);}world.userData.nfRoofStyles=[...new Set(world.children.map(o=>o.userData.nfRoofStyle).filter(Boolean))];",1)
+anchor='root.add(proxy);a={model,root,proxy,body:null,'
+assert anchor in s
+s=s.replace(anchor,'root.add(proxy);const shadow=contactShadow(root,materials,0,0,.47,.38,.012);a={model,root,proxy,shadow,body:null,',1)
+anchor='status.actorModels=[...entities.entries()]'
+assert anchor in s
+s=s.replace(anchor,"for(const a of entities.values())if(a.shadow)a.shadow.visible=!!a.body?.visible&&(!a.lodTier||['animated','static'].includes(a.lodTier));status.roofStyles=world.userData.nfRoofStyles||[];status.contactShadows=[...entities.values()].filter(a=>a.shadow?.visible).length;"+anchor,1)
+p.write_text(s)
