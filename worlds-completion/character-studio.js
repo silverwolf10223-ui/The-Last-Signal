@@ -5,7 +5,7 @@ const legacy=window.NFCreator;
 function pending(){return s.world.characterSetupComplete===false;}
 function studio(){
  if(!pending()){toast('Character setup is already complete for this adventure.');return;}
- const p=panel('Character studio'),c=NFOptions.character(),draftSlot=s,skin=A.get(s);p.classList.add('nf-studio');
+ const p=panel('Character studio'),c=NFOptions.character(),draftSlot=s,skin=A.get(s);p.classList.add('nf-studio');p.scrollTop=0;
  const cleanup=()=>p.classList.remove('nf-studio');const exit=fn=>{cleanup();fn();};
  const shell=document.createElement('div');shell.className='nf-studio-shell';p.append(shell);
  const stage=document.createElement('div');stage.className='nf-studio-stage';const image=document.createElement('img');image.alt='Character model preview';image.src='visual/portraits/'+c.avatar+'.webp';stage.append(image);
@@ -23,7 +23,7 @@ function studio(){
  function action(parent,label,fn){const b=btn(label,fn);parent.append(b);return b;}
  for(const [name,a] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])action(toolbar,name,()=>{angle=a;framing='body';preview();});
  action(toolbar,'Face',()=>{angle=0;framing='face';preview();});
- const tabs=document.createElement('div');tabs.className='nf-studio-tabs';controls.append(tabs);const body=document.createElement('div');controls.append(body);
+ const tabs=document.createElement('div');tabs.className='nf-studio-tabs';controls.append(tabs);const body=document.createElement('div');body.className='nf-studio-options';controls.append(body);
  let tab='Character',caps=null,capGeneration=0;
  function save(){if(!persist()){note.textContent='Save failed; check save management.';return false;}return true;}
  function change(fn){fn();save();preview();}
@@ -43,11 +43,11 @@ function studio(){
   else if(tab==='Hair & marks'){for(const style of A.hairShapes)action(body,titleCase(style),()=>change(()=>A.setHairShape(s,c.avatar,style)));for(const k of A.markTypes){const l=document.createElement('label');l.className='nf-setting';l.textContent=titleCase(k);const e=document.createElement('input');e.type='checkbox';e.checked=!!A.marks(s,c.avatar)[k];e.onchange=()=>change(()=>A.setMark(s,c.avatar,k,e.checked));l.append(e);body.append(l);}action(body,'Advanced appearance',()=>exit(()=>window.NFAdvancedAppearance()));}
   else if(tab==='Presets'){const key='nightfall.worlds.studio.preset.v1';action(body,'Save studio preset',()=>{try{localStorage.setItem(key,JSON.stringify({character:A.characterPreset(c),appearance:A.preset(s),condition:A.condition(s),wardrobe:A.wardrobe(s),wardrobeColor:A.wardrobeColor(s)}));note.textContent='Studio preset saved.';}catch{note.textContent='Preset not saved.';}});action(body,'Load studio preset',()=>{try{const x=JSON.parse(localStorage.getItem(key));if(!A.characterPreset(x.character)||!A.valid({world:{appearance:x.appearance,clothingCondition:x.condition,wardrobeLayer:x.wardrobe,wardrobeColor:x.wardrobeColor}}))throw Error();A.applyCharacterPreset(s,x.character);A.applyPreset(s,x.appearance);A.setCondition(s,x.condition);A.setWardrobe(s,x.wardrobe||'none');A.setWardrobeColor(s,x.wardrobeColor||'original');save();exit(studio);}catch{note.textContent='No compatible studio preset.';}});action(body,'Reset proportions and weathering',()=>{change(()=>{c.height=c.build=1;A.applyPreset(s,A.defaults);A.setCondition(s,'clean');A.setWardrobe(s,'none');A.setWardrobeColor(s,'original');});renderTab();});}
  }
- for(const name of ['Character','Body','Outfit','Appearance','Hair & marks','Presets'])action(tabs,name,()=>{tab=name;renderTab();});
+ for(const name of ['Character','Body','Outfit','Appearance','Hair & marks','Presets'])action(tabs,name,()=>{tab=name;body.scrollTop=0;renderTab();});
  // The initial studio can return to the menu, but only its confirmation enters gameplay.
- const close=p.querySelector('h2+button');if(close&&close.textContent==='Close'){close.textContent='Return to menu';close.onclick=()=>exit(()=>hub(true));}
+ const close=p.querySelector('h2+button');if(close)close.remove();
  const footer=document.createElement('div');footer.className='nf-studio-footer';p.append(footer);action(footer,'Advanced appearance',()=>exit(()=>window.NFAdvancedAppearance()));action(footer,'Classic creator',()=>exit(legacy));action(footer,'Return to menu',()=>exit(()=>hub(true)));const start=action(footer,'Apply and enter world',()=>{s.world.characterSetupComplete=true;if(save())exit(closePanel);else s.world.characterSetupComplete=false;});start.className='primary';
- renderTab();inspect();preview();
+ renderTab();inspect();preview();p.scrollTop=0;
 }
 window.NFCharacterStudio=studio;
 // Keep the classic creator accessible for existing workflows.
