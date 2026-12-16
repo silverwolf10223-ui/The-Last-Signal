@@ -1,0 +1,146 @@
+name: NightFall Worlds final-five native compile (internal)
+on:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['.github/workflows/worlds-final-five-native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/worlds-functional-completion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fd485ccf53eee0b3f85915bb7e38b40d47bd672e
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Compile real game renderer
+        run: |
+          test "$(git rev-parse HEAD)" = "fd485ccf53eee0b3f85915bb7e38b40d47bd672e"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Obtain verified baseline and create internal bundled candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download worlds-v0.18-update --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.18-Update.zip' --dir input
+          echo '9f80d5fa02fd4803b2b5add13b8d46906ba3340f1dd99470f5a218147730c7c4  input/NightFall-Worlds-v0.18-Update.zip' | sha256sum -c
+          mkdir -p input/v018
+          unzip -q input/NightFall-Worlds-v0.18-Update.zip -d input/v018
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('worlds-completion/package-candidate.py')
+          s=p.read_text()
+          assert s.count("'version':old['version']+1")==1
+          p.write_text(s.replace("'version':old['version']+1","'version':23"))
+          PY
+          python worlds-completion/package-candidate.py
+          python - <<'PY'
+          from pathlib import Path
+          import json,shutil,zipfile,re
+          r=Path('project/android/app/src/main/assets')
+          z=Path('output/candidate/NightFall-Worlds-Test-Candidate.zip')
+          with zipfile.ZipFile(z) as f:
+              assert f.testzip() is None
+              m=json.loads(f.read('manifest.json'))
+              assert m['game']=='nightfall-worlds' and m['version']==23
+          java=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
+          s=java.read_text()
+          s,n=re.subn(r'BUNDLED_CONTENT\s*=\s*15\b','BUNDLED_CONTENT=23',s)
+          assert n==1
+          assert 'gpuUtilizationSource' in s and 'wall-lastWall>=500' in s
+          java.write_text(s)
+          gradle=Path('project/android/app/build.gradle')
+          s=gradle.read_text()
+          s,n=re.subn(r'versionCode\s+10\b','versionCode 23',s)
+          assert n==1
+          assert '0.13.0-dev' in s
+          gradle.write_text(s.replace('0.13.0-dev','0.23.0-dev'))
+          shutil.rmtree(r)
+          r.mkdir()
+          shutil.copyfile(z,r/'bundled-content.zip')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile and verify native Android APK without releasing
+        run: |
+          gradle -p project/android assembleDebug
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.23-internal.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.23-internal.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.23-internal.apk
+          python - <<'PY'
+          import zipfile,hashlib,pathlib
+          p=pathlib.Path('output/NightFall-Worlds-v0.23-internal.apk')
+          with zipfile.ZipFile(p) as z:
+              assert hashlib.sha256(z.read('assets/bundled-content.zip')).hexdigest()==hashlib.sha256(pathlib.Path('output/candidate/NightFall-Worlds-Test-Candidate.zip').read_bytes()).hexdigest()
+          print('PASS embedded content is byte-identical to verified internal bundle')
+          PY
+      - name: Retain native candidate only if storage permits
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-native-internal-candidate
+          path: output/NightFall-Worlds-v0.23-internal.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
