@@ -29,5 +29,17 @@ function trees(layout,i,j,seed){
  if(edge<25||edge>HALF-1||Math.abs(x)<4||Math.abs(z+4)<4||layout.wet&&x>5||layout.buildings.some(b=>Math.abs(x-b.x)<b.w/2+2&&Math.abs(z-b.z)<b.d/2+2)||out.some(t=>Math.hypot(t[0]-x,t[1]-z)<2.8))continue;
  out.push([x,z,2.7+hash(i+a,j-a,seed+13)*2.4,u*Math.PI*2]);}return out;
 }
-const api={SIZE,HALF,range,cell,key,plan,changes,hash,remoteSites,trees};if(typeof module!=='undefined')module.exports=api;else root.WorldChunks=api;
+// Seeded micro-scenery in outer walkable districts, independent of streaming order.
+// Keep all decorations away from paths, doors, water and existing structures.
+function groundCover(layout,i,j,seed){
+ const out=[],dense=['forest','grove','farm','village'].includes(layout.theme),snow=layout.theme==='snow';
+ for(let a=0;a<(dense?48:32);a++){
+  const u=hash(i*43+a,j*7,seed+101),v=hash(i*11,j*53+a,seed+103),x=i*SIZE+.5+u*(SIZE-1),z=j*SIZE+.5+v*(SIZE-1);
+  const edge=Math.max(Math.abs(x),Math.abs(z));if(edge<24||edge>HALF-1||Math.abs(x)<3.6||Math.abs(z+4)<3.6||layout.wet&&x>5||layout.buildings.some(b=>Math.abs(x-b.x)<b.w/2+1.6&&Math.abs(z-b.z)<b.d/2+1.6))continue;
+  const n=hash(i+a,j-a,seed+109),kind=snow||n>.86?'stone':n>.67?'brush':'grass',height=kind==='stone'?.08+n*.12:kind==='brush'?.24+n*.16:.13+n*.24;
+  out.push({x,z,kind,height,width:height*(kind==='stone'?1.9:1.2),rotation:u*Math.PI*2,shade:Math.floor(v*3)});
+ }
+ return out;
+}
+const api={SIZE,HALF,range,cell,key,plan,changes,hash,remoteSites,trees,groundCover};if(typeof module!=='undefined')module.exports=api;else root.WorldChunks=api;
 })(globalThis);
