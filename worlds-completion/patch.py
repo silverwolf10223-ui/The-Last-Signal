@@ -160,3 +160,21 @@ edit(p,"JSON.stringify(c));toast('Appearance preset saved')","JSON.stringify(Wor
 edit(p,"if(!a||!names.includes(a.avatar))throw Error();Object.assign(c,a);c.background=Progression.state(s).background||'Traveler';s.world.visualAvatar=c.avatar;","if(!WorldAppearance.applyCharacterPreset(s,a))throw Error();")
 # Normalize persisted graphics once per settings object, without discarding other campaign data.
 edit(p,"function selected(){const w=s.world;const g=w.settings.graphics??={preset:'low',fps:30,shadows:'off',range:'short',sensitivity:1};if(!w.graphicsV16){g.preset='low';g.fps=30;g.shadows='auto';g.range='auto';w.graphicsV16=true;}return g;}","const normalizedGraphics=new WeakSet();function selected(){const w=s.world,a=w.settings.graphics;if(!w.graphicsV16||!a||typeof a!=='object'||!normalizedGraphics.has(a)){const clean=window.WorldRenderOptions.recoverGraphics(w);normalizedGraphics.add(clean);}return w.settings.graphics;}")
+
+# Render and move inside a real, separately bounded underground chamber, while preserving the surface region.
+p=r/'immersion.js'
+edit(p,'return extra.length?{...base,buildings:[...base.buildings,...extra]}:base;','const result=extra.length?{...base,buildings:[...base.buildings,...extra]}:base;return root.WorldDepths?.roomLayout(s,result)||result;')
+edit(p,'function blocked(s,x,z){','function blocked(s,x,z){if(root.WorldDepths?.active(s))return root.WorldDepths.blocked(s,x,z);')
+edit(p,'function move(s,x,z,dt){','function move(s,x,z,dt){if(root.WorldDepths?.active(s)){root.WorldDepths.move(s,x,z,dt);return;}')
+edit(p,'function prepare(s){','function prepare(s){if(root.WorldDepths?.active(s)){if(root.WorldDepths.blocked(s,s.x,s.z))Object.assign(s,root.WorldDepths.exitPoint);return;}')
+edit(p,'function leave(s){','function leave(s){if(root.WorldDepths?.active(s))return root.WorldDepths.leave(s);')
+edit(p,'function roomAction(s){','function roomAction(s){if(root.WorldDepths?.active(s))return "Use the chamber mechanisms to progress.";')
+p=r/'expansion.js'
+edit(p,"if(root.WorldRenderOptions&&!root.WorldRenderOptions.valid(x))throw Error('Invalid texture settings.');","if(root.WorldRenderOptions&&!root.WorldRenderOptions.valid(x))throw Error('Invalid texture settings.');if(root.WorldDepths&&!root.WorldDepths.valid(x))throw Error('Invalid underground chamber data.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="depths.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="depths-ui.js"></script></body>')
+for n in ['depths.js','depths-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"(open?.id||'outside')+':'+(window.Settlement?.key(st)||0);if(key!==worldKey)","(open?.id||'outside')+':'+(window.Settlement?.key(st)||0)+':'+(window.WorldDepths?.key(st)||'surface');if(key!==worldKey)")
+edit(p,'batchStatic(world);','''if(open?.depths&&window.WorldDepths){const d=window.WorldDepths;for(const b of d.barriers(state))box(world,b.gate?materials.timber:materials.stone,b.x,1.1,b.z,b.w,2.2,b.d);for(const [i,p] of d.stations.entries()){box(world,materials.stone,p.x,.35,p.z,.64,.7,.64);box(world,i<d.stage(state)?materials.grass:materials.trim,p.x,.76,p.z,.5,.12,.5);}const e=d.exitPoint;for(let i=0;i<3;i++)box(world,materials.stone,e.x,.12+i*.12,e.z+i*.18,1.2,.24+i*.24,.24);}batchStatic(world);''')
