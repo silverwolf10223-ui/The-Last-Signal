@@ -2,6 +2,10 @@
 const node=typeof module!=='undefined',G=node?require('./game.js'):root.Game,I=node?require('./immersion.js'):root.Immersion,S=node?require('./simulation.js'):root.Simulation,T=node?require('./settlement.js'):root.Settlement;
 const live=new WeakMap(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function runtime(s){let a=live.get(s);if(!a||a.zone!==s.world.zone){a={zone:s.world.zone,jump:0,cooldown:0,vault:null,lock:null,ladder:null,sprint:false};live.set(s,a);}return a;}
+// Ramp commanded speed independently of collision and actual animation motion.
+function input(s,dx,dz,dt){const a=runtime(s),n=Math.hypot(dx,dz);if(!Number.isFinite(n)||n<=.08||!Number.isFinite(dt)){a.inputSpeed=0;return {x:0,z:0};}const desired=Math.min(1,n),old=Number.isFinite(a.inputSpeed)?a.inputSpeed:0,magnitude=Math.min(desired,old+9*clamp(dt,0,.15));a.inputSpeed=magnitude;return {x:dx/n*magnitude,z:dz/n*magnitude};}
+function resetInput(s){runtime(s).inputSpeed=0;}
+function locomotionClip(actions,moving,sprint){if(!moving)return {clip:'idle',rate:1,nativeRun:false};if(sprint&&actions?.run)return {clip:'run',rate:1,nativeRun:true};return {clip:'walk',rate:sprint?1.4:1,nativeRun:false};}
 function clear(s,p){return Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=18&&Math.abs(p.z)<=18&&!I.blocked(s,p.x,p.z)&&!s.walls.some(w=>G.dist(w,p)<.85);}
 function safe(s){return !s.dead&&!I.room(s)&&!S.init(s.world).jail&&!s.world.vehicle?.active;}
 function sprinting(s){const a=runtime(s),sim=S.init(s.world);if(!safe(s)||a.ladder||a.vault||sim.stealth.active||sim.swim.active||I.data(s).stamina<5){if(a.sprint)a.sprintReason='movement constraint';a.sprint=false;}return a.sprint;}
@@ -24,5 +28,5 @@ function detection(s,e){const m=S.init(s.world),d=G.dist(s,e);return d<(m.stealt
 function pursue(s,e,dt){const d=G.dist(s,e);if(d<1.3||!detection(s,e))return false;const h=Math.atan2(s.x-e.x,s.z-e.z),len=Math.min(d-1.2,(root.WorldDifficulty?.profile(s,e).speed??1.45)*dt);if(root.WorldAccess?.stepToward){const moved=root.WorldAccess.stepToward(s,e,s,len,1.2);if(moved)e.alerted=true;return moved;}for(const off of [0,.35,-.35,.75,-.75,1.15,-1.15,1.6,-1.6]){const a=h+off,q={x:e.x+Math.sin(a)*len,z:e.z+Math.cos(a)*len};if(clear(s,q)){Object.assign(e,q);e.alerted=true;return true;}}return false;}
 function takedown(s){const m=S.init(s.world),i=I.data(s);if(!safe(s)||!m.stealth.active||i.stamina<25||runtime(s).ladder||m.swim.active)return null;const e=s.enemies.filter(e=>e.hp>0&&e.alerted!==true&&G.dist(s,e)<=1.65&&root.CombatV2?.los(s,e)!==false&&!(['expedition','legendary'].includes(e.sideQuest)&&e.sideStage===2||e.sideQuest==='epilogue'&&e.sideStage===4)).sort((a,b)=>G.dist(s,a)-G.dist(s,b))[0];if(!e||e.hp>65)return null;i.stamina-=25;e.hp=0;s.xp+=25;s.level=1+Math.floor(s.xp/50);root.Progression?.event(s,'kills');root.Adventure?.record(s,'kill');s.world.journal.push('Defeated an unaware threat.');return e;}
 returnApi();
-function returnApi(){const api={runtime,clear,crouch,jump,vault,ladderSite,climb,swimming,dive,lock,target,tick,movementAllowed,height,terrain,sprinting,setSprint,sprintCost,detection,pursue,takedown};if(node)module.exports=api;else root.WorldMovement=api;}
+function returnApi(){const api={runtime,input,resetInput,locomotionClip,clear,crouch,jump,vault,ladderSite,climb,swimming,dive,lock,target,tick,movementAllowed,height,terrain,sprinting,setSprint,sprintCost,detection,pursue,takedown};if(node)module.exports=api;else root.WorldMovement=api;}
 })(globalThis);
