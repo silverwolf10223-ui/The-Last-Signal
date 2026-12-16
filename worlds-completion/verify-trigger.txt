@@ -1,1 +1,1 @@
-Consolidated verification: 54 ending-specific follow-up chapters, legacy save continuation, guardian fights, terrain, weapon/reload animations, customized model preview, local voice assignments, dynamic soundscape and item illustrations. Run all gameplay, graphics, browser, migration and extraction checks.
+Rerun consolidated campaign, terrain, combat animation, item art, preview and offline audio verification with corrected terrain reconstruction anchor.
