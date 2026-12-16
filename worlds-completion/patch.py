@@ -490,3 +490,17 @@ for old,new in [("persist();creator()","persist();window.NFCreator()"),("cardBut
  assert old in s,old
  s=s.replace(old,new)
 p.write_text(s)
+
+# One identity for a resident in the 3D world and the dialogue portrait; shared clothing rules for preview and gameplay.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="contactModels[st.world.genre]"
+assert anchor in s
+s=s.replace(anchor,"window.WorldPresentation.residentAvatar(st,npc.id)",1)
+anchor='const available=body.getObjectByName(style==="shirt"?"Top_shirt":"Top_tee");const chosen=style!=="original"&&available?new Set(style==="shirt"?["Top_shirt","Skin_shirt","Trousers","Shoes"]:["Top_tee","Skin_tee","Trousers","Shoes"]):showParts;'
+assert anchor in s
+s=s.replace(anchor,'const available=[];body.traverse(q=>{if(q.isMesh)available.push(label(q));});const chosen=window.WorldAppearance.outfitSelection(style,available,showParts);',1)
+anchor="const owned=[];const A=window.WorldAppearance;model.traverse(o=>{if(o.isMesh){const k=label(o),choice=options.outfit||'original';if(choice!=='original'&&outfitParts.has(k)){if(/shirt|tee/i.test(k))o.visible=k.toLowerCase().includes(choice);}"
+assert anchor in s
+s=s.replace(anchor,"const owned=[];const A=window.WorldAppearance,available=[];model.traverse(q=>{if(q.isMesh)available.push(label(q));});const chosen=A.outfitSelection(options.outfit||'original',available,showParts);model.traverse(o=>{if(o.isMesh){const k=label(o);if(outfitParts.has(k))o.visible=chosen.has(k);",1)
+p.write_text(s)
