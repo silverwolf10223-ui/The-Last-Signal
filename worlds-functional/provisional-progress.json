@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "d34fdc9530860622aa62e5d3e29db2be6477c51f",
-    "run": 49712380233,
-    "automatedTests": 311,
+    "sha": "12574c86a54e55e6629e29a86cfe467f7c37b874",
+    "run": 49722660951,
+    "automatedTests": 313,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
     "packageValidation": "passed native extraction",
     "artifactRetention": "failed due to GitHub Actions quota",
-    "nativeDevice": "v0.22 tested by user; current candidate not tested on physical Android"
+    "nativeDevice": "v0.22 tested by user; newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 276,
-  "remainingOrPartial": 14,
+  "provisionalImplemented": 279,
+  "remainingOrPartial": 11,
   "requirements": [
     {
       "id": 1,
@@ -410,8 +410,10 @@
     {
       "id": 56,
       "name": "Starting clothing selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49722660951,
+      "verificationNotes": "Run 156 verified actual rendered Top_shirt and Skin_shirt garment meshes after choosing starting clothing, with save persistence."
     },
     {
       "id": 57,
@@ -481,8 +483,10 @@
     {
       "id": 67,
       "name": "Detailed clothing textures",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49722660951,
+      "verificationNotes": "Run 156 verified fabric shader detail on actual garment materials, preserving the existing texture maps. Subjective quality remains for device review."
     },
     {
       "id": 68,
@@ -1453,8 +1457,10 @@
     {
       "id": 220,
       "name": "Character-specific offline voices",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49722660951,
+      "verificationNotes": "Run 156 verified independent player/narrator offline voice assignments and preview dispatch using a simulated local speech provider. Actual voice availability and sound quality depend on Android installed offline voices; bundled neural voices are not implemented."
     },
     {
       "id": 221,
