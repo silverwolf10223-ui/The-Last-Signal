@@ -214,3 +214,20 @@ edit(p,'<script src="render.js"></script>','<script src="atmosphere.js"></script
 (r/'atmosphere.js').write_text((Path('worlds-completion')/'atmosphere.js').read_text())
 p=Path('project/tools/visual-runtime.mjs')
 edit(p,"sun.intensity=2.8*day;hemi.intensity=1.35+day*.85;ambient.intensity=.35+day*.45;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.24+.76*day;scene.background.setRGB(.42*day,.61*day,.79*day);","""const sky=window.WorldAtmosphere.lighting(st.clock,window.Simulation.init(st.world).weather,!!open);sun.intensity=sky.sunIntensity;sun.color.setRGB(...sky.sun);hemi.intensity=sky.hemi;ambient.intensity=sky.ambient;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.20+.8*sky.day;scene.background.setRGB(...sky.sky);if(!scene.fog||!scene.fog.isFogExp2)scene.fog=new T.FogExp2(scene.background.clone(),sky.fog);scene.fog.color.copy(scene.background);scene.fog.density=sky.fog;status.lighting={day:sky.day,twilight:sky.twilight,fog:sky.fog,sun:sky.sunIntensity};""")
+
+# Give the existing landmark interiors a physical, theme-specific service station.
+p=r/'immersion.js'
+edit(p,'if(root.WorldDepths?.active(s))return root.WorldDepths.blocked(s,x,z);','if(root.WorldDepths?.active(s))return root.WorldDepths.blocked(s,x,z);if(root.WorldFacilities?.blocked(s,x,z))return true;')
+p=r/'expansion.js'
+edit(p,"if(root.WorldDepths&&!root.WorldDepths.valid(x))throw Error('Invalid underground chamber data.');","if(root.WorldDepths&&!root.WorldDepths.valid(x))throw Error('Invalid underground chamber data.');if(root.WorldFacilities&&!root.WorldFacilities.valid(x))throw Error('Invalid landmark facilities.');")
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="facilities.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="facilities-ui.js"></script></body>')
+for n in ['facilities.js','facilities-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=Path('project/tools/visual-runtime.mjs')
+# This hook is outside-only; insert the interior furniture at the actual world rebuild's indoor branch instead.
+s=p.read_text()
+anchor='if(open?.depths&&window.WorldDepths)'
+assert anchor in s
+s=s.replace(anchor,'''if(open?.landmark&&window.WorldFacilities){const f=window.WorldFacilities.facility(state,open);if(f){const m=f.kind==='clinic'?materials.trim:f.kind==='workshop'?materials.metal:materials.timber;box(world,m,f.x,.73,f.z,.60,.12,.60);for(const x of [-.23,.23])for(const z of [-.23,.23])box(world,materials.timber,f.x+x,.35,f.z+z,.07,.70,.07);if(f.kind==='clinic'){box(world,materials.cloth,f.x,.84,f.z,.47,.10,.40);box(world,materials.trim,f.x,.91,f.z-.15,.24,.11,.15);}else if(f.kind==='workshop'){box(world,materials.metal,f.x,.87,f.z,.28,.14,.17);box(world,materials.dark,f.x+.16,.85,f.z-.12,.10,.12,.16);}else if(f.kind==='garden'){for(const x of [-.13,.13])box(world,materials.leafLight,f.x+x,.86,f.z,.17,.12,.24);}else if(f.kind==='archive'){box(world,materials.trim,f.x,.81,f.z,.34,.025,.27);box(world,materials.timber,f.x-.18,.86,f.z-.15,.10,.13,.16);}else{cylinder(world,materials.blue,f.x,.90,f.z,.13,.22,.13);}}}'''+anchor,1)
+p.write_text(s)
