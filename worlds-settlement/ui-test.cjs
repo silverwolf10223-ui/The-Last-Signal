@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url'),assert=require('assert/strict');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{
 const p=await browser.newPage({viewport:{width:987,height:443}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);
+await p.getByRole('button',{name:'Continue adventure',exact:true}).click();if(await p.locator('#panel.nf-studio').isVisible())await p.getByRole('button',{name:'Apply and enter world',exact:true}).click();await p.evaluate(()=>hub(true));
 await p.evaluate(()=>{s.enemies=[];s.objects=[];s.walls=[];s.x=0;s.z=0;s.inventory={wood:50,stone:30,cloth:15,iron:10,leather:3,food:5,water:5,seed:2,ration:2};persist()});
 await p.getByRole('button',{name:/Character & activities/}).click();await p.getByRole('button',{name:'Construction & settlement',exact:true}).click();
 await p.getByRole('button',{name:'South',exact:true}).click();await p.getByRole('button',{name:/^Build Player shelter/}).click();const home=await p.evaluate(()=>Settlement.buildings(s)[0]);assert(home?.owned);
