@@ -1,1 +1,1 @@
-Verify corrected reconstruction order, explicit Sprint and Walk controls, and persistent fracture rehabilitation. Run every independent browser suite even if one fails.
+Verify six underground chamber interiors, lock collision, physical progression, reward persistence, reload, surface return and defeat recovery. Preserve full gameplay regression and package validation.
