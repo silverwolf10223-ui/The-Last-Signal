@@ -298,3 +298,19 @@ s=s.replace(anchor,"""movementPose(player,st,n*.001);status.weaponAnimation=null
 s=s.replace('a.root.position.set(e.x,0,e.z);','a.root.position.set(e.x,window.WorldTerrain.surface(st,L,open,e.x,e.z),e.z);')
 s=s.replace('a.root.position.set(npc.x,0,npc.z);','a.root.position.set(npc.x,window.WorldTerrain.surface(st,L,open,npc.x,npc.z),npc.z);')
 p.write_text(s)
+
+# Render the current appearance in an isolated, short-lived preview context; dispose clones but not shared model textures.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='preview:async(id,canvas)=>{'
+assert anchor in s
+s=s.replace(anchor,'preview:async(id,canvas,options={})=>{',1)
+anchor='model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),h=b.max.y-b.min.y;model.scale.setScalar(1.75/h);model.position.y=-b.min.y*1.75/h;'
+assert anchor in s
+s=s.replace(anchor,"""const owned=[];const A=window.WorldAppearance;model.traverse(o=>{if(o.isMesh){const k=label(o),choice=options.outfit||'original';if(choice!=='original'&&outfitParts.has(k)){if(/shirt|tee/i.test(k))o.visible=k.toLowerCase().includes(choice);}const tint=A?.meshCategory(o.name)||A?.meshCategory(o.material?.name);const color=options.appearance?.[tint]||(/shirt|tee|trousers|outfit/i.test(k)?options.tint:null);if(typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)){const mats=Array.isArray(o.material)?o.material:[o.material],copies=mats.map(m=>{const c=m.clone();owned.push(c);c.color?.multiply(new T.Color(color));return c;});o.material=Array.isArray(o.material)?copies:copies[0];}}else if(o.isBone){const k=A?.boneCategory(o.name),v=options.appearance?.[k];if(Number.isFinite(v)&&v>=.85&&v<=1.15){o.scale.x*=v;o.scale.z*=v;}}});model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),h=Math.max(.1,b.max.y-b.min.y),scale=1.75/h,height=Math.min(1.15,Math.max(.85,options.height||1)),build=Math.min(1.15,Math.max(.85,options.build||1));model.scale.set(scale*build,scale*height,scale*build);model.position.y=-b.min.y*scale*height;model.rotation.y=Number.isFinite(options.angle)?options.angle:0;""",1)
+anchor="const rr=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});rr.setSize(240,360,false);rr.render(sc,cam);const result=canvas.toDataURL('image/webp',.85);mixer.stopAllAction();rr.dispose();rr.forceContextLoss();assets.delete(id);return result"
+assert anchor in s
+s=s.replace(anchor,"""let rr;try{rr=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});rr.setSize(240,360,false);rr.render(sc,cam);return canvas.toDataURL('image/webp',.85);}finally{mixer.stopAllAction();mixer.uncacheRoot(model);model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();});for(const m of owned)m.dispose();rr?.dispose();rr?.forceContextLoss();}""",1)
+p.write_text(s)
+p=r/'index.html'
+edit(p,'</style>','.nf-preview-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #627a8066;border-radius:8px}.nf-preview-box img{width:160px;height:240px;object-fit:contain;display:block}.nf-preview-box img[hidden]{display:none}.nf-preview-box p{flex-basis:100%}</style>')
