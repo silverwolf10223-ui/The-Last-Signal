@@ -22,7 +22,7 @@ function hash(i,j,seed=0){let n=Math.imul(i+101,73856093)^Math.imul(j+103,193496
 function remoteSites(layout,genre,zone){
  const types=genre==='fantasy'?['Wayside cottage','Woodcutter hut','Stone storehouse','Travelers lodge','Herbalist shelter','Old watch post']:genre==='modern'?['Country residence','Maintenance garage','Roadside shop','Field office','Storage barn','Trail shelter']:['Abandoned residence','Roadside garage','Supply outbuilding','Old farmhouse','Field shelter','Service workshop'];
  const spots=[[-35,-32],[-34,23],[31,-30],[32,23],[-16,36],[17,-36]];
- return spots.map(([x,z],i)=>{const n=hash(i,zone,genre.length),w=3.8+n*1.6,d=3.5+n,h=2.4+n*.8;return {id:'b'+(90+i),x:x+(n-.5)*4,z:z+(.5-n)*4,w,d,h,kind:'search',remote:true,theme:layout.theme,name:types[(i+zone)%types.length]};}).filter(b=>!layout.wet||b.x+b.w/2<5).map(b=>({...b,door:{x:b.x,z:b.z+b.d/2+.5}}));
+ return spots.map(([x,z],i)=>{const n=hash(i,zone,genre.length),w=3.8+n*1.6,d=3.5+n,h=2.4+n*.8;return {id:'b'+(90+i),x:x+(n-.5)*4,z:z+(.5-n)*4,w,d,h,kind:'search',remote:true,theme:layout.theme,name:types[(i+zone)%types.length]};}).filter(b=>!layout.wet||b.x+b.w/2<5).map(b=>({...b,door:{x:Math.round(b.x*2)/2,z:Math.ceil((b.z+b.d/2+.65)*2)/2}}));
 }
 function trees(layout,i,j,seed){
  const out=[];for(let a=0;a<12;a++){const u=hash(i*17+a,j,seed),v=hash(i,j*19+a,seed+7),x=i*SIZE+1+u*(SIZE-2),z=j*SIZE+1+v*(SIZE-2),edge=Math.max(Math.abs(x),Math.abs(z));
