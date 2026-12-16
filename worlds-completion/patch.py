@@ -532,3 +532,11 @@ p=r/'index.html'
 edit(p,'</style>','#nf-region-exit{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);padding:7px 12px;background:#142a2ce8;border:1px solid #9aaf8c;color:#eff4dc;border-radius:9px;font-size:12px;z-index:20;pointer-events:none;text-align:center;max-width:62%}#nf-region-exit[hidden]{display:none}</style>')
 edit(p,'</body>','<script src="region-crossing-ui.js"></script></body>')
 (r/'region-crossing-ui.js').write_text("'use strict';(()=>{const hint=document.createElement('div');hint.id='nf-region-exit';hint.hidden=true;document.body.append(hint);const old=updateHUD;updateHUD=function(now){old(now);const g=!paused&&!document.hidden?WorldMovement.nearGate(s,Atlas.adjacent(s.world.zone)):null;hint.hidden=!g;if(g){const open=Expansion.canTravel(s.world,Simulation.init(s.world),g.zone);hint.textContent=(open?'Walk through exit to ':'Route closed: ')+Worlds.genres[s.world.genre].towns[g.zone];}};})();")
+
+# Dispose shared GLTF cache generations, including queued parses that finish after shutdown.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='assets.clear();renderer.dispose();renderer.forceContextLoss();canvas.remove()'
+assert anchor in s
+s=s.replace(anchor,"const freed=new WeakSet(),release=o=>{if(o&&typeof o.dispose==='function'&&!freed.has(o)){freed.add(o);o.dispose();}};window.WorldPerformance.retireCache(assets,assetQueue,g=>{g?.scene?.traverse(o=>{if(o.isSkinnedMesh)release(o.skeleton);if(o.isMesh){release(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material])){for(const v of Object.values(m||{}))if(v?.isTexture)release(v);release(m);}}});}).catch(()=>{});renderer.dispose();renderer.forceContextLoss();canvas.remove()",1)
+p.write_text(s)
