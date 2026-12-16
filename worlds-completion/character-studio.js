@@ -44,6 +44,8 @@ function studio(){
   else if(tab==='Presets'){const key='nightfall.worlds.studio.preset.v1';action(body,'Save studio preset',()=>{try{localStorage.setItem(key,JSON.stringify({character:A.characterPreset(c),appearance:A.preset(s),condition:A.condition(s),wardrobe:A.wardrobe(s),wardrobeColor:A.wardrobeColor(s)}));note.textContent='Studio preset saved.';}catch{note.textContent='Preset not saved.';}});action(body,'Load studio preset',()=>{try{const x=JSON.parse(localStorage.getItem(key));if(!A.characterPreset(x.character)||!A.valid({world:{appearance:x.appearance,clothingCondition:x.condition,wardrobeLayer:x.wardrobe,wardrobeColor:x.wardrobeColor}}))throw Error();A.applyCharacterPreset(s,x.character);A.applyPreset(s,x.appearance);A.setCondition(s,x.condition);A.setWardrobe(s,x.wardrobe||'none');A.setWardrobeColor(s,x.wardrobeColor||'original');save();exit(studio);}catch{note.textContent='No compatible studio preset.';}});action(body,'Reset proportions and weathering',()=>{change(()=>{c.height=c.build=1;A.applyPreset(s,A.defaults);A.setCondition(s,'clean');A.setWardrobe(s,'none');A.setWardrobeColor(s,'original');});renderTab();});}
  }
  for(const name of ['Character','Body','Outfit','Appearance','Hair & marks','Presets'])action(tabs,name,()=>{tab=name;renderTab();});
+ // The initial studio can return to the menu, but only its confirmation enters gameplay.
+ const close=p.querySelector('h2+button');if(close&&close.textContent==='Close'){close.textContent='Return to menu';close.onclick=()=>exit(()=>hub(true));}
  const footer=document.createElement('div');footer.className='nf-studio-footer';p.append(footer);action(footer,'Advanced appearance',()=>exit(()=>window.NFAdvancedAppearance()));action(footer,'Classic creator',()=>exit(legacy));action(footer,'Return to menu',()=>exit(()=>hub(true)));const start=action(footer,'Apply and enter world',()=>{s.world.characterSetupComplete=true;if(save())exit(closePanel);else s.world.characterSetupComplete=false;});start.className='primary';
  renderTab();inspect();preview();
 }
@@ -65,8 +67,8 @@ window.NFCreator=function(){if(pending())legacy();else toast('Character setup is
 function prune(){
  if(pending())return;
  const p=$('panel');for(const b of p.querySelectorAll('button')){
-  const label=b.querySelector('strong')?.textContent||b.textContent;
-  if(/^(Character studio|Character creator|Advanced appearance|Classic creator|Create your character)$/i.test(label.trim()))b.remove();
+  const label=(b.querySelector('strong,h3,h4')?.textContent||b.textContent).trim();
+  if(/^(Character studio|Character creator|Advanced appearance|Classic creator|Create your character)(?:$|Complete initial|Choose and customize|Customize supported|3D preview)/i.test(label))b.remove();
  }
 }
 new MutationObserver(prune).observe($('panel'),{childList:true,subtree:true});
