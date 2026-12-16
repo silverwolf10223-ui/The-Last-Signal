@@ -1,0 +1,26 @@
+(function(root){'use strict';
+const node=typeof module!=='undefined',G=node?require('./game.js'):root.Game,C=node?require('./catalog.js'):root.Catalog,I=node?require('./immersion.js'):root.Immersion,S=node?require('./simulation.js'):root.Simulation;
+const specs={apocalypse:{12:['Bunker Delta lower level','Emergency breaker','Pressure lock','Relief cache','wire','toolkit'],20:['Collapsed service tunnels','Drainage controls','Sealed bulkhead','Salvage cache','iron','bandage']},fantasy:{12:['Deepforge dungeon','Ancient rune','Stone ward','Vault reliquary','crystal','relic'],20:['Aster catacombs','Pilgrim seal','Runic gate','Forgotten treasury','herb','crystal']},modern:{12:['Underground archive','Emergency power switch','Archive lock','Protected evidence','wire','binoculars'],20:['Heritage caverns','Support mechanism','Flood barrier','Historical cache','iron','cloth']}};
+const stations=[{x:-3,z:3},{x:3,z:-.8},{x:0,z:-4.6}],exitPoint={x:0,z:4.9},clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pt=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
+function spec(s){return specs[s.world.genre]?.[s.world.zone]||null;}
+function state(s){return s.world.depths??={schema:1,active:null,records:{}};}
+function active(s){const a=s.world.depths?.active;return !!a&&a.zone===s.world.zone&&s.world.immersion?.interior==='b81';}
+function record(s){return s.world.depths?.records?.[s.world.zone]||null;}
+function canEnter(s){const b=I.room(s);return !!spec(s)&&!s.dead&&!S.init(s.world).jail&&b?.id==='b81'&&b.landmark&&!active(s);}
+function enter(s){if(!canEnter(s))return false;const b=I.room(s),a=state(s);a.records[s.world.zone]??={stage:0,choices:[]};a.active={zone:s.world.zone,door:{x:b.door.x,z:b.door.z},surface:{x:s.x,z:s.z}};Object.assign(s,exitPoint);return true;}
+function roomLayout(s,l){if(!active(s))return l;const b=l.buildings.find(b=>b.id==='b81');if(!b)return l;const v={...b,x:0,z:0,w:11,d:12,h:3.1,name:spec(s)[0],kind:'depths',landmark:false,depths:true};return {...l,urban:false,wet:false,trees:0,buildings:[v]};}
+function stage(s){return record(s)?.stage??0;}
+function barriers(s){if(!active(s))return [];const a=stage(s),out=[{x:0,z:1,w:4,d:.34},{x:4.25,z:1,w:2.5,d:.34},{x:-4.25,z:1,w:2.5,d:.34},{x:0,z:-2.5,w:4,d:.34},{x:-4.25,z:-2.5,w:2.5,d:.34},{x:4.25,z:-2.5,w:2.5,d:.34}];
+// First passage is at x=-3, second at x=+3; permanent walls seal the unused openings.
+out.push({x:3,z:1,w:1.6,d:.34},{x:-3,z:-2.5,w:1.6,d:.34});
+if(a<1)out.push({x:-3,z:1,w:1.6,d:.38,gate:true});if(a<2)out.push({x:3,z:-2.5,w:1.6,d:.38,gate:true});return out;}
+function blocked(s,x,z){return active(s)&&(Math.abs(x)>5.16||Math.abs(z)>5.66||barriers(s).some(b=>Math.abs(x-b.x)<b.w/2+.22&&Math.abs(z-b.z)<b.d/2+.22));}
+function move(s,x,z,dt){if(!active(s)||s.dead)return false;const n=Math.max(1,Math.hypot(x,z)),k=4*clamp(dt,0,.15)/n,ox=s.x,oz=s.z,nx=clamp(ox+x*k,-5.16,5.16),nz=clamp(oz+z*k,-5.66,5.66);if(!blocked(s,nx,nz)){s.x=nx;s.z=nz;}else if(!blocked(s,nx,oz))s.x=nx;else if(!blocked(s,ox,nz))s.z=nz;return true;}
+function target(s){return active(s)&&stage(s)<3?stations[stage(s)]:null;}
+function interact(s,choice){const a=record(s),q=spec(s),p=target(s),m=S.init(s.world);if(!a||!q||!p||s.dead||G.dist(s,p)>1.65)return false;const i=a.stage;if(i===0){if(choice==='supply'){if(!C.drop(s,q[4]))return false;}else if(choice==='manual'){if(I.data(s).stamina<30)return false;I.data(s).stamina-=30;}else return false;}else if(i===1){if(choice==='careful'){if(I.data(s).stamina<20)return false;I.data(s).stamina-=20;}else if(choice==='force'){if(s.hp<=15)return false;s.hp-=12;m.injuries.bleed=Math.min(100,m.injuries.bleed+2);}else return false;}else{if(choice!=='recover'||!C.allowed(s,C.items[q[5]])||!C.grant(s,q[5]))return false;m.rep+=4;s.xp+=85;s.level=1+Math.floor(s.xp/50);a.completed=m.hour;s.world.journal.push('Explored '+q[0]+' and recovered '+C.items[q[5]].name+'.');}a.choices.push(choice);a.stage++;return true;}
+function leave(s){if(!active(s)||G.dist(s,exitPoint)>1.65)return false;const a=state(s),p=a.active.surface;a.active=null;Object.assign(s,p);return true;}
+function abandon(s){if(s.world.depths)s.world.depths.active=null;}
+function key(s){return active(s)?'depth:'+stage(s):'surface';}
+function valid(s){const a=s.world.depths;if(a===undefined)return true;const h=s.world.sim?.hour||0;if(!a||a.schema!==1||!a.records||typeof a.records!=='object'||Array.isArray(a.records))return false;for(const [k,r] of Object.entries(a.records)){if(!specs[s.world.genre]?.[k]||!r||!Number.isInteger(r.stage)||r.stage<0||r.stage>3||!Array.isArray(r.choices)||r.choices.length!==r.stage||!r.choices.every((v,i)=>[['supply','manual'],['careful','force'],['recover']][i].includes(v))||r.stage===3&&(!Number.isSafeInteger(r.completed)||r.completed<0||r.completed>h)||r.stage<3&&r.completed!==undefined)return false;}if(a.active===null)return true;return active(s)&&!!a.records[a.active.zone]&&pt(a.active.door)&&pt(a.active.surface)&&Math.abs(a.active.door.x)<=18&&Math.abs(a.active.door.z)<=18&&Math.abs(a.active.surface.x)<=18&&Math.abs(a.active.surface.z)<=18&&pt(s)&&!blocked(s,s.x,s.z);}
+const api={spec,state,active,record,canEnter,enter,roomLayout,stage,barriers,blocked,move,target,interact,leave,abandon,key,valid,stations,exitPoint};if(node)module.exports=api;else root.WorldDepths=api;
+})(globalThis);
