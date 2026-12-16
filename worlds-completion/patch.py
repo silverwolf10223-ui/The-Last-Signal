@@ -319,3 +319,31 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="item-art.js"></script><script src="render.js"></script>')
 (r/'item-art.js').write_text((Path('worlds-completion')/'item-art.js').read_text())
 edit(p,'</style>','img.nf-item-art{width:54px;height:54px;object-fit:contain;box-sizing:border-box;padding:4px;border-radius:8px;background:linear-gradient(145deg,#32464a,#172529)}</style>')
+
+# Replace serial promise chain with measured serial queue; retain one cached promise per asset.
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="performance.js"></script><script src="render.js"></script>')
+(r/'performance.js').write_text((Path('worlds-completion')/'performance.js').read_text())
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,'let assetQueue=Promise.resolve();function getAsset(id){','const assetQueue=window.WorldPerformance.createQueue();function getAsset(id){')
+edit(p,'const promise=assetQueue.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{','const promise=assetQueue.request(id,()=>new Promise((resolve,reject)=>{')
+edit(p,'document.head.append(el)}));assetQueue=promise.catch(()=>{});assets.set(id,promise);','document.head.append(el)}));assets.set(id,promise);')
+edit(p,'if(status.renderFPS<targetFPS*.78)loadFactor=Math.max(.55,loadFactor-.1);else if(status.renderFPS>targetFPS*.93)loadFactor=Math.min(1,loadFactor+.05)','loadFactor=window.WorldPerformance.adaptive(loadFactor,status.renderFPS,targetFPS)')
+edit(p,'status.geometryCount=renderer.info.memory.geometries;','status.assetQueue=assetQueue.snapshot();status.geometryCount=renderer.info.memory.geometries;')
+# Record distinct texture allocations, not a claim of exact GPU memory usage.
+edit(p,'for(const map of maps){const filter=','let estimated=0;for(const map of maps){const image=map.image;estimated+=window.WorldPerformance.estimateTextureBytes(image?.width,image?.height,map.generateMipmaps!==false);const filter=')
+edit(p,'map.needsUpdate=true;}}}status.appliedViewDistance','map.needsUpdate=true;}}status.estimatedTextureBytes=estimated;}status.appliedViewDistance')
+s=p.read_text()
+# Both actor loops use the same distance tiers; keep player independent and preserve a marker for distant actors.
+old="const d=Math.hypot(st.x-npc.x,st.z-npc.z),far=d>Math.max(5,14/view.zoom);if(a.body)a.body.visible=d<Math.max(11,20/view.zoom);if(a.proxy){if(!a.proxy.parent)a.root.add(a.proxy);a.proxy.visible=!a.body&&d<12}if(!far)a.mixer?.update(view.paused?0:dt);"
+assert old in s
+s=s.replace(old,"const d=Math.hypot(st.x-npc.x,st.z-npc.z),tier=window.WorldPerformance.lod(d,view.zoom,loadFactor);a.lodTier=tier;if(a.body)a.body.visible=['animated','static'].includes(tier);if(a.proxy){if(!a.proxy.parent)a.root.add(a.proxy);a.proxy.visible=tier==='marker'||!a.body&&tier!=='hidden'}if(tier==='animated')a.mixer?.update(view.paused?0:dt);",1)
+old="far=d>Math.max(5,14/view.zoom);if(a.body)a.body.visible=d<Math.max(10,18/view.zoom);if(a.proxy){if(!a.proxy.parent)a.root.add(a.proxy);a.proxy.visible=!a.body&&d<10;}"
+assert old in s
+s=s.replace(old,"tier=window.WorldPerformance.lod(d,view.zoom,loadFactor),far=tier!=='animated';a.lodTier=tier;if(a.body)a.body.visible=['animated','static'].includes(tier);if(a.proxy){if(!a.proxy.parent)a.root.add(a.proxy);a.proxy.visible=tier==='marker'||!a.body&&tier!=='hidden';}",1)
+anchor='status.assetQueue=assetQueue.snapshot();'
+s=s.replace(anchor,anchor+"status.actorLOD={animated:0,static:0,marker:0,hidden:0};for(const [id,a] of entities)if(id!=='player'&&a.lodTier)status.actorLOD[a.lodTier]++;",1)
+p.write_text(s)
+p=r/'visual/bootstrap.js'
+edit(p,"const count=st?.loaded||0;const text=count?'Character assets ready: '+count+' · finishing scene':'Loading character textures and animations one at a time';","const count=st?.loaded||0,progress=window.WorldPerformance.startup(st);const text=progress.detail;")
+edit(p,"text,count?Math.min(90,55+count*12):35","text,progress.percent")
