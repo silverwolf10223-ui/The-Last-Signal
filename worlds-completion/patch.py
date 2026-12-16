@@ -911,3 +911,87 @@ anchor='status.actorModels=[...entities.entries()]'
 assert anchor in s
 s=s.replace(anchor,"for(const a of entities.values())if(a.shadow)a.shadow.visible=!!a.body?.visible&&(!a.lodTier||['animated','static'].includes(a.lodTier));status.roofStyles=world.userData.nfRoofStyles||[];status.contactShadows=[...entities.values()].filter(a=>a.shadow?.visible).length;"+anchor,1)
 p.write_text(s)
+
+
+# Startup-only campaign asset preparation; reuse the same decoded rigs and clips throughout gameplay.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const assets=new Map(), pending=new Map(), loader=new GLTFLoader();"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"const sharedStationaryClips=new WeakMap();",1)
+anchor="a.actions=Object.fromEntries(g.animations.map(c=>[c.name.toLowerCase(),a.mixer.clipAction(stationaryClip(c,body))]));"
+assert anchor in s,anchor
+s=s.replace(anchor,"let clips=sharedStationaryClips.get(g);if(!clips){clips=g.animations.map(c=>[c.name.toLowerCase(),stationaryClip(c,body)]);sharedStationaryClips.set(g,clips);}a.actions=Object.fromEntries(clips.map(([name,clip])=>[name,a.mixer.clipAction(clip)]));",1)
+# The old pine GLTF is unused: organicTrees uses generated shared geometry instead.
+anchor="organicTrees(treeGroup,regionalTrees,L);if(!treeLoading&&ready){treeLoading=true;getAsset('pine').then(g=>{if(!dead)treeAsset=g;}).catch(()=>{});}"
+assert anchor in s,anchor
+s=s.replace(anchor,"organicTrees(treeGroup,regionalTrees,L);",1)
+anchor="window.NFVisualStatus=status;"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"""
+ let preloadKey='',preloadGeneration=0;window.NFAssetGate=true;
+ function prepareCampaign(st){
+   const A=window.WorldAppearance,avatar=st.world.visualAvatar||'ethan',key=st.world.genre+':'+avatar;
+   if(key===preloadKey)return;
+   preloadKey=key;const generation=++preloadGeneration,ids=A.startupModels(st.world.genre,avatar);
+   status.preload={total:ids.length,ready:0,failed:[],models:ids.slice()};status.preloadReady=false;window.NFAssetGate=true;
+   // All campaign rigs are decoded sequentially by getAsset's existing single-flight queue.
+   // No unnecessary tree GLTF and no per-actor duplicate animation clips.
+   const tasks=ids.map(id=>getAsset(id).then(g=>{
+     if(dead||generation!==preloadGeneration)return;
+     status.preload.ready++;
+     // Upload the actual shared visible avatar textures before play. Avoid alternate garment textures until chosen.
+     const seen=new Set();
+     g.scene.traverse(o=>{if(!o.isMesh||!o.visible||outfitParts.has(label(o))&&!showParts.has(label(o)))return;
+       for(const m of (Array.isArray(o.material)?o.material:[o.material]))for(const v of Object.values(m||{}))if(v?.isTexture&&!seen.has(v)){seen.add(v);try{renderer.initTexture(v);}catch(e){status.preload.failed.push(id+': texture upload '+e.message);}}
+     });
+   }).catch(e=>{if(!dead&&generation===preloadGeneration)status.preload.failed.push(id+': '+e.message);}));
+   Promise.allSettled(tasks).then(()=>{
+     if(dead||generation!==preloadGeneration)return;
+     status.preloadReady=status.preload.ready===ids.length&&status.preload.failed.length===0;
+     if(!status.preloadReady)status.error='Campaign preload failed: '+status.preload.failed.join('; ');
+   });
+ }
+ """,1)
+anchor="const player=actor('player',st.world.visualAvatar||'ethan');"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"prepareCampaign(st);",1)
+# Wait for visible/nearby characters and textures before exposing the world.
+anchor="status.textures={...surfaceState};"
+assert anchor in s,anchor
+s=s.replace(anchor,"status.textures={...surfaceState};status.preloadVisibleReady=player.body!=null&&[...entities.values()].every(a=>!a.loading||!a.root.visible||a.lodTier==='hidden'||a.lodTier==='marker');status.preloadComplete=status.preloadReady===true&&status.preloadVisibleReady&&Object.values(surfaceState).every(v=>v!=='loading');window.NFAssetGate=!status.preloadComplete;",1)
+# Prevent model failures from silently switching into gameplay with the loading gate closed.
+anchor="return {frame,canvas,dispose:()=>{dead=true;"
+assert anchor in s,anchor
+s=s.replace(anchor,"return {frame,canvas,dispose:()=>{dead=true;preloadGeneration++;window.NFAssetGate=false;",1)
+# Do not silently use the wrong portrait model.
+anchor="let model=npc.id==='contact'?window.WorldPresentation.residentAvatar(st,npc.id):window.WorldAppearance.actorAvatar(st.world.genre,'resident',npc.id);"
+assert anchor in s,anchor
+s=s.replace(anchor,"let model=window.WorldPresentation.residentAvatar(st,npc.id);",1)
+# Medieval roads are packed earth, not tiled wood.
+anchor="const roadMat=state.world.genre==='fantasy'?materials.timber:materials.road;"
+assert anchor in s,anchor
+s=s.replace(anchor,"const roadMat=state.world.genre==='fantasy'?(materials.nfDirtNS??=mat(0xa8997c,texture('soil',3,23))):materials.road;",1)
+anchor="state.world.genre==='fantasy'?materials.timber:materials.roadEW"
+assert anchor in s,anchor
+s=s.replace(anchor,"state.world.genre==='fantasy'?(materials.nfDirtEW??=mat(0xa8997c,texture('soil',23,3))):materials.roadEW",1)
+p.write_text(s)
+p=r/'visual/bootstrap.js'
+s=p.read_text()
+anchor="ready&&count>=1&&(st?.nearbyReady!==false||now-startAt>18000)&&Object.values(st?.textures||{}).every(x=>x!=='loading')"
+assert anchor in s,anchor
+s=s.replace(anchor,"ready&&count>=1&&st?.preloadComplete===true",1)
+anchor="function recover(reason){"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"window.NFAssetGate=false;",1)
+p.write_text(s)
+p=r/'render.js'
+s=p.read_text()
+anchor="if(!paused&&!s.dead&&s.hp>0){"
+assert anchor in s,anchor
+s=s.replace(anchor,"if(!paused&&!window.NFAssetGate&&!s.dead&&s.hp>0){",1)
+p.write_text(s)
+# Region or character switch that needs a new roster is a blocking loading screen, never an interactive half-loaded scene.
+p=r/'index.html'
+edit(p,'</body>','<script src="startup-gate.js"></script></body>')
+(r/'startup-gate.js').write_text((Path('worlds-completion')/'startup-gate.js').read_text())
