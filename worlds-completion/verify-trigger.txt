@@ -1,1 +1,1 @@
-Verify true startup failure cause without overwriting it on deliberate renderer disposal. Include regional architectural details, character material/scale/skeletal acceptance checks and full gameplay regressions.
+Full verification after actual startup TDZ fix: uniquely named field-route marker, retained original objective marker, regional facade detailing, actual character scale/tint/proportion diagnostics, auto dialogue speech and full gameplay suite. Preserve all startup and save integrity assertions.
