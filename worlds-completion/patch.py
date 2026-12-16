@@ -481,3 +481,12 @@ anchor="setMotion(player,view.swing>0?'idle':view.motion>.001?(window.NFOptions?
 assert anchor in s
 s=s.replace(anchor,"const locomotion=window.WorldMovement.locomotionClip(player.actions,view.motion>.001&&!view.swing,window.NFOptions?.sprint());setMotion(player,locomotion.clip);player.action?.setEffectiveTimeScale(locomotion.rate);status.locomotion={clip:locomotion.clip,rate:locomotion.rate,nativeRun:locomotion.nativeRun,available:Object.keys(player.actions)};",1)
 p.write_text(s)
+
+# All creator entry points and internal refreshes must invoke the fully decorated creator.
+# Run after earlier patches, which still rely on the original creator text anchors.
+p=r/'visual/creator.js'
+s=p.read_text()
+for old,new in [("persist();creator()","persist();window.NFCreator()"),("cardButton('Character creator','Choose and customize your 3D avatar',creator)","cardButton('Character creator','Choose and customize your 3D avatar',()=>window.NFCreator())"),("btn('Character creator',creator)","btn('Character creator',()=>window.NFCreator())")]:
+ assert old in s,old
+ s=s.replace(old,new)
+p.write_text(s)
