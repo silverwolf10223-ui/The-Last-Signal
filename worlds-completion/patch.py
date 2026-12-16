@@ -353,3 +353,10 @@ edit(p,'<script src="render.js"></script>','<script src="menu.js"></script><scri
 edit(p,'</body>','<script src="menu-ui.js"></script></body>')
 for n in ['menu.js','menu-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
 edit(p,'</style>','.nf-menu-banner{background:linear-gradient(125deg,#253f43,#142327);border:1px solid #78918b66;border-radius:12px;padding:14px 16px;margin:8px 0;color:#e5e5d9}.nf-menu-banner strong{font:700 18px Georgia;letter-spacing:2px}.nf-menu-banner p{font-size:12px;margin:7px 0}.nf-menu-banner progress{width:100%;height:7px;accent-color:#a8c497}.nf-menu-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.nf-menu-tabs button{flex:1;min-width:74px}.nf-menu-grid>[hidden]{display:none!important}.nf-menu-grid>*{border-radius:9px;transition:background-color .15s,border-color .15s}.nf-menu-grid>*:focus-visible,.nf-menu-tabs button:focus-visible{outline:2px solid #c5dcbe;outline-offset:2px}.nf-menu-banner{animation:nf-menu-in .25s ease-out}@media(prefers-reduced-motion:reduce){.nf-menu-banner{animation:none}.nf-menu-grid>*{transition:none}}</style>')
+
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="field-routes.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="field-routes-ui.js"></script></body>')
+for n in ['field-routes.js','field-routes-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=r/'expansion.js'
+edit(p,"if(root.WorldFacilities&&!root.WorldFacilities.valid(x))throw Error('Invalid landmark facilities.');","if(root.WorldFacilities&&!root.WorldFacilities.valid(x))throw Error('Invalid landmark facilities.');if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');")
