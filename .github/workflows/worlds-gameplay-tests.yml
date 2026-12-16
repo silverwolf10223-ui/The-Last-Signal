@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Validate maintained source syntax before reconstruction
+        run: |
+          python -m py_compile worlds-completion/patch.py
+          for f in worlds-completion/*.js worlds-completion/*.cjs worlds-polish/file-render-test.cjs; do node --check "$f"; done
       - name: Retrieve verified v0.13 and reconstruct renderer source
         env:
           GH_TOKEN: ${{ github.token }}
