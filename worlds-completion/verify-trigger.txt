@@ -1,1 +1,2 @@
 Consolidated acceptance: model texture budget, local audio, walk/run, rendering and audio suspend/resume, camera sensitivity, female adult avatar, player personality, real menu filtering and settings. No public release.
+Retry all suites after replacing nine CSP-incompatible waits with bounded direct browser-state polling; preserve all assertions.
