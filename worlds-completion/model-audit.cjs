@@ -47,7 +47,7 @@ assert(await page.evaluate(()=>WorldContainers.valid(s)));
 await page.evaluate(()=>{closePanel();if(!Immersion.leave(s))throw Error('Failed leaving cabinet room');});
 console.log('PASS actual room cabinet geometry, search and one-time loot transfer');
 const forest=await page.evaluate(()=>{const z=Atlas.regions(s.world.genre).findIndex(r=>['forest','grove'].includes(r.type));if(z<0)return false;s.world.zone=z;s.enemies=[];s.objects=[];s.walls=[];Object.assign(s,{x:0,z:0});return true;});assert(forest,'Expected forest region');
-await poll(()=>NFVisualStatus.regionalScenery?.theme==='forest'&&NFVisualStatus.vegetationInstances>=60&&NFVisualStatus.extraForestTrees>=8&&NFVisualStatus.organicTrees>=8,null,25000);
+await poll(()=>NFVisualStatus.regionalScenery?.theme==='forest'&&NFVisualStatus.vegetationInstances>=60&&NFVisualStatus.detailedPlants===true&&NFVisualStatus.extraForestTrees>=8&&NFVisualStatus.organicTrees>=8,null,25000);
 console.log('PASS dense forest actual renderer',JSON.stringify(await page.evaluate(()=>({plants:NFVisualStatus.vegetationInstances,trees:NFVisualStatus.organicTrees,extra:NFVisualStatus.extraForestTrees}))));
 assert.equal(errors.length,0,errors.join(';'));
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
