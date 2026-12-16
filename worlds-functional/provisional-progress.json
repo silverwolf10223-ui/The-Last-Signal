@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "dfd03507c512e94800cd2775dfcff9cf1109d721",
-    "run": 49679092510,
-    "automatedTests": 237,
+    "sha": "ae9c3e84a72eb6e0facc00791c97161f3104fc8f",
+    "run": 49680517710,
+    "automatedTests": 239,
     "graphicsTests": 2,
-    "browserIntegration": "passed: 17 suites",
+    "browserIntegration": "passed: 18 suites",
     "migration": "passed",
-    "packageValidation": "passed (native streaming extractor at 32 MiB heap and all asset checksums)",
-    "artifactRetention": "failed: GitHub Actions artifact storage quota",
+    "packageValidation": "passed native streaming extractor at 32 MiB heap and all asset checksums",
+    "artifactRetention": "failed: GitHub Actions artifact storage quota (non-blocking retention step)",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 191,
-  "remainingOrPartial": 99,
+  "provisionalImplemented": 194,
+  "remainingOrPartial": 96,
   "requirements": [
     {
       "id": 1,
@@ -594,8 +594,10 @@
     {
       "id": 105,
       "name": "Underground bunkers",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49680517710,
+      "verificationNotes": "Six separate navigable underground interiors with physical gates, exploration mechanisms, save/reload and rewards passed integrated tests. Underground combat and detailed unique cave art are not included."
     },
     {
       "id": 106,
@@ -636,8 +638,10 @@
     {
       "id": 112,
       "name": "Explorable caves",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49680517710,
+      "verificationNotes": "Six separate navigable underground interiors with physical gates, exploration mechanisms, save/reload and rewards passed integrated tests. Underground combat and detailed unique cave art are not included."
     },
     {
       "id": 113,
@@ -1680,8 +1684,10 @@
     {
       "id": 278,
       "name": "Fantasy dungeons",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49680517710,
+      "verificationNotes": "Six separate navigable underground interiors with physical gates, exploration mechanisms, save/reload and rewards passed integrated tests. Underground combat and detailed unique cave art are not included."
     },
     {
       "id": 279,
@@ -1846,13 +1852,11 @@
         82,
         92,
         97,
-        105,
         139,
         140,
         220,
         242,
         248,
-        278,
         284,
         293,
         294,
@@ -1893,7 +1897,6 @@
         101,
         103,
         104,
-        105,
         106,
         107,
         108,
@@ -1948,12 +1951,16 @@
     },
     {
       "ids": [
-        105,
-        112,
-        278
+        31,
+        32,
+        68,
+        69,
+        70,
+        78,
+        79
       ],
-      "commit": "df6d3ab5cad1f8196d6341f0146c2ce05faf580a",
-      "description": "Six separate underground chamber interiors across the three campaigns, physical lockable corridors, location-gated mechanisms and material/stamina/injury choices, persistent rewards, surface transitions, collision and save validation, plus browser integration. Verification pending; no underground combat or fully handcrafted bespoke cave meshes claimed."
+      "commit": "7df253d2069273288ff860300c1452064f00c9f4",
+      "description": "Added equipped-item driven backpack, armor and helmet meshes with owned resource disposal; procedural limb poses on supported rigs for climbing/swimming; clock-dependent sunrise/sunset color, weather fog and indoor lighting. Dedicated high-quality animation clips, realistic bespoke armor models, distant mountain artwork and native device performance remain incomplete. Renderer and regression tests added; full verification pending."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
