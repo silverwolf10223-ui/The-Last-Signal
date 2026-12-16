@@ -995,3 +995,58 @@ p.write_text(s)
 p=r/'index.html'
 edit(p,'</body>','<script src="startup-gate.js"></script></body>')
 (r/'startup-gate.js').write_text((Path('worlds-completion')/'startup-gate.js').read_text())
+
+
+# Android's low-memory warning must not silently downgrade the entire game to blocky fallback.
+# First constrain the real renderer; reserve recovery for a genuine context failure or critically low RAM.
+p=r/'visual/bootstrap.js'
+s=p.read_text()
+anchor="function low(){const m=nativeMemory();return m&&!m.error&&(m.deviceLowMemory||(Number.isFinite(m.deviceAvailableBytes)&&m.deviceAvailableBytes<Math.max(192*1048576,(m.deviceLowThresholdBytes||0)+48*1048576)));}"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"""
+ function criticalMemory(){const m=nativeMemory();return !!(m&&!m.error&&Number.isFinite(m.deviceAvailableBytes)&&m.deviceAvailableBytes<96*1048576);}
+ function reduceGraphicsPressure(reason){
+  if(window.NFPressureMode)return;
+  window.NFPressureMode=true;
+  const g=window.NFOptions?.graphics();if(g){g.preset='low';g.fps=30;g.shadows='off';g.range='short';}
+  try{window.WorldDiagnostics?.record(localStorage,'Graphics pressure',reason+'; keeping realistic renderer with reduced GPU workload');}catch{}
+  if(started&&!loading)toast('Memory pressure: optimizing realistic graphics');
+ }
+ """,1)
+anchor="if(safe||low()){recover(recovery?'Previous graphics session did not close cleanly':safe?'Recovery mode selected':'Android reports low available memory');return;}"
+assert anchor in s,anchor
+s=s.replace(anchor,"if(safe||criticalMemory()){recover(recovery?'Previous graphics session did not close cleanly':safe?'Recovery mode selected':'Critically low Android RAM');return;}if(low())reduceGraphicsPressure('Android low-memory warning at startup');",1)
+anchor="if(low()){recover('Android is running low on available RAM');return;}"
+assert anchor in s,anchor
+s=s.replace(anchor,"if(criticalMemory()){recover('Critically low Android RAM');return;}if(low())reduceGraphicsPressure('Android low-memory warning during gameplay');",1)
+anchor="if(low())recover('Low memory on resume');"
+assert anchor in s,anchor
+s=s.replace(anchor,"if(criticalMemory())recover('Critically low RAM on resume');else if(low())reduceGraphicsPressure('Android low-memory warning on resume');",1)
+anchor="else if(now-startAt>60000){recover('Graphics initialization timed out');}"
+assert anchor in s,anchor
+s=s.replace(anchor,"else if(st?.preload?.failed?.length&&st?.assetQueue?.active===0&&st?.assetQueue?.queued===0){recover(st.error||'Local campaign asset preparation failed');}else if(now-startAt>120000){recover('Graphics initialization timed out');}",1)
+anchor="window.NFForceRecovery=recover;"
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+"""
+ window.NFRetryRealistic=()=>{
+   try{const g=window.NFOptions?.graphics();if(g){g.preset='low';g.fps=30;g.shadows='off';g.range='short';}
+     if(s.world.modelTextureBudget===undefined||s.world.modelTextureBudget==='original')s.world.modelTextureBudget='256';
+     if(!persist())return false;write(modeKey,null);clean();try{NightFallNative.clearRecovery()}catch{}location.reload();return true;
+   }catch{return false;}
+ };
+ window.NFNativeLowMemory=()=>{if(!safe)reduceGraphicsPressure('Native Android memory trim');};
+ """,1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const mode=nfBudgetMode??=(window.NFModelTextureBudget?.()||'original');"
+assert anchor in s,anchor
+s=s.replace(anchor,"const requested=window.NFModelTextureBudget?.()||'original';const mode=nfBudgetMode??=(window.NFPressureMode&&requested==='original'?'256':requested);",1)
+anchor="status.preloadVisibleReady=player.body!=null&&[...entities.values()].every(a=>!a.loading||!a.root.visible||a.lodTier==='hidden'||a.lodTier==='marker');"
+assert anchor in s,anchor
+s=s.replace(anchor,"status.preloadVisibleReady=player.body!=null&&[...entities.values()].every(a=>a.body!=null||!a.root.visible||a.lodTier==='hidden'||a.lodTier==='marker');",1)
+# During startup, do not draw full scenes until all necessary models are prepared.
+anchor="const gt=renderer.userDataNFTime??=(window.WorldDiagnostics.gpuTimer(renderer.getContext()));"
+assert anchor in s,anchor
+s=s.replace(anchor,"if(!status.preloadComplete){renderStart=n;renderFrames=0;return ready;}"+anchor,1)
+p.write_text(s)
