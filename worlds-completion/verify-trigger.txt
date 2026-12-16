@@ -25,3 +25,4 @@ Approved visual redesign first pass: actual beveled vehicle mesh silhouettes, gl
 Visual overhaul second pass: finer terrain and asphalt textures, subdued ground palette, actual interior wall and window trim, improved compact control and menu styling. Full regression and no release until tested.
 Visual overhaul third pass: actual multi-blade grass and fern geometry, sharper organic canopy textures, tree shadows, distinct exterior building materials and brick texture. Full regression, no release.
 Character refinement: native hair geometry reshaping, per-avatar save validation, live model and preview, restore and dispose owned geometry. Verify full regression, no distribution.
+Remaining option 20: live asynchronous GPU frame timing with platform capability detection, disjoint rejection and cleanup; CPU and RAM from native telemetry. GPU utilization remains unavailable where not exposed. Regression test.
