@@ -276,7 +276,7 @@ p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="terrain.js"></script><script src="render.js"></script>')
 (r/'terrain.js').write_text((Path('worlds-completion')/'terrain.js').read_text())
 p=Path('project/tools/visual-runtime.mjs')
-edit(p,"gp.setY(i,flat?-.008:-.055+.045*Math.sin(x*.74)*Math.cos(z*.69));","gp.setY(i,window.WorldTerrain.height(L,x,z));")
+edit(p,"gp.setY(i,edge>23?-.055+outer*(.055+.038*Math.sin(x*.15+z*.07))+(Math.sin(x*.1)*Math.cos(z*.15)+1.1)*Math.min(6,outer*.17):flat?-.008:-.055+.045*Math.sin(x*.74)*Math.cos(z*.69));","gp.setY(i,edge>23?-.055+outer*(.055+.038*Math.sin(x*.15+z*.07))+(Math.sin(x*.1)*Math.cos(z*.15)+1.1)*Math.min(6,outer*.17):window.WorldTerrain.height(L,x,z));")
 s=p.read_text()
 anchor='updateGear(player,st);restoreActionPose(player);'
 assert anchor in s
