@@ -126,6 +126,8 @@ jobs:
           run_case file-render-test.cjs
           cp ../worlds-completion/budget-audio-ui-test.cjs .
           run_case budget-audio-ui-test.cjs
+          cp ../worlds-completion/model-audit.cjs .
+          run_case model-audit.cjs
           cp ../worlds-movement/touch-test.cjs .
           run_case touch-test.cjs
           cp ../worlds-living/ui-test.cjs .
