@@ -26,3 +26,4 @@ Visual overhaul second pass: finer terrain and asphalt textures, subdued ground 
 Visual overhaul third pass: actual multi-blade grass and fern geometry, sharper organic canopy textures, tree shadows, distinct exterior building materials and brick texture. Full regression, no release.
 Character refinement: native hair geometry reshaping, per-avatar save validation, live model and preview, restore and dispose owned geometry. Verify full regression, no distribution.
 Remaining option 20: live asynchronous GPU frame timing with platform capability detection, disjoint rejection and cleanup; CPU and RAM from native telemetry. GPU utilization remains unavailable where not exposed. Regression test.
+Remaining option 53: per-avatar stubble, goatee and moustache surface styles, capability-gated selection, preview and in-world shader, save validation and restore. Verify full regression and actual rendering; no release.
