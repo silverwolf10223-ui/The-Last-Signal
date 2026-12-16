@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "0a8d050d1fe4ffb89016ce7cb49a5bc4969e557f",
-    "run": 49694433473,
-    "automatedTests": 267,
+    "sha": "49635e1fa88b7013e23f20f9b8c234a629730717",
+    "run": 49700194548,
+    "automatedTests": 286,
     "graphicsTests": 2,
-    "browserIntegration": "passed: 18 suites",
-    "migration": "passed",
+    "browserIntegration": "passed: 19 suites",
+    "migration": "passed from exact v0.18 release, three slots",
     "packageValidation": "passed native streaming extractor and all manifest checksums",
     "artifactRetention": "failed: GitHub Actions artifact storage quota",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 251,
-  "remainingOrPartial": 39,
+  "provisionalImplemented": 261,
+  "remainingOrPartial": 29,
   "requirements": [
     {
       "id": 1,
@@ -292,8 +292,10 @@
     {
       "id": 41,
       "name": "Male and female adult characters",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 real female adult avatar rendered after restart; initial male avatar rendering and persistent profile passed."
     },
     {
       "id": 42,
@@ -306,8 +308,10 @@
     {
       "id": 43,
       "name": "Face shape customization",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 native facial target slider/preset/reset and actual mesh-weight assertion passed; supported model controls only."
     },
     {
       "id": 44,
@@ -362,8 +366,10 @@
     {
       "id": 51,
       "name": "Muscle definition adjustment",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 actual upper-arm skeletal ratio 1.10 verified in live renderer; body shape adjustment, not sculpted muscle definition."
     },
     {
       "id": 52,
@@ -382,14 +388,18 @@
     {
       "id": 54,
       "name": "Scars and birthmarks",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 actual skin scar and birthmark shader and model preview checks passed; procedural placements."
     },
     {
       "id": 55,
       "name": "Tattoos",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 actual tattoo shader and model preview checks passed; small procedural geometric tattoo."
     },
     {
       "id": 56,
@@ -479,8 +489,10 @@
     {
       "id": 70,
       "name": "Realistic environmental lighting",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 rendered twilight and weather fog, unit daylight/dusk/darkness/indoor lighting checks passed."
     },
     {
       "id": 71,
@@ -497,14 +509,18 @@
     {
       "id": 73,
       "name": "Detailed grass and vegetation",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 actual instanced grass/fern rendering in regional scene verified; bounded deterministic vegetation tests passed."
     },
     {
       "id": 75,
       "name": "Realistic dirt and asphalt roads",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 road surface detail meshes verified in rendered region; rural/urban road geometry tests passed."
     },
     {
       "id": 77,
@@ -515,8 +531,10 @@
     {
       "id": 78,
       "name": "Atmospheric fog and distant mountains",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 actual fog and mountain terrain profile/region scenery checks passed."
     },
     {
       "id": 79,
@@ -1831,8 +1849,10 @@
     {
       "id": 284,
       "name": "Polished settings screen",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700194548,
+      "verificationNotes": "Run 143 real settings panel class and menu navigation tests passed; usability on physical phone remains unverified."
     },
     {
       "id": 285,
@@ -2103,11 +2123,11 @@
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding.",
   "latestPartialVerification": {
-    "run": 49699197778,
-    "sha": "cf5bdfdf7ba3b93d478b70c1dabe98da23861a75",
-    "automatedTests": 282,
+    "run": 49700642103,
+    "sha": "b1fef2e25c2c0fe16ab8c28a31b4a92502e93e66",
+    "automatedTests": 288,
     "graphicsTests": 2,
-    "browserIntegration": "18 of 19 suites passed; budget-audio suite passed texture, movement, audio, visibility, sensitivity and personality assertions before avatar restart polling failed",
-    "releaseGate": "not passed; migration/package not run on this build; native device not verified"
+    "browserIntegration": "skipped after startup error: st is not defined in gate-marker rebuild",
+    "releaseGate": "not passed"
   }
 }
