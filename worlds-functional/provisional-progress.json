@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "b360017078b7b4ee29e574ba4c21fd5b286f9cab",
-    "run": 49685615611,
-    "automatedTests": 254,
+    "sha": "2a224917fbfd9f1da4acb1f9cc807b904dad054e",
+    "run": 49687268044,
+    "automatedTests": 258,
     "graphicsTests": 2,
     "browserIntegration": "passed: 18 suites",
-    "migration": "passed: exact v0.18 three slots",
-    "packageValidation": "passed: 32 MiB heap streaming extractor and all asset checksums",
-    "artifactRetention": "failed: GitHub Actions artifact storage quota; non-blocking retention step",
+    "migration": "passed",
+    "packageValidation": "passed native streaming extractor and checksums",
+    "artifactRetention": "failed: GitHub Actions storage quota",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 216,
-  "remainingOrPartial": 74,
+  "provisionalImplemented": 223,
+  "remainingOrPartial": 67,
   "requirements": [
     {
       "id": 1,
@@ -25,8 +25,10 @@
     {
       "id": 2,
       "name": "Startup loading screen with actual progress",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Measured texture/model startup progress and actual startup passed."
     },
     {
       "id": 3,
@@ -43,8 +45,10 @@
     {
       "id": 5,
       "name": "Distance-based level of detail (LOD)",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Four distance-based actor LOD tiers applied and renderer diagnostics verified."
     },
     {
       "id": 6,
@@ -61,8 +65,10 @@
     {
       "id": 8,
       "name": "Adaptive FPS optimization",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Bounded adaptive frame-budget response and actual rendering scaling checked; device FPS remains unverified."
     },
     {
       "id": 9,
@@ -97,8 +103,10 @@
     {
       "id": 13,
       "name": "Low, medium, high and ultra presets",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Graphics preset controls and actual low/ultra render scaling tested."
     },
     {
       "id": 14,
@@ -109,8 +117,10 @@
     {
       "id": 15,
       "name": "Sequential asset loading",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Serial asset queue coalescing and failure recovery unit tests; browser peak concurrency one."
     },
     {
       "id": 16,
@@ -501,8 +511,10 @@
     {
       "id": 82,
       "name": "Story-driven introductory sequence",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Nine optional opening routes tested, actual introductory UI and save reload passed."
     },
     {
       "id": 84,
@@ -1757,8 +1769,10 @@
     {
       "id": 282,
       "name": "Redesigned pause menu",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49687268044,
+      "verificationNotes": "Categorized pause menu navigation and current campaign summary verified in browser."
     },
     {
       "id": 283,
@@ -1883,7 +1897,6 @@
         57,
         59,
         77,
-        82,
         92,
         97,
         139,
@@ -1904,8 +1917,7 @@
     {
       "ids": [
         201,
-        281,
-        282
+        281
       ],
       "commit": "0e6fbfc084d39ef459d6fd66983499ee27d31376",
       "description": "Third integrated batch: movement controller for crouch, jump, vault, lookout ladders, water transitions, target lock, stealth detection/takedowns and obstacle-aware pursuit; location-based checkpoint recovery with persistent recovery fatigue; deterministic supply encounters; dependent advanced perks; visual inventory category cards, saved-map thumbnails and conversation portrait/menu presentation. Candidate coverage only; dedicated swim/crouch animations, exact camera tracking, real item artwork, character model/portrait matching and native gameplay verification remain incomplete. Test cases registered; full suite not triggered.",
@@ -2008,10 +2020,6 @@
     },
     {
       "ids": [
-        2,
-        5,
-        8,
-        15,
         16,
         20
       ],
@@ -2020,14 +2028,36 @@
     },
     {
       "ids": [
-        82,
         201,
         281,
-        282,
         284
       ],
       "commit": "2a224917fbfd9f1da4acb1f9cc807b904dad054e",
       "description": "Nine optional genre-specific opening choices with physical discovery objectives, local reports and persistent rewards; repaired remote personal story panel access while preserving proximity gates; categorized main/pause menus with current save, day, region, level and health; added real browser interaction checks. Integrated run 125 initiated. Does not replace all existing conversation and settings layouts."
+    },
+    {
+      "ids": [
+        10,
+        16,
+        43,
+        44,
+        64,
+        92,
+        103,
+        104,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        114,
+        140,
+        293
+      ],
+      "commit": "31510c9758fb7498389b1bbad849282a9e8ff9c3",
+      "description": "Consolidated field exploration routes in 18 regional themes with two reachable sites, physical marker, persistent repair/document choices and validation; bounded ordinary enemy difficulty scaling applied to attacks and pursuit; real color texture size caps and restoration; inspect/apply existing model facial morphs only where supported; actual travel-distance footsteps with transition, sprint and crouch behavior. Registered unit and browser tests. No new bespoke character or landscape assets, enlarged map, or guaranteed device FPS claimed."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
