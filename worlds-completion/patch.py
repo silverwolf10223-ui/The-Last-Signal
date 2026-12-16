@@ -784,7 +784,7 @@ p.write_text(s)
 
 # Larger local walking area: 48 by 48, preserving old exits and save coordinates.
 p=r/'game.js'
-edit(p,'clamp(s.x+x*4*dt,-19,19),z:clamp(s.z+z*4*dt,-19,19)','clamp(s.x+x*4*dt,-24,24),z:clamp(s.z+z*4*dt,-24,24)')
+edit(p,'clamp(s.x+x*4*dt,-19,19),z:clamp(s.z+z*4*dt,-19,19)','clamp(s.x+x*4*dt,-(s.world?24:19),s.world?24:19),z:clamp(s.z+z*4*dt,-(s.world?24:19),s.world?24:19)')
 p=r/'world-access.js'
 edit(p,'N=73,lo=-18,step=.5','N=97,lo=-24,step=.5')
 edit(p,'Math.abs(p.x)<=18&&Math.abs(p.z)<=18','Math.abs(p.x)<=24&&Math.abs(p.z)<=24')
@@ -816,3 +816,13 @@ anchor='water.position.set(13,.065,0);'
 assert anchor in s
 s=s.replace(anchor,'water.position.set(15.5,.065,0);',1)
 p.write_text(s)
+
+# Region disposal explicitly releases nested owned resources rather than depending on descendant removed events.
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"function disposeScene(group){group.traverse(o=>{if(o.isMesh&&o.geometry!==boxGeo&&o.geometry!==sphereGeo&&o.geometry!==cylGeo&&o.geometry!==coneGeo&&o.geometry!==leafGeo&&o.geometry!==ringGeo&&o.geometry!==shadowGeo&&!o.userData.shared){o.geometry?.dispose();if(o.userData.localMaterial)o.material?.dispose()}});group.removeFromParent();}","function disposeScene(group){window.WorldPerformance.disposeWorld(group,[boxGeo,sphereGeo,cylGeo,coneGeo,leafGeo,ringGeo,shadowGeo]);group.removeFromParent();}")
+s=p.read_text()
+anchor='entities.clear();scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();'
+assert anchor in s
+s=s.replace(anchor,'entities.clear();if(world){disposeScene(world);world=null;}scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();',1)
+p.write_text(s)
+edit(p,'status.completedFrames=(status.completedFrames||0)+1;','status.renderedZone=st.world.zone;status.completedFrames=(status.completedFrames||0)+1;')
