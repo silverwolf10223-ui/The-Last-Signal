@@ -770,3 +770,14 @@ anchor='for(const m of owned)m.dispose();rr?.dispose();'
 assert anchor in s
 s=s.replace(anchor,"model.traverse(o=>{if(o.isMesh&&o.userData.nfOwnedGeometry)o.geometry.dispose();});"+anchor,1)
 p.write_text(s)
+
+# Nonblocking GPU frame timing where the platform exposes the timer query extension.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='renderer.render(scene,camera);status.completedFrames='
+assert anchor in s
+s=s.replace(anchor,"const gt=renderer.userDataNFTime??=(window.WorldDiagnostics.gpuTimer(renderer.getContext()));status.gpuTimerSupported=gt.supported;status.gpuFrameMs=gt.poll(n);gt.begin(n);try{renderer.render(scene,camera);}finally{gt.end();}status.completedFrames=",1)
+anchor='renderer.dispose();renderer.forceContextLoss();canvas.remove()'
+assert anchor in s
+s=s.replace(anchor,'renderer.userDataNFTime?.dispose();'+anchor,1)
+p.write_text(s)
