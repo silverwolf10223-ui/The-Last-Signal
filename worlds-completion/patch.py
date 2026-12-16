@@ -557,3 +557,19 @@ p.write_text(s)
 # Style the existing current-reply dialogue screen and animated menu using local assets only.
 p=r/'index.html'
 edit(p,'</style>','.nf-story-dialogue .conversation-head{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #9aa99855}.nf-story-dialogue .conversation-reply{font-size:16px;line-height:1.55;border-left:3px solid #a4ba96;padding:12px 14px;background:#1a2d30ed;border-radius:0 8px 8px 0;white-space:pre-wrap}.nf-story-dialogue .nf-dialogue-portrait{width:78px;height:106px;object-fit:cover;object-position:50% 18%}.nf-story-dialogue .nf-dialogue-audio{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.nf-menu-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:78px}.nf-menu-copy{min-width:0;flex:1}.nf-menu-avatar{width:65px;height:85px;object-fit:cover;object-position:center 18%;border-radius:8px;border:1px solid #aab7a966}.nf-main-banner{background:linear-gradient(125deg,#172829,#36514a,#172829);background-size:180% 180%;animation:nf-menu-in .28s ease-out,nf-banner-drift 15s ease-in-out infinite alternate}@keyframes nf-banner-drift{from{background-position:0% 50%}to{background-position:100% 50%}}@media(prefers-reduced-motion:reduce){.nf-main-banner{animation:none}}</style>')
+
+# Reuse the existing textured tree meshes and canopy visibility handling for dense forest regions.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const treeGroup=new T.Group();world.add(treeGroup);treeGroup.userData.foliage=true;'
+assert anchor in s
+s=s.replace(anchor,anchor+"const additionalTrees=window.WorldScenery.forestTrees(L,trees),regionalTrees=[...trees,...additionalTrees];world.userData.nfExtraTrees=additionalTrees.length;",1)
+start=s.index('const additionalTrees=window.WorldScenery.forestTrees')
+end=s.index("if(!treeLoading",start)
+part=s[start:end]
+assert part.count('of trees)')==2
+s=s[:start]+part.replace('of trees)','of regionalTrees)')+s[end:]
+anchor='status.vegetationInstances=world.userData.nfVegetation||0;'
+assert anchor in s
+s=s.replace(anchor,anchor+"status.extraForestTrees=world.userData.nfExtraTrees||0;",1)
+p.write_text(s)
