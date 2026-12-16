@@ -870,3 +870,23 @@ p.write_text(s)
 # Authored district sites use theme-specific loot and existing room persistence, not generic reused loot.
 p=r/'immersion.js'
 edit(p,'const b=room(s);if(!b)return null;const a=data(s),id=s.world.zone+\':\'+b.id;', 'const b=room(s);if(!b)return null;if(b.outskirts&&root.WorldLandmarks)return root.WorldLandmarks.searchOutskirts(s,b);const a=data(s),id=s.world.zone+\':\'+b.id;')
+
+# Dedicated face skin material and close-up inspection of the actual model.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const irisRecords=new WeakMap();'
+assert anchor in s
+s=s.replace(anchor,"// Fine face microcontrast is confined to the actual facial UV area, leaving eyes, hair and mouth atlas islands intact.\nfunction faceSurfaceDetail(mat){if(!window.WorldAppearance.irisSupported(mat)||!mat.isMeshStandardMaterial||mat.userData.nfFaceDetail)return false;mat.userData.nfFaceDetail=true;mat.roughness=.68;mat.metalness=0;const before=mat.onBeforeCompile,cache=mat.customProgramCacheKey;mat.onBeforeCompile=function(shader,renderer){before.call(this,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\\n#ifdef USE_MAP\\nvec2 nfUV=vMapUv; float nfMask=(1.-smoothstep(.14,.20,abs(nfUV.x-.5)))*smoothstep(.10,.15,nfUV.y)*(1.-smoothstep(.43,.50,nfUV.y));float nfGrain=fract(sin(dot(floor(nfUV*vec2(1400.,1400.)),vec2(12.9898,78.233)))*43758.5453);diffuseColor.rgb*=1.+(nfGrain-.5)*.045*nfMask;\\n#endif');};mat.customProgramCacheKey=()=>cache.call(mat)+'|nf-face-detail-v1';mat.needsUpdate=true;return true;}"+anchor,1)
+anchor='surface[profile.kind]++;if(profile.kind==="clothing")fabricDetail(mat,o);'
+assert anchor in s
+s=s.replace(anchor,'surface[profile.kind]=(surface[profile.kind]||0)+1;if(profile.kind==="clothing")fabricDetail(mat,o);if(profile.kind==="face")faceSurfaceDetail(mat);',1)
+anchor='copy.roughness=style.roughness;count++;'
+assert anchor in s
+s=s.replace(anchor,'copy.roughness=style.roughness;faceSurfaceDetail(copy);count++;',1)
+anchor='c.roughness=profile.roughness;c.metalness=profile.metalness;'
+assert anchor in s
+s=s.replace(anchor,anchor+'if(profile.kind==="face")faceSurfaceDetail(c);',1)
+anchor='cam.position.set(0,1.05,3.9);cam.lookAt(0,.88,0);'
+assert anchor in s
+s=s.replace(anchor,'if(options.framing==="face"){const top=1.75*height;cam.position.set(0,top-.14,.87);cam.lookAt(0,top-.18,0);}else{'+anchor+'}',1)
+p.write_text(s)
