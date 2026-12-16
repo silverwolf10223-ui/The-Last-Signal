@@ -667,3 +667,17 @@ anchor='status.regionalScenery=world.userData.nfScenery||null;'
 assert anchor in s
 s=s.replace(anchor,anchor+"status.cabinetRendered=!!world.userData.nfCabinet;",1)
 p.write_text(s)
+
+# Nearby NPCs and infected use actual native facial morphs rather than fixed expressions.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="function dressActor(a,genre,role,id){"
+assert anchor in s
+s=s.replace(anchor,"function residentFace(a,id,mode,n){if(!a.body)return;if(a.nfFaceBody!==a.body){a.nfFaceBody=a.body;a.nfFaceTargets=window.WorldAppearance.collectMorphs(a.body);}if(a.nfFaceTargets.size){const values=window.WorldAppearance.residentExpression(a.nfFaceTargets,n*.001,id,mode);window.WorldAppearance.applyMorphs(a.nfFaceTargets,values);a.nfFaceMode=mode;a.nfFaceCount=a.nfFaceTargets.size;}}"+anchor,1)
+anchor="if(tier==='animated')a.mixer?.update(view.paused?0:dt);"
+assert anchor in s
+s=s.replace(anchor,"if(tier==='animated'){a.mixer?.update(view.paused?0:dt);const life=window.NPCLife?.entry(st,npc.id),danger=st.enemies.some(e=>e.hp>0&&Math.hypot(e.x-npc.x,e.z-npc.z)<4);residentFace(a,npc.id,life?.a?.hp<45?'hurt':danger?'alert':'calm',n);}",1)
+anchor="status.actorLooks=[...entities.entries()]"
+assert anchor in s
+s=s.replace(anchor,"status.residentExpressions=[...entities.entries()].filter(([id,a])=>a.nfFaceCount>0).map(([id,a])=>({id,mode:a.nfFaceMode,targets:a.nfFaceCount}));"+anchor,1)
+p.write_text(s)
