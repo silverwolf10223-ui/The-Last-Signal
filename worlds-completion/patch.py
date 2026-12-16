@@ -573,3 +573,11 @@ anchor='status.vegetationInstances=world.userData.nfVegetation||0;'
 assert anchor in s
 s=s.replace(anchor,anchor+"status.extraForestTrees=world.userData.nfExtraTrees||0;",1)
 p.write_text(s)
+
+# Audit genuine packaged avatar capabilities.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='window.NFRealistic={start,inspectMorphs:'
+assert anchor in s
+s=s.replace(anchor,"window.NFRealistic={start,inspectCapabilities:async id=>{const g=await getAsset(id);return window.WorldAppearance.inspectModel(g.scene,label);},inspectMorphs:",1)
+p.write_text(s)
