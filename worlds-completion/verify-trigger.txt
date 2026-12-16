@@ -24,3 +24,4 @@ Authored landmark facade and roof details, retired vehicle mesh cleanup and dedu
 Approved visual redesign first pass: actual beveled vehicle mesh silhouettes, glazing and rims, elevated third-person camera with obstruction checks, reduced emissive washout, bounded material draw calls. Run full regression before distribution.
 Visual overhaul second pass: finer terrain and asphalt textures, subdued ground palette, actual interior wall and window trim, improved compact control and menu styling. Full regression and no release until tested.
 Visual overhaul third pass: actual multi-blade grass and fern geometry, sharper organic canopy textures, tree shadows, distinct exterior building materials and brick texture. Full regression, no release.
+Character refinement: native hair geometry reshaping, per-avatar save validation, live model and preview, restore and dispose owned geometry. Verify full regression, no distribution.
