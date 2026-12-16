@@ -1,1 +1,1 @@
-Retry #122: replace CSP-blocked waitForFunction inventory test with direct locator evaluation and retained image decoding assertion. Run all 254 regression tests, 18 browser suites, save migration and candidate validation.
+Batch A: measured startup progress, serialized asset queue, adaptive budget, actor detail tiers, texture estimates and live diagnostics. Run complete tests and verify package.
