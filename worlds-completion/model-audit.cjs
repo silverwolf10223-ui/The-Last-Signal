@@ -37,7 +37,7 @@ await poll(()=>NFVisualStatus.driving===false);
 assert(await page.evaluate(()=>WorldVehicles.valid(s)));
 console.log('PASS vehicle inspection, ignition, actual movement, parking and saved vehicle validation');
 const cabinet=await page.evaluate(()=>{s.enemies=[];const b=Immersion.layout(s).buildings.find(q=>q.kind==='home');if(!b)return null;Object.assign(s,b.door);if(!Immersion.enter(s,b))return null;const q=WorldContainers.location(s);Object.assign(s,{x:q.x+.8,z:q.z});return q;});assert(cabinet,'Expected actual home cabinet');
-await poll(()=>NFVisualStatus.cabinetRendered===true);
+await poll(()=>NFVisualStatus.cabinetRendered===true&&NFVisualStatus.interiorTrim>=12);
 await page.evaluate(()=>interiorPanel());
 await page.getByRole('button',{name:'Search cabinet',exact:true}).click();
 assert(await page.evaluate(()=>!!WorldContainers.record(s)));
