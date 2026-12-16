@@ -231,3 +231,24 @@ anchor='if(open?.depths&&window.WorldDepths)'
 assert anchor in s
 s=s.replace(anchor,'''if(open?.landmark&&window.WorldFacilities){const f=window.WorldFacilities.facility(state,open);if(f){const m=f.kind==='clinic'?materials.trim:f.kind==='workshop'?materials.metal:materials.timber;box(world,m,f.x,.73,f.z,.60,.12,.60);for(const x of [-.23,.23])for(const z of [-.23,.23])box(world,materials.timber,f.x+x,.35,f.z+z,.07,.70,.07);if(f.kind==='clinic'){box(world,materials.cloth,f.x,.84,f.z,.47,.10,.40);box(world,materials.trim,f.x,.91,f.z-.15,.24,.11,.15);}else if(f.kind==='workshop'){box(world,materials.metal,f.x,.87,f.z,.28,.14,.17);box(world,materials.dark,f.x+.16,.85,f.z-.12,.10,.12,.16);}else if(f.kind==='garden'){for(const x of [-.13,.13])box(world,materials.leafLight,f.x+x,.86,f.z,.17,.12,.24);}else if(f.kind==='archive'){box(world,materials.trim,f.x,.81,f.z,.34,.025,.27);box(world,materials.timber,f.x-.18,.86,f.z-.15,.10,.13,.16);}else{cylinder(world,materials.blue,f.x,.90,f.z,.13,.22,.13);}}}'''+anchor,1)
 p.write_text(s)
+
+# Camera clearance includes constructed barriers, and shadow map detail follows the actual device budget.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const target=new T.Vector3(st.x+(cx-st.x)*t,1.35+(h-1.35)*t,st.z+(cz-st.z)*t);"
+assert anchor in s
+s=s.replace(anchor,"""t=Math.min(t,window.WorldRenderOptions.segmentFraction({x:st.x,y:1.35,z:st.z},{x:cx,y:h,z:cz},window.WorldRenderOptions.cameraObstacles(st,L,open)));status.cameraClearance=t;const target=new T.Vector3(st.x+(cx-st.x)*t,1.35+(h-1.35)*t,st.z+(cz-st.z)*t);""",1)
+anchor='status.appliedViewDistance=camera.far;'
+assert anchor in s
+s=s.replace(anchor,"""if(status.lastShadowDetail===undefined||n-status.lastShadowDetail>500){status.lastShadowDetail=n;const size=window.WorldRenderOptions.shadowResolution(st,g.preset,loadFactor,renderer.capabilities.maxTextureSize);if(sun.shadow.mapSize.x!==size||sun.shadow.mapSize.y!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);sun.shadow.needsUpdate=true;}status.shadowResolution=sun.shadow.mapSize.x;}"""+anchor,1)
+# Dispose owned accessories and cloned material instances, not shared GLTF maps/geometry.
+anchor='mat.userData.nfAppearance=true;'
+assert anchor in s
+s=s.replace(anchor,anchor+'mat.userData.nfOwnedMaterial=true;',1)
+anchor='o.material=o.material.clone();o.material.color?.multiply'
+assert anchor in s
+s=s.replace(anchor,'o.material=o.material.clone();o.material.userData.nfOwnedMaterial=true;o.material.color?.multiply',1)
+anchor="a.body?.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose()});"
+assert anchor in s
+s=s.replace(anchor,"""a.body?.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfOwnedMaterial)m.dispose();});if(a.gear){a.gear.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});a.gear.removeFromParent();a.gear=null;}""")
+p.write_text(s)
