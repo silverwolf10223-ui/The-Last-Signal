@@ -386,3 +386,21 @@ anchor='status.estimatedTextureBytes=estimated;'
 assert anchor in s
 s=s.replace(anchor,anchor+'status.textureDimensionLimit=cap;status.textureResizeChanges=(status.textureResizeChanges||0)+resized;',1)
 p.write_text(s)
+
+# Only expose face morph controls that actually exist on the selected model.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function applyAppearancePose(player,st){'
+assert anchor in s
+s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const key=JSON.stringify(values);if(player.morphKey!==key){player.morphKey=key;A.applyMorphs(player.morphTargets,values);}else for(const [name,slots] of player.morphTargets)if(Object.hasOwn(values,name))for(const q of slots)q.mesh.morphTargetInfluences[q.index]=values[name];status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;}
+ '''+anchor,1)
+anchor='applyAppearancePose(player,st);movementPose(player,st,n*.001);'
+assert anchor in s
+s=s.replace(anchor,'applyAppearancePose(player,st);applyFacialMorphs(player,st);movementPose(player,st,n*.001);',1)
+anchor='window.NFRealistic={start,preview:async(id,canvas,options={})=>{'
+assert anchor in s
+s=s.replace(anchor,'window.NFRealistic={start,inspectMorphs:async id=>{const g=await getAsset(id);return [...window.WorldAppearance.collectMorphs(g.scene).keys()];},preview:async(id,canvas,options={})=>{',1)
+anchor='model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),h=Math.max(.1,b.max.y-b.min.y)'
+assert anchor in s
+s=s.replace(anchor,'A?.applyMorphs(A.collectMorphs(model),options.morphs||{});'+anchor,1)
+p.write_text(s)
