@@ -3,3 +3,4 @@ Retry all suites after replacing nine CSP-incompatible waits with bounded direct
 Verify actual source/output dimensions at 512 and mandatory real downsampling at new optional 256 px budget; retain remaining browser checks.
 Batch: terrain vegetation, mountain silhouettes, fog weather, native morph animation, creator personality and local voice selection. Full regression and real renderer checks.
 Batch: collision-independent movement acceleration, native sprint clip selection, explicit animation fallback, and real creator profile tests.
+Batch: native facial adjustment presets, live morph-weight verification, rural road tracks, asphalt edges, and detailed settlement facades. Full internal regression only.
