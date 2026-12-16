@@ -1,1 +1,1 @@
-Consolidated batch: regional field routes, ordinary enemy scaling, texture dimensions, model-specific facial controls, physical objective markers, actual-distance footsteps. Full build, regression, startup, browser, migration and packaging verification.
+Retry consolidated verification after correcting the final renderer field-marker insertion anchor. Preserve every gameplay and integration assertion.
