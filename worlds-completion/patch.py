@@ -1230,3 +1230,23 @@ s=s.replace(before,after,1)
 p.write_text(s)
 p=r/'menu-ui.js'
 edit(p,"(window.NFOptions?.character()?.avatar||'ethan')","window.WorldAppearance.playerAvatar(s)")
+
+
+# Streamed wilderness surface dressing, batched with shared mesh primitives.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='group.userData.nfOuterTrees=trees.length;batchStatic(group);'
+assert anchor in s,anchor
+s=s.replace(anchor,"""group.userData.nfOuterTrees=trees.length;
+       const cover=W.groundCover(L,c.i,c.j,st.world.seed+st.world.zone);
+       for(const q of cover){
+         const y=S.sample(L,q.x,q.z),m=q.shade===0?materials.grass:q.shade===1?materials.leafDark:materials.leafLight;
+         if(q.kind==='stone')shape(group,sphereGeo,materials.stone,q.x,y+q.height*.25,q.z,q.width,q.height*.5,q.width*.72,q.rotation);
+         else if(q.kind==='brush')for(let k=0;k<3;k++){const a=q.rotation+k*2.094;shape(group,leafGeo,m,q.x+Math.cos(a)*q.width*.18,y+q.height*.45,q.z+Math.sin(a)*q.width*.18,q.width*.65,q.height,q.width*.65,a);}
+         else for(let k=0;k<2;k++){const a=q.rotation+k*1.571;shape(group,leafGeo,m,q.x,y+q.height*.43,q.z,q.width*.55,q.height,q.width*.55,a);}
+       }
+       group.userData.nfGroundCover=cover.length;batchStatic(group);""",1)
+anchor='status.remoteTrees=[...cells.values()].reduce((n,q)=>n+(q.userData.nfOuterTrees||0),0);'
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+'status.remoteGroundCover=[...cells.values()].reduce((n,q)=>n+(q.userData.nfGroundCover||0),0);',1)
+p.write_text(s)
