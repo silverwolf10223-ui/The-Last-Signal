@@ -56,3 +56,5 @@ Character studio follow-up: repair stale material patch anchor; add original pel
 Character wardrobe refinement: six actual outer garment silhouettes, including regular field, long and asymmetric skirts, independent persistent color, fabric UV microdetail, seams and waistband/hem geometry. Trim tessellation reduced; base clothes remain. Test all six in live renderer and studio; no photorealistic replacement rigs or full cloth simulation yet.
 
 User requested a test ZIP after verification and one-time character customization. New save setup is required once; legacy saves preserve the established appearance. Test actual setup, saved completion, slot independence, reload and legacy compatibility. Publish v0.24 device-test ZIP only if all regression, startup, browser-renderer, migration and native streaming extraction checks pass. This is not the final graphics release.
+
+Retry after correcting invalid YAML condition; direct chat ZIP preferred by user.
