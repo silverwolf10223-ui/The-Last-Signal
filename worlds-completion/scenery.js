@@ -23,11 +23,10 @@ else if(type==='farm'){for(let i=0;i<6;i++)for(let j=0;j<4;j++){const x=-14+i*.7
 return out.slice(0,100);}
 // Low-cost decorative vegetation is reproducible, stays clear of buildings and roads, and has no collision.
 function vegetation(layout){const type=theme(layout),forest=type==='forest',farm=type==='farm',urban=layout.urban;
-const target=forest?100:farm?65:urban?22:48,out=[];let seed=2166136261;for(const ch of String(layout.theme))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+const target=forest?100:farm?80:urban?30:72,out=[];let seed=2166136261;for(const ch of String(layout.theme))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
 const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 for(let i=0;i<target*8&&out.length<target;i++){const x=-17+rand()*34,z=-17+rand()*34;if(Math.abs(x)<3||Math.abs(z+4)<3||layout.wet&&x>5||layout.buildings.some(b=>Math.abs(x-b.x)<b.w/2+1.2&&Math.abs(z-b.z)<b.d/2+1.2))continue;
-if(out.some(p=>Math.hypot(p.x-x,p.z-z)<.68))continue;const tall=forest&&rand()<.32;
-out.push({x,z,height:tall?.58+rand()*.38:.17+rand()*.31,width:tall?.35:.14+rand()*.12,rotation:rand()*Math.PI,shade:Math.floor(rand()*3),kind:tall?'fern':'grass'});}
+if(out.some(p=>Math.hypot(p.x-x,p.z-z)<.68))continue;const tall=forest&&rand()<.32,clump=.5+.5*Math.sin(x*.47+Math.cos(z*.31)*2)*Math.cos(z*.39);const height=tall?.56+rand()*.48:.23+rand()*.38+clump*.14;out.push({x,z,height,width:tall?.46+rand()*.19:.23+rand()*.20+clump*.12,rotation:rand()*Math.PI,shade:Math.floor(rand()*3),kind:tall?'fern':'grass'});}
 return out;}
 function distantElevation(layout,x,z){const edge=Math.max(Math.abs(x),Math.abs(z)),outer=Math.max(0,edge-23),mountain=theme(layout)==='mountain',forest=theme(layout)==='forest';const rise=Math.min(1,outer/24),base=-.055+outer*(.055+.038*Math.sin(x*.15+z*.07))+(Math.sin(x*.1)*Math.cos(z*.15)+1.1)*Math.min(6,outer*.17);return base+rise*(mountain?6:forest?2:0)*(1+.46*Math.sin(x*.125+z*.091));}
 // Flush road surface details and building-mounted windows; no new collision geometry.
