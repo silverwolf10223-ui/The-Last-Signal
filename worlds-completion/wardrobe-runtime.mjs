@@ -31,9 +31,9 @@ function applyWardrobe(model,style,condition='clean',color='original'){
   m.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 nfClothUV;').replace('#include <uv_vertex>','#include <uv_vertex>\nnfClothUV=uv;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 nfClothUV;').replace('#include <color_fragment>','#include <color_fragment>\nfloat nfThread=sin(nfClothUV.x*1056.)*sin(nfClothUV.y*682.);diffuseColor.rgb*=1.+nfThread*.022;');};
   m.customProgramCacheKey=()=> 'nf-wardrobe-weave-v2';return m;
  }
- const N=72,R=16;
+ const N=72;
  function surface(start,end,offset,material,seam){
-  const vertices=[],colors=[],uvs=[],indices=[];
+  const R=seam?2:16,vertices=[],colors=[],uvs=[],indices=[];
   for(let j=0;j<=R;j++){const t=start+(end-start)*j/R;for(let i=0;i<=N;i++){
    const a=i/N*Math.PI*2,fold=profile.pleat*Math.cos(a*12)*t,rag=profile.rag*(.5+.5*Math.sin(a*7+1.1))*t*t*t;
    const rx=h*(.117+profile.flare*t+fold+offset),rz=h*(.086+profile.flare*.67*t+fold+offset),y=center.y+h*(.068-t*profile.length+rag+profile.asym*Math.sin(a+.5)*t*t);
