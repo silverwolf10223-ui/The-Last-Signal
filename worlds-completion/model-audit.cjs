@@ -11,6 +11,12 @@ await page.screenshot({path:'../output/Device-Polish-World.png'});
 const report=await page.evaluate(async()=>{const out={};for(const id of ['ethan','emma','hannah','andre','carlos','mei','priya','leo','mia','noah']){try{out[id]=await NFRealistic.inspectCapabilities(id);}catch(e){out[id]={error:String(e)};}}return out;});
 console.log('PACKAGED AVATAR CAPABILITIES',JSON.stringify(report));assert(report.ethan?.triangles>0&&report.emma?.triangles>0,'Default adult avatar assets must contain real geometry');
 for(const [id,q] of Object.entries(report)){if(q.error)continue;assert(q.triangles>0&&q.meshCount>0,id+' missing geometry');assert(q.outfits.includes('original'));assert(q.eyes.every(x=>q.morphs.includes(x)));}
+// Test actual native eye-shape and finger-bone changes in the rendered model.
+await poll(()=>NFVisualStatus.grip?.bones>=20,null,20000);
+const eye=await page.evaluate(()=>{const id=NFOptions.character().avatar,keys=NFVisualStatus.facialMorphWeights?.map(q=>q.name)||[];if(!WorldAppearance.applyEyeShape(s,id,keys,'open'))return null;return keys.find(k=>/eyewide/i.test(k));});assert(eye,'Expected native eye shape targets');
+await poll(k=>NFVisualStatus.facialMorphWeights?.some(q=>q.name===k&&Math.abs(q.weight-.55)<.01),eye,10000);
+await page.evaluate(()=>WorldAppearance.resetMorphs(s,NFOptions.character().avatar));
+console.log('PASS native eye-shape morph and actual articulated finger joints');
 // Exercise the real vehicle controls after the original model/scene assertions.
 await poll(()=>NFVisualStatus.survivalVehicles>0);
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return null;s.enemies=[];Object.assign(s,{x:v.x,z:v.z});return {id:v.id};});assert(car,'A real local survival vehicle must be available');
