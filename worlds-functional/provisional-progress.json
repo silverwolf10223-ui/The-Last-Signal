@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "49635e1fa88b7013e23f20f9b8c234a629730717",
-    "run": 49700194548,
-    "automatedTests": 286,
+    "sha": "b208a56137407791189292308fe1db133147a993",
+    "run": 49700998683,
+    "automatedTests": 289,
     "graphicsTests": 2,
     "browserIntegration": "passed: 19 suites",
-    "migration": "passed from exact v0.18 release, three slots",
-    "packageValidation": "passed native streaming extractor and all manifest checksums",
-    "artifactRetention": "failed: GitHub Actions artifact storage quota",
+    "migration": "passed v0.18 three slots",
+    "packageValidation": "passed native streaming extractor and manifest checksums",
+    "artifactRetention": "failed due to GitHub Actions quota",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 261,
-  "remainingOrPartial": 29,
+  "provisionalImplemented": 264,
+  "remainingOrPartial": 26,
   "requirements": [
     {
       "id": 1,
@@ -170,8 +170,10 @@
     {
       "id": 23,
       "name": "Natural running animations",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700998683,
+      "verificationNotes": "Run 145 passed live sprint travel and actual procedural limb articulation on a walk-only model; natural motion quality remains subjective."
     },
     {
       "id": 24,
@@ -190,8 +192,10 @@
     {
       "id": 26,
       "name": "Realistic turning animations",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700998683,
+      "verificationNotes": "Run 145 passed real touch heading/reversal and bounded turning lean unit checks; visual refinement remains possible."
     },
     {
       "id": 27,
@@ -789,8 +793,10 @@
     {
       "id": 120,
       "name": "Seamless neighboring region transitions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49700998683,
+      "verificationNotes": "Run 145 passed actual walk-through atlas-connected region crossing and reciprocal arrival rules. Regions rebuild locally, not one continuous streamed world."
     },
     {
       "id": 121,
