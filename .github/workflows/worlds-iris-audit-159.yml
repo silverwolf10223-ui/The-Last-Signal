@@ -1,0 +1,95 @@
+name: NightFall Worlds private face texture audit
+on:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['.github/workflows/worlds-iris-audit-159.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: worlds-iris-audit-159
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-functional-completion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f51f1a432493928029d4b292d6f9f7fefef685e
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Inspect actual model face texture sources
+        run: |
+          cd project
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tools/visual-runtime.mjs')
+          s=p.read_text()
+          anchor='window.NFRealistic={start,'
+          assert anchor in s
+          helper="""window.NFInspectFaceTextures=async id=>{const g=await getAsset(id),out=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh||!Object.keys(o.morphTargetDictionary||{}).some(k=>/jaw|mouth/i.test(k)))return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m?.map?.image)continue;const src=m.map.image,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const ctx=c.getContext('2d');try{ctx.drawImage(src,0,0);out.push({mesh:o.name,material:m.name,width:c.width,height:c.height,png:c.toDataURL('image/png'),uv:!!o.geometry?.attributes?.uv});}catch(e){out.push({mesh:o.name,material:m.name,error:String(e)});}}});return out;};"""
+          p.write_text(s.replace(anchor,helper+anchor,1))
+          PY
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+          cat > iris-audit.cjs <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url');
+          (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{const page=await browser.newPage({viewport:{width:987,height:443}});await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);await page.getByRole('button',{name:'Continue adventure',exact:true}).click();for(let i=0;i<120;i++){if(await page.evaluate(()=>!!window.NFInspectFaceTextures&&NFVisualStatus?.nearbyReady))break;await page.waitForTimeout(500);}const dir='../worlds-iris-audit';fs.mkdirSync(dir,{recursive:true});const report={};for(const id of ['ethan','emma','hannah','andre','carlos','mei','priya','leo','mia','noah']){const rows=await page.evaluate(id=>NFInspectFaceTextures(id),id);report[id]=rows.map((r,i)=>{if(r.png){const name=id+'-'+i+'.png';fs.writeFileSync(path.join(dir,name),Buffer.from(r.png.split(',')[1],'base64'));delete r.png;r.file=name;}return r;});}fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2));if(!Object.values(report).some(a=>a.some(q=>q.file)))throw Error('No facial textures extracted');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node iris-audit.cjs
+      - name: Retain private model texture inspection
+        run: |
+          git config user.name 'NightFall model audit'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "worlds-iris-audit-${GITHUB_RUN_ID}"
+          git add -f worlds-iris-audit/
+          git commit -m "Inspect actual packaged face textures for eye-color customization"
+          git push origin "HEAD:refs/heads/worlds-iris-audit-${GITHUB_RUN_ID}"
