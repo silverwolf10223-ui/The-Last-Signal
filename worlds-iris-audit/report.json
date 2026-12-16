@@ -1,0 +1,334 @@
+{
+  "ethan": [
+    {
+      "mesh": "Body",
+      "material": "m002_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "ethan-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "m002_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "ethan-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "m002_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "ethan-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "m002_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "ethan-3.png"
+    }
+  ],
+  "emma": [
+    {
+      "mesh": "Body",
+      "material": "f001_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "emma-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "f001_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "emma-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "f001_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "emma-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "f001_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "emma-3.png"
+    }
+  ],
+  "hannah": [
+    {
+      "mesh": "Body",
+      "material": "f006_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "hannah-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "f006_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "hannah-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "f006_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "hannah-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "f006_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "hannah-3.png"
+    }
+  ],
+  "andre": [
+    {
+      "mesh": "Body",
+      "material": "m007_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "andre-0.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "m007_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "andre-1.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "m007_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "andre-2.png"
+    }
+  ],
+  "carlos": [
+    {
+      "mesh": "Body",
+      "material": "m011_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "carlos-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "m011_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "carlos-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "m011_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "carlos-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "m011_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "carlos-3.png"
+    }
+  ],
+  "mei": [
+    {
+      "mesh": "Body",
+      "material": "f003_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mei-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "f003_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mei-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "f003_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mei-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "f003_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mei-3.png"
+    }
+  ],
+  "priya": [
+    {
+      "mesh": "Body",
+      "material": "f008_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "priya-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "f008_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "priya-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "f008_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "priya-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "f008_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "priya-3.png"
+    }
+  ],
+  "leo": [
+    {
+      "mesh": "Body",
+      "material": "m013_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "leo-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "m013_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "leo-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "m013_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "leo-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "m013_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "leo-3.png"
+    }
+  ],
+  "mia": [
+    {
+      "mesh": "Body",
+      "material": "f005_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mia-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "f005_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mia-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "f005_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mia-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "f005_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "mia-3.png"
+    }
+  ],
+  "noah": [
+    {
+      "mesh": "Body",
+      "material": "m003_head",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "noah-0.png"
+    },
+    {
+      "mesh": "Hair",
+      "material": "m003_opacity",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "noah-1.png"
+    },
+    {
+      "mesh": "Outfit_original",
+      "material": "m003_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "noah-2.png"
+    },
+    {
+      "mesh": "Skin_original",
+      "material": "m003_body",
+      "width": 512,
+      "height": 512,
+      "uv": true,
+      "file": "noah-3.png"
+    }
+  ]
+}
