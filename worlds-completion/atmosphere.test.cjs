@@ -6,3 +6,5 @@ test('animated water surface has bounded weather-sensitive ripple and flow profi
 test('fog weather actually reduces visibility outdoors without fogging enclosed interiors',()=>{const clear=A.lighting(12,'Clear'),fog=A.lighting(12,'Fog');assert(fog.fog>clear.fog*4);assert(fog.sunIntensity<clear.sunIntensity);assert.equal(A.lighting(12,'Fog',true).fog,0);});
 
 test('shadow filter settings soften cloud cover and bound the low-memory mode',()=>{const clear=A.shadowProfile('Clear','high'),cloud=A.shadowProfile('Fog','high');assert(cloud.radius>clear.radius);assert.equal(A.shadowProfile('Storm','low').radius,1);assert.equal(A.shadowProfile('Storm','high',.55).quality,'low');assert(clear.bias<0&&clear.normalBias>0);});
+
+test('reflection budget bounds render-target memory and falls back on low detail or adaptive load',()=>{assert.deepEqual(A.reflectionBudget('low'),{size:0,interval:0});assert.equal(A.reflectionBudget('high',.6).size,0);assert.equal(A.reflectionBudget('high',1).size,256);assert.equal(A.reflectionBudget('medium',.8).size,128);assert(A.reflectionBudget('medium').interval>A.reflectionBudget('high').interval);});
