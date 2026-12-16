@@ -7,8 +7,8 @@
   const detail=document.createElement('div'),progress=document.createElement('progress');progress.style.width='min(380px,80vw)';progress.max=1;progress.value=0;
   const retry=document.createElement('button');retry.textContent='Save and restart graphics';retry.hidden=true;retry.onclick=()=>{try{if(typeof persist==='function'&&!persist())return;}catch{return;}location.reload();};
   overlay.append(title,detail,progress,retry);document.body.append(overlay);
-  const warning=document.createElement('div');warning.id='nf-recovery-warning';warning.textContent='Recovery graphics active — realistic renderer interrupted. Open Menu → diagnostics for the recorded cause.';
-  Object.assign(warning.style,{position:'fixed',bottom:'4px',left:'25%',right:'25%',zIndex:'30',background:'#38281ce8',color:'#ffe4bb',fontSize:'11px',padding:'5px',borderRadius:'5px',pointerEvents:'none',textAlign:'center',display:'none'});
+  const warning=document.createElement('div');warning.id='nf-recovery-warning';const warningText=document.createElement('span');warningText.textContent='Recovery graphics active — realistic renderer interrupted. ';const try3D=document.createElement('button');try3D.textContent='Retry realistic graphics';try3D.style.fontSize='11px';try3D.onclick=()=>{if(!window.NFRetryRealistic?.())warningText.textContent='Could not save safely. Open diagnostics before retrying. ';};warning.append(warningText,try3D);
+  Object.assign(warning.style,{position:'fixed',bottom:'4px',left:'25%',right:'25%',zIndex:'30',background:'#38281ce8',color:'#ffe4bb',fontSize:'11px',padding:'5px',borderRadius:'5px',pointerEvents:'auto',textAlign:'center',display:'none'});
   document.body.append(warning);
   let pendingAt=0;
   function update(){
