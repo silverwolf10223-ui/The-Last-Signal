@@ -263,3 +263,38 @@ anchor='renderer.render(scene,camera);status.resolution='
 assert anchor in s
 s=s.replace(anchor,'''const water=world.userData.nfWater,wet=!open&&L.wet&&water?.parent===world;status.waterSurfaceActive=!!wet;if(wet){const profile=window.WorldAtmosphere.water(window.Simulation.init(st.world).weather),u=water.material.uniforms;u.phase.value=(n*.001*profile.speed)%4096;u.amplitude.value=profile.amplitude;u.sky.value.copy(scene.background);u.fogDensity.value=scene.fog?.density||0;status.waterWaveAmplitude=profile.amplitude;}else status.waterWaveAmplitude=0;renderer.render(scene,camera);status.resolution=''',1)
 p.write_text(s)
+
+# Reload pose timer is transient and never changes the existing ammunition or save contract.
+p=r/'combat-v2.js'
+edit(p,"d.loaded[a.id]=1;return 'Weapon loaded.'","d.loaded[a.id]=1;const t=live(s);t.reloadVisual={id:a.id,until:t.clock+.70};return 'Weapon loaded.'")
+s=p.read_text()
+anchor='const api={data,status,guard,reload,attack,tick,los,visual,target,damagePlayer};'
+assert anchor in s
+s=s.replace(anchor,"function reloadVisual(s){const t=live(s),q=t.reloadVisual;return q&&q.id===weapon(s)?.id&&q.until>t.clock?{id:q.id,phase:Math.min(1,(q.until-t.clock)/.70)}:null;}"+anchor.replace('damagePlayer','damagePlayer,reloadVisual'),1)
+p.write_text(s)
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="terrain.js"></script><script src="render.js"></script>')
+(r/'terrain.js').write_text((Path('worlds-completion')/'terrain.js').read_text())
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"gp.setY(i,flat?-.008:-.055+.045*Math.sin(x*.74)*Math.cos(z*.69));","gp.setY(i,window.WorldTerrain.height(L,x,z));")
+s=p.read_text()
+anchor='updateGear(player,st);restoreActionPose(player);'
+assert anchor in s
+s=s.replace(anchor,"""updateGear(player,st);const terrainY=window.WorldTerrain.surface(st,L,open,st.x,st.z);player.root.position.y+=terrainY;status.terrainHeight=terrainY;restoreActionPose(player);""",1)
+# Preserve the original action clips when present for enemies. For the player use the distinct procedural poses.
+a=s.index(' function animatedStrike(a,phase,heavy=false)')
+b=s.index(' function setMotion(a,name)',a)
+s=s[:a]+""" function applyWeaponPose(a,q){if(!q||!a.body)return;const V=window.WorldVisualGear;if(a.poseBody!==a.body){a.poseBody=a.body;a.poseBones=[];a.body.traverse(o=>{if(o.isBone){const role=V.boneRole(o.name);if(role)a.poseBones.push({bone:o,role});}});}a.actionPose??=[];for(const p of a.poseBones||[]){if(!['arm','forearm'].includes(p.role.part))continue;const angle=V.poseAngle(q,p.role);a.actionPose.push({bone:p.bone,base:p.bone.quaternion.clone()});p.bone.rotateX(angle);}status.weaponAnimation={mode:q.mode,family:q.family,bones:(a.poseBones||[]).filter(p=>['arm','forearm'].includes(p.role.part)).length};}
+ function animatedStrike(a,phase,heavy=false){if(!a.body||phase<=0)return;const isPlayer=a===entities.get('player');if(isPlayer){const st=api.state(),id=window.Catalog.state(st).equipped.weapon;applyWeaponPose(a,window.WorldVisualGear.strikePose(id,phase,heavy));return;}const attack=Object.keys(a.actions).find(k=>/attack|punch|fight|slash|strike/.test(k));if(attack){setMotion(a,attack);return;}const t=Math.sin(Math.PI*Math.max(0,Math.min(1,phase)));a.body.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');if(/rightarm$|rupperarm$|rightupperarm$/.test(n))o.rotateX(-t*(heavy?1.45:1.05));else if(/rightforearm$|rforearm$|rightlowerarm$/.test(n))o.rotateY(t*.85);});}
+ """+s[b:]
+# Avoid a dependence on the actor map identity by invoking the weapon pose directly in player update.
+anchor='animatedStrike(player,Math.min(1,view.swing/Math.max(.01,player.attackLength)),player.attackLength>.55);'
+assert anchor in s
+s=s.replace(anchor,"applyWeaponPose(player,window.WorldVisualGear.strikePose(window.Catalog.state(st).equipped.weapon,Math.min(1,view.swing/Math.max(.01,player.attackLength)),player.attackLength>.55));",1)
+anchor='movementPose(player,st,n*.001);'
+assert anchor in s
+s=s.replace(anchor,"""movementPose(player,st,n*.001);status.weaponAnimation=null;const reload=window.CombatV2?.reloadVisual(st);if(reload&&!view.swing&&!view.paused)applyWeaponPose(player,window.WorldVisualGear.reloadPose(reload.id,reload.phase));""",1)
+# Sample the same height for actors on uneven ground; don't alter indoor floors or swim/climb heights.
+s=s.replace('a.root.position.set(e.x,0,e.z);','a.root.position.set(e.x,window.WorldTerrain.surface(st,L,open,e.x,e.z),e.z);')
+s=s.replace('a.root.position.set(npc.x,0,npc.z);','a.root.position.set(npc.x,window.WorldTerrain.surface(st,L,open,npc.x,npc.z),npc.z);')
+p.write_text(s)
