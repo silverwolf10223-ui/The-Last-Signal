@@ -1,1 +1,1 @@
-Isolated startup validation: restore proven GPU texture sampling, avoid inactive facial morph processing, capture exact WebGL loss stage. Keep all regional route, difficulty, active perk, and footstep tests; verify actual startup and full regression suite.
+Verify true startup failure cause without overwriting it on deliberate renderer disposal. Include regional architectural details, character material/scale/skeletal acceptance checks and full gameplay regressions.
