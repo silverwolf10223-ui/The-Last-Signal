@@ -2058,6 +2058,17 @@
       ],
       "commit": "31510c9758fb7498389b1bbad849282a9e8ff9c3",
       "description": "Consolidated field exploration routes in 18 regional themes with two reachable sites, physical marker, persistent repair/document choices and validation; bounded ordinary enemy difficulty scaling applied to attacks and pursuit; real color texture size caps and restoration; inspect/apply existing model facial morphs only where supported; actual travel-distance footsteps with transition, sprint and crouch behavior. Registered unit and browser tests. No new bespoke character or landscape assets, enlarged map, or guaranteed device FPS claimed."
+    },
+    {
+      "ids": [
+        1,
+        4,
+        10,
+        16,
+        97
+      ],
+      "commit": "764aa1e5a6a374182c397a8f3809005b792c4a69",
+      "description": "Run 127 compiled and passed all 264 regression tests but lost WebGL context during startup. Deferred texture resizing until active gameplay, limited to one changed color texture per refresh, and disposed previous GPU allocation before source replacement; recorded context loss diagnostics. Added earned physician and engineer field abilities with resource, stamina, danger and cooldown gates plus unit and real UI checks. Run 128 failed Python quoting before compilation; corrected in run 129 trigger. No claim of successful startup or native memory verification until evidence is available."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
