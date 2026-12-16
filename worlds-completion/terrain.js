@@ -1,0 +1,7 @@
+(function(root){'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function height(layout,x,z){if(!layout||!Number.isFinite(x)||!Number.isFinite(z))return 0;const road=Math.min(Math.abs(x),Math.abs(z+4)),b=layout.buildings.reduce((d,b)=>Math.min(d,Math.max(Math.abs(x-b.x)-b.w/2,Math.abs(z-b.z)-b.d/2)),999),edge=clamp((18-Math.max(Math.abs(x),Math.abs(z)))/3,0,1),blend=clamp((road-2.8)/2,0,1)*clamp((b-1)/1.8,0,1)*edge;if(layout.wet&&x>6)return -.008;const amplitude=['ridge','hill','snow','mountain','spire'].includes(layout.theme)?.42:layout.urban?.065:.18;return -.008+blend*amplitude*(.60*Math.sin(x*.46)*Math.cos(z*.41)+.40*Math.sin(x*.91+z*.31));}
+function sample(layout,x,z){const step=150/90,gx=(x+75)/step,gz=(z+75)/step,ix=Math.floor(gx),iz=Math.floor(gz),u=gx-ix,v=gz-iz,a=ix*step-75,b=iz*step-75,h00=height(layout,a,b),h10=height(layout,a+step,b),h01=height(layout,a,b+step),h11=height(layout,a+step,b+step);return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);}
+function surface(s,layout,room,x,z){if(room||layout.wet&&x>7)return 0;return sample(layout,x,z)+.008;}
+const api={height,sample,surface};if(typeof module!=='undefined')module.exports=api;else root.WorldTerrain=api;
+})(globalThis);
