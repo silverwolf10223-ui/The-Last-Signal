@@ -1,1 +1,1 @@
-Retry run 128 after fixing Python quoting for texture allocation condition; full startup, field skills and gameplay verification.
+Isolated startup validation: restore proven GPU texture sampling, avoid inactive facial morph processing, capture exact WebGL loss stage. Keep all regional route, difficulty, active perk, and footstep tests; verify actual startup and full regression suite.
