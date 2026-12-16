@@ -1250,3 +1250,13 @@ anchor='status.remoteTrees=[...cells.values()].reduce((n,q)=>n+(q.userData.nfOut
 assert anchor in s,anchor
 s=s.replace(anchor,anchor+'status.remoteGroundCover=[...cells.values()].reduce((n,q)=>n+(q.userData.nfGroundCover||0),0);',1)
 p.write_text(s)
+
+
+# Neutral sky bounce and warmer ground response improve material readability
+# in the same live renderer without allocating another light or shadow map.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='hemi.intensity=sky.hemi;ambient.intensity=sky.ambient;'
+assert anchor in s,anchor
+s=s.replace(anchor,'const indirect=window.WorldAtmosphere.indirect(st.clock,window.Simulation.init(st.world).weather,!!open);hemi.color.setRGB(...indirect.sky);hemi.groundColor.setRGB(...indirect.ground);hemi.intensity=sky.hemi;ambient.intensity=sky.ambient+indirect.fill;status.indirectLighting=indirect;',1)
+p.write_text(s)
