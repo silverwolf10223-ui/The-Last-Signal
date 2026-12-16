@@ -4,7 +4,7 @@ const page=await browser.newPage({viewport:{width:987,height:443}}),errors=[];pa
 await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
 async function poll(fn,arg,timeout=65000){const end=Date.now()+timeout;while(Date.now()<end){const result=await page.evaluate(fn,arg);if(result)return result;await page.waitForTimeout(150);}throw Error('Model audit timed out: '+fn.toString());}
 await poll(()=>window.NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady);
-await poll(()=>NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.architecture>0&&NFVisualStatus.regionalScenery.landmarkDetails>0&&NFVisualStatus.actorLooks?.some(a=>a.kind==='survivor'&&a.materials>0),null,20000);
+await poll(()=>NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.architecture>0&&NFVisualStatus.regionalScenery.landmarkDetails>0&&NFVisualStatus.buildingFinishes?.length>0&&NFVisualStatus.actorLooks?.some(a=>a.kind==='survivor'&&a.materials>0),null,20000);
 await poll(()=>NFVisualStatus.residentExpressions?.some(q=>q.targets>0),null,20000);
 console.log('PASS organic trees and actual survivor material profile',JSON.stringify(await page.evaluate(()=>({trees:NFVisualStatus.organicTrees,actors:NFVisualStatus.actorLooks}))));
 await page.screenshot({path:'../output/Device-Polish-World.png'});
