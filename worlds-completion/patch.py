@@ -360,3 +360,12 @@ edit(p,'</body>','<script src="field-routes-ui.js"></script></body>')
 for n in ['field-routes.js','field-routes-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
 p=r/'expansion.js'
 edit(p,"if(root.WorldFacilities&&!root.WorldFacilities.valid(x))throw Error('Invalid landmark facilities.');","if(root.WorldFacilities&&!root.WorldFacilities.valid(x))throw Error('Invalid landmark facilities.');if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');")
+
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="difficulty.js"></script><script src="render.js"></script>')
+(r/'difficulty.js').write_text((Path('worlds-completion')/'difficulty.js').read_text())
+p=r/'combat-v2.js'
+edit(p,'boss=root.WorldBosses?.attack(s,e),reach=boss?.reach??1.8;','boss=root.WorldBosses?.attack(s,e),ordinary=root.WorldDifficulty?.profile(s,e),reach=boss?.reach??ordinary?.range??1.8;')
+edit(p,'q.cd=boss?.recovery??1.85;','q.cd=boss?.recovery??ordinary?.recovery??1.85;')
+edit(p,'*(boss?.damage??1);','*(boss?.damage??ordinary?.damage??1);')
+edit(p,'q.wind=boss?.wind??.48;','q.wind=boss?.wind??ordinary?.wind??.48;')
