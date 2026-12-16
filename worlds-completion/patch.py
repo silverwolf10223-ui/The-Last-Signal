@@ -633,7 +633,8 @@ edit(p,"if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('I
 p=r/'render.js'
 s=p.read_text()
 # Do not accidentally transport a parked car using the walking travel menu.
-if 'function travel(i){' in s:s=s.replace('function travel(i){','function travel(i){if(window.WorldVehicles?.driver(s)){toast("Park and exit before regional travel.");return false;}',1)
+assert 'function travel(i){' in s
+s=s.replace('function travel(i){','function travel(i){if(window.WorldVehicles?.driver(s)&&!window.WorldVehicles.traveling(s)){toast("Use the vehicle controls at a regional exit.");return false;}',1)
 p.write_text(s)
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
