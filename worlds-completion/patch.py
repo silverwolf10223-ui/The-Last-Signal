@@ -398,7 +398,7 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='renderer.render(scene,camera);status.resolution='
 assert anchor in s
-s=s.replace(anchor,'''const field=window.WorldFieldRoutes?.target(st);let marker=scene.userData.nfFieldMarker;if(field&&!open&&!marker){marker=new T.Group();marker.name='Field survey marker';const ring=new T.Mesh(ringGeo,materials.poi);ring.rotation.x=-Math.PI/2;ring.scale.setScalar(3.5);ring.position.y=.055;marker.add(ring);box(marker,materials.timber,0,.43,0,.09,.86,.09);box(marker,materials.poi,0,.87,0,.48,.24,.09);scene.add(marker);scene.userData.nfFieldMarker=marker;}if(marker){marker.visible=!!field&&!open;if(marker.visible)marker.position.set(field.x,window.WorldTerrain.surface(st,L,null,field.x,field.z),field.z);}status.fieldRouteMarker=!!field&&!open;'''+anchor,1)
+s=s.replace(anchor,'''const field=window.WorldFieldRoutes?.target(st);let fieldMarker=scene.userData.nfFieldMarker;if(field&&!open&&!fieldMarker){fieldMarker=new T.Group();fieldMarker.name='Field survey marker';const ring=new T.Mesh(ringGeo,materials.poi);ring.rotation.x=-Math.PI/2;ring.scale.setScalar(3.5);ring.position.y=.055;fieldMarker.add(ring);box(fieldMarker,materials.timber,0,.43,0,.09,.86,.09);box(fieldMarker,materials.poi,0,.87,0,.48,.24,.09);scene.add(fieldMarker);scene.userData.nfFieldMarker=fieldMarker;}if(fieldMarker){fieldMarker.visible=!!field&&!open;if(fieldMarker.visible)fieldMarker.position.set(field.x,window.WorldTerrain.surface(st,L,null,field.x,field.z),field.z);}status.fieldRouteMarker=!!field&&!open;'''+anchor,1)
 p.write_text(s)
 
 # Keep actual graphics loss data and make startup diagnostics identify the exact stage.
@@ -427,7 +427,7 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='status.regionalScenery=world.userData.nfScenery||null;'
 assert anchor in s
-s=s.replace(anchor,anchor+"""status.characterPresentation={avatar:window.NFOptions.character().avatar,scale:player.root.scale.toArray(),bones:(player.appearanceBones||[]).map(q=>({key:q.key,ratio:q.bone.scale.x/q.base[0]})).filter(q=>Number.isFinite(q.ratio)),tints:{}};if(player.body)player.body.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfAppearance){const k=window.WorldAppearance.meshCategory(m.name)||window.WorldAppearance.meshCategory(o.name);if(k&&status.characterPresentation.tints[k]===undefined)status.characterPresentation.tints[k]=m.color.getHexString();}});""",1)
+s=s.replace(anchor,anchor+"""if(!status.lastCharacterSample||n-status.lastCharacterSample>300){status.lastCharacterSample=n;status.characterPresentation={avatar:window.NFOptions.character().avatar,scale:player.root.scale.toArray(),bones:(player.appearanceBones||[]).map(q=>({key:q.key,ratio:q.bone.scale.x/q.base[0]})).filter(q=>Number.isFinite(q.ratio)),tints:{}};if(player.body)player.body.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfAppearance){const k=window.WorldAppearance.meshCategory(m.name)||window.WorldAppearance.meshCategory(o.name);if(k&&status.characterPresentation.tints[k]===undefined)status.characterPresentation.tints[k]=m.color.getHexString();}});}""",1)
 p.write_text(s)
 
 # A deliberate renderer disposal calls forceContextLoss; that event must not replace the original failure.
