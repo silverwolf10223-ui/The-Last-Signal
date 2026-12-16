@@ -62,3 +62,5 @@ Retry after correcting invalid YAML condition; direct chat ZIP preferred by user
 Renderer audit follow-up: fix wardrobe helper scope so standalone preview and actual gameplay share the same function; apply menu filters to live cards; align movement boundary test with 96x96 region. Repeat complete v0.24 verification before packaging.
 
 Post-v0.24 graphics development (internal verification, not the pending test release): saved player profile authoritative for model selection/preload, preview and live material classification/tint alignment, preview scale, menu avatar and richer terrain color transitions. Keep the previous v0.24 verification pinned; do not overwrite its eventual ZIP.
+
+Verification retry after correcting the single failed settlement fixture (complete initial setup before construction). Includes saved-player parity corrections and further graphics: seeded outer-region grass, brush and stone details, richer terrain colors, weather-aware indirect lighting without new lights. Run full verification before publishing v0.24 test ZIP; no final-art claim.
