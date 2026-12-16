@@ -1153,3 +1153,16 @@ anchor="c.roughness=profile.roughness;c.metalness=profile.metalness;"
 assert anchor in s,anchor
 s=s.replace(anchor,"c.roughness=profile.roughness;c.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(options.condition);c.color.multiply(new T.Color(f.color));c.roughness=Math.min(1,profile.roughness+f.roughness);}",1)
 p.write_text(s)
+
+
+# The two original boundary assertions must exercise the expanded boundary, not the old inner town.
+for name,title in [('atlas.test.cjs','map edge entrances agree with the graph'),('immersion.test.cjs','regional exits respect world adjacency and direction')]:
+ p=Path('project/tests')/name
+ if not p.exists(): continue
+ s=p.read_text()
+ lines=s.splitlines(keepends=True)
+ matches=[i for i,line in enumerate(lines) if title in line]
+ if len(matches)==1:
+  i=matches[0]
+  lines[i]=re.sub(r'(?<![\w.])(-?)(18(?:\.[0-9]+)?|19(?:\.[0-9]+)?)(?![\w.])',lambda m:m[1]+str(float(m[2])+28).removesuffix('.0'),lines[i])
+  p.write_text(''.join(lines))
