@@ -1134,3 +1134,22 @@ s=s.replace('if(L.wet)box(world,materials.water,15.5,.034,0,17,.018,48)','if(L.w
 s=s.replace('const geom=new T.PlaneGeometry(17,48);','const geom=new T.PlaneGeometry(41,96);',1)
 s=s.replace('water.position.set(15.5,.065,0);','water.position.set(27.5,.065,0);',1)
 p.write_text(s)
+
+
+# Character studio: actual installed rig preview, independent material condition, tablet/phone layout.
+p=r/'index.html'
+edit(p,'</body>','<script src="character-studio.js"></script></body>')
+(r/'character-studio.js').write_text((Path('worlds-completion')/'character-studio.js').read_text())
+edit(p,'</style>',"""#panel.nf-studio{background:linear-gradient(130deg,#252b29,#111716 65%);border-color:#8c7460;color:#f2e6d5} .nf-studio-shell{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.3fr);gap:10px;align-items:start}.nf-studio-stage{position:sticky;top:0;background:radial-gradient(ellipse at 50% 35%,#565a4a,#171c19 75%);border:1px solid #84705a;border-radius:7px;text-align:center;padding:7px}.nf-studio-stage>img{display:block;width:100%;height:clamp(155px,48vh,420px);object-fit:contain}.nf-studio-stage p{font-size:11px;margin:5px}.nf-studio-turn,.nf-studio-tabs,.nf-studio-conditions,.nf-studio-footer{display:flex;flex-wrap:wrap;gap:5px}.nf-studio-tabs{border-bottom:1px solid #927762;padding-bottom:7px;margin-bottom:9px}.nf-studio-tabs button,.nf-studio-turn button,.nf-studio-conditions button{flex:1;min-width:60px;font-size:12px;border-radius:4px}.nf-studio button[aria-pressed=true]{background:#753d2c;border-color:#e3bb8c;color:#fff4e5}.nf-studio-avatars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.nf-studio-avatars button{padding:3px;min-width:0;overflow:hidden;font-size:11px}.nf-studio-avatars img{height:70px;width:100%;object-fit:contain}.nf-studio-footer{margin-top:12px;border-top:1px solid #87705b;padding-top:8px}.nf-studio-footer .primary{margin-left:auto;background:#8c392b;color:white}.nf-studio-controls .nf-setting{margin:6px 0}.nf-studio-controls input[type=range]{accent-color:#c9a27b}@media(max-width:600px) and (orientation:portrait){.nf-studio-shell{grid-template-columns:1fr}.nf-studio-stage{position:static}.nf-studio-stage>img{height:230px}} </style>""")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="key=JSON.stringify(p);"
+assert anchor in s,anchor
+s=s.replace(anchor,"condition=A.condition(st),key=JSON.stringify([p,condition]);",1)
+anchor="mat.roughness=profile.roughness;mat.metalness=profile.metalness;surface[profile.kind]++;"
+assert anchor in s,anchor
+s=s.replace(anchor,"mat.roughness=profile.roughness;mat.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(condition);mat.color.multiply(new T.Color(f.color));mat.roughness=Math.min(1,profile.roughness+f.roughness);}surface[profile.kind]++;",1)
+anchor="c.roughness=profile.roughness;c.metalness=profile.metalness;"
+assert anchor in s,anchor
+s=s.replace(anchor,"c.roughness=profile.roughness;c.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(options.condition);c.color.multiply(new T.Color(f.color));c.roughness=Math.min(1,profile.roughness+f.roughness);}",1)
+p.write_text(s)
