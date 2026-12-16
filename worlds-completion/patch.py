@@ -518,3 +518,17 @@ anchor='A?.applyVariants(A.collectVariants(model),options.variants||{});'
 assert anchor in s
 s=s.replace(anchor,anchor+"const skinResult=applySkinMarks(model,options.marks||{},null);for(const q of skinResult.entries)if(!owned.includes(q.mat))owned.push(q.mat);",1)
 p.write_text(s)
+
+# Walk directly through atlas-connected regional exits. Preserve the established travel rules and saves.
+p=r/'render.js'
+edit(p,'const ax=s.x-ox,az=s.z-oz,actual=Math.hypot(ax,az);',"const crossing=window.WorldMovement?.crossGate(s,dx,dz,dt,Atlas.adjacent(s.world.zone),travel,n=>Expansion.canTravel(s.world,Simulation.init(s.world),n),n=>Atlas.adjacent(n));if(crossing){persist();toast('Entered '+Worlds.genres[s.world.genre].towns[s.world.zone]);}const ax=crossing?0:s.x-ox,az=crossing?0:s.z-oz,actual=Math.hypot(ax,az);")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='batchStatic(world);world.userData.nfVegetation=0;'
+assert anchor in s
+s=s.replace(anchor,"if(!open&&window.WorldMovement){const gates=window.WorldMovement.edgeGates(st,window.Atlas.adjacent(st.world.zone));for(const g of gates){const x=g.x-g.dx*.35,z=g.z-g.dz*.35;for(const side of [-1,1]){const px=x+g.dz*side*1.35,pz=z-g.dx*side*1.35;box(world,materials.timber,px,.6,pz,.14,1.2,.14);box(world,materials.poi,px,1.14,pz,.25,.25,.25);}}world.userData.nfRegionGates=gates.length;}else world.userData.nfRegionGates=0;"+anchor,1)
+p.write_text(s)
+p=r/'index.html'
+edit(p,'</style>','#nf-region-exit{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);padding:7px 12px;background:#142a2ce8;border:1px solid #9aaf8c;color:#eff4dc;border-radius:9px;font-size:12px;z-index:20;pointer-events:none;text-align:center;max-width:62%}#nf-region-exit[hidden]{display:none}</style>')
+edit(p,'</body>','<script src="region-crossing-ui.js"></script></body>')
+(r/'region-crossing-ui.js').write_text("'use strict';(()=>{const hint=document.createElement('div');hint.id='nf-region-exit';hint.hidden=true;document.body.append(hint);const old=updateHUD;updateHUD=function(now){old(now);const g=!paused&&!document.hidden?WorldMovement.nearGate(s,Atlas.adjacent(s.world.zone)):null;hint.hidden=!g;if(g){const open=Expansion.canTravel(s.world,Simulation.init(s.world),g.zone);hint.textContent=(open?'Walk through exit to ':'Route closed: ')+Worlds.genres[s.world.genre].towns[g.zone];}};})();")
