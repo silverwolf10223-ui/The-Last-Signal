@@ -1,0 +1,20 @@
+const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{
+const p=await browser.newPage({viewport:{width:987,height:443}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+const url=pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href;
+await p.goto(url);assert(await p.evaluate(()=>NFCharacterSetupPending()));
+await p.getByRole('button',{name:'Continue adventure',exact:true}).click();await p.locator('#panel.nf-studio').waitFor({state:'visible'});
+assert(await p.evaluate(()=>paused&&NFCharacterSetupPending()));
+await p.getByLabel('Character name',{exact:true}).fill('Raven');await p.getByLabel('Character name',{exact:true}).dispatchEvent('change');
+await p.getByRole('button',{name:'Apply and enter world',exact:true}).click();
+assert(await p.evaluate(()=>s.world.characterSetupComplete===true&&NFOptions.character().name==='Raven'));
+await p.evaluate(()=>hub(true));assert.equal(await p.getByRole('button',{name:/^Character studio|^Character creator|^Advanced appearance/}).count(),0);
+await p.reload();assert(await p.evaluate(()=>!NFCharacterSetupPending()&&NFOptions.character().name==='Raven'));
+await p.getByRole('button',{name:'Continue adventure',exact:true}).click();assert.equal(await p.locator('#panel.nf-studio').isVisible(),false);
+await p.evaluate(()=>{selectSlot(2);hub(true);});assert(await p.evaluate(()=>NFCharacterSetupPending()));
+await p.getByRole('button',{name:'Continue adventure',exact:true}).click();await p.locator('#panel.nf-studio').waitFor({state:'visible'});
+await p.getByRole('button',{name:'Apply and enter world',exact:true}).click();assert(await p.evaluate(()=>s.world.characterSetupComplete===true));
+await p.evaluate(()=>{selectSlot(1);hub(true);});assert(await p.evaluate(()=>!NFCharacterSetupPending()&&NFOptions.character().name==='Raven'));
+await p.evaluate(()=>{delete s.world.characterSetupComplete;persist();});await p.reload();assert(await p.evaluate(()=>!NFCharacterSetupPending()&&NFOptions.character().name==='Raven'));
+assert.equal(errors.length,0,errors.join(';'));console.log('PASS one-time character setup, independent new save, reload, and legacy save preservation');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
