@@ -607,3 +607,15 @@ s=s.replace(anchor,anchor+"treeGroup.addEventListener('removed',()=>{for(const o
 p.write_text(s)
 p=r/'index.html'
 edit(p,'</style>','.nf-compact-hub .nf-menu-title-row{min-height:42px}.nf-compact-hub .nf-menu-avatar{width:42px;height:52px}.nf-compact-hub .nf-menu-banner{padding:6px 10px;margin:4px 0}.nf-compact-hub .nf-menu-banner strong{font-size:13px;letter-spacing:.5px}.nf-compact-hub .nf-menu-banner p{margin:3px 0;font-size:11px}.nf-compact-hub .nf-menu-tabs{margin:5px 0;gap:4px}.nf-compact-hub .nf-menu-tabs button{min-height:30px;padding:4px 8px;font-size:11px}.nf-compact-hub .nf-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.nf-compact-hub .nf-menu-grid>*{min-height:42px;padding:6px 8px}.nf-compact-hub .nf-menu-grid p{font-size:10px;margin:2px 0}.nf-story-dialogue .conversation-head{padding:4px 0;gap:8px}.nf-story-dialogue .nf-dialogue-portrait{width:48px;height:64px}.nf-story-dialogue .conversation-reply{padding:8px 10px;font-size:14px;line-height:1.4}.nf-story-dialogue .nf-dialogue-audio{margin:4px 0;gap:4px}.nf-story-dialogue .nf-dialogue-audio button{min-height:30px;padding:4px 8px;font-size:11px}@media(max-width:600px){.nf-compact-hub .nf-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>')
+
+# Project Zomboid-inspired auditory investigation and biome-specific ground tint; no external runtime services.
+p=r/'render.js'
+edit(p,'if(dodgeTime<=0)window.WorldMovement?.sprintCost(s,dt,actual);','window.WorldMovement?.movementNoise(s,actual);if(dodgeTime<=0)window.WorldMovement?.sprintCost(s,dt,actual);')
+p=r/'combat-v2.js'
+edit(p,"if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,a?.range||1.9,damage);","root.WorldMovement?.emitNoise(s,isRanged?'ranged':'melee');if(!e){const barrier=root.Settlement?.strikeBarrier(s,f,a?.range||1.9,damage);")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='gc.push(shade,shade,shade);'
+assert anchor in s
+s=s.replace(anchor,"gc.push(...window.WorldTerrain.groundColor(L,x,z,api.state().world.genre));",1)
+p.write_text(s)
