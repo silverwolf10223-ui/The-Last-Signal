@@ -13,8 +13,8 @@
     "nativeDevice": "newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 285,
-  "remainingOrPartial": 5,
+  "provisionalImplemented": 287,
+  "remainingOrPartial": 3,
   "requirements": [
     {
       "id": 1,
@@ -155,7 +155,9 @@
       "id": 20,
       "name": "Real-time CPU, GPU and RAM diagnostics",
       "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "originalDescriptionVerified": false,
+      "verificationRun": 49741332586,
+      "verificationNotes": "Native host CPU sampling, RAM and optional KGSL GPU driver utilization plus browser GPU elapsed timing implemented; unsupported driver counters explicitly unavailable. Run 49741332586 failed an outdated unsupported-GPU label assertion, since corrected; native compile retry pending. Physical Android telemetry must be verified."
     },
     {
       "id": 21,
@@ -332,8 +334,10 @@
     {
       "id": 45,
       "name": "Eye color selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49741332586,
+      "verificationNotes": "Run 49741332586 passed actual rendered Ethan iris texture tint and original-color restoration; unit test preserves pupil and face pixels. Ten-model visual comparison queued in run 49742137576; not physical Android acceptance."
     },
     {
       "id": 46,
@@ -464,7 +468,9 @@
       "id": 62,
       "name": "High-quality realistic faces",
       "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "originalDescriptionVerified": false,
+      "verificationRun": 49741332586,
+      "verificationNotes": "Run 49741332586 passed actual dedicated face skin material and close-up preview. Overall realism and asset resolution still need visual acceptance; ten-avatar captures queued."
     },
     {
       "id": 63,
@@ -582,7 +588,9 @@
       "id": 80,
       "name": "Graphics matching approved NightFall concept art as closely as hardware permits",
       "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "originalDescriptionVerified": false,
+      "verificationRun": 49741332586,
+      "verificationNotes": "Run 49741332586 passed actual resident models, regional geometry and renderer checks, but complete visual match to approved reference not established; screenshot review and device performance needed."
     },
     {
       "id": 82,
@@ -700,8 +708,10 @@
     {
       "id": 103,
       "name": "Unique handcrafted settlements",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49741332586,
+      "verificationNotes": "Run 49741332586 passed distinct authored district layouts, reachable entrances, genre-compatible loot and persistent one-time searches across 63 campaign regions. 33 authored theme-based outer district plans preserve core saved coordinates; not 63 entirely unique handcrafted towns. Follow-up primary-loot test in run 49741866208 passed the regression step."
     },
     {
       "id": 104,
