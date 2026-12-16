@@ -13,8 +13,8 @@
     "nativeDevice": "v0.22 tested by user; newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 280,
-  "remainingOrPartial": 10,
+  "provisionalImplemented": 281,
+  "remainingOrPartial": 9,
   "requirements": [
     {
       "id": 1,
@@ -390,8 +390,10 @@
     {
       "id": 53,
       "name": "Facial hair selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49737341128,
+      "verificationNotes": "Specific actual facial-hair material selection and restoration passed model-audit.cjs in runs 163 and 164, including shader error checks in run 164. Stubble, goatee and moustache surface treatments; no separate beard mesh. Full candidate still blocked by unrelated preview helper scope bug, fixed at 5937cb6cb6cf582f7ebcecb6414b5ef6af59fe8c and retesting."
     },
     {
       "id": 54,
