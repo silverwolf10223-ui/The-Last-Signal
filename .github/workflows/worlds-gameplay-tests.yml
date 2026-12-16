@@ -87,6 +87,7 @@ jobs:
           cp worlds-completion/render-options.test.cjs project/tests/
           cp worlds-completion/bosses.test.cjs project/tests/
           cp worlds-completion/diagnostics.test.cjs project/tests/
+          cp worlds-completion/depths.test.cjs project/tests/
           node -e "const s=require('./worlds-functional/requirements.json');if(s.requirements.length!==290||new Set(s.requirements.map(x=>x.id)).size!==290)process.exit(1)"
           node --test worlds-next/quality.test.cjs
           cd project
@@ -177,10 +178,11 @@ jobs:
           print('PASS candidate manifest and every extracted asset checksum')
           PY
       - name: Retain verified candidate for optional device testing (not a release)
+        continue-on-error: true # Storage quota is separate from test correctness; extraction and checksums remain required.
         uses: actions/upload-artifact@v4
         with:
           name: NightFall-Worlds-verified-test-candidate
           path: output/candidate/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 14
+          retention-days: 3
