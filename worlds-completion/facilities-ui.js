@@ -1,0 +1,3 @@
+'use strict';
+(()=>{const F=WorldFacilities,old=interiorPanel;
+interiorPanel=function(){old();const f=F.facility(s);if(!f)return;const p=$('panel'),used=F.state(s).used[F.key(s)];sectionTitle(p,f.label);para(p,used?'Service already used in this location.':Game.dist(s,f).toFixed(1)+' m to the station. Walk to it inside the building.');const names={clinic:'Treat minor injuries · 1 cloth',workshop:'Repair equipped weapon · 1 iron',garden:'Collect food supplies',archive:'Study local records',rest:'Recover energy · 1 water'};const b=btn(names[f.kind],()=>{if(F.service(s)){persist();interiorPanel();toast('Service completed.');}else toast('Approach the station and meet its material or condition requirements.');});b.disabled=!F.available(s);p.append(b);};})();
