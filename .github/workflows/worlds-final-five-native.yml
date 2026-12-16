@@ -94,16 +94,17 @@ jobs:
               assert m['game']=='nightfall-worlds' and m['version']==23
           java=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
           s=java.read_text()
-          s,n=re.subn(r'BUNDLED_CONTENT\s*=\s*15\b','BUNDLED_CONTENT=23',s)
+          s,n=re.subn(r'BUNDLED_CONTENT\s*=\s*\d+\b','BUNDLED_CONTENT=23',s)
           assert n==1
           assert 'gpuUtilizationSource' in s and 'wall-lastWall>=500' in s
           java.write_text(s)
           gradle=Path('project/android/app/build.gradle')
           s=gradle.read_text()
-          s,n=re.subn(r'versionCode\s+10\b','versionCode 23',s)
+          s,n=re.subn(r'versionCode\s+\d+\b','versionCode 23',s)
           assert n==1
-          assert '0.13.0-dev' in s
-          gradle.write_text(s.replace('0.13.0-dev','0.23.0-dev'))
+          s,n=re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '0.23.0-dev'",s)
+          assert n==1,'Expected one Android versionName'
+          gradle.write_text(s)
           shutil.rmtree(r)
           r.mkdir()
           shutil.copyfile(z,r/'bundled-content.zip')
