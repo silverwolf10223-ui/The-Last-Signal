@@ -1,1 +1,1 @@
-Verify equipped backpack/armor/helmet rendering, owned geometry disposal, rig-dependent climbing/swimming poses, weather fog and sunrise/sunset lighting; full game and save migration checks.
+Verify interactive themed landmark facilities, collision, resource/condition checks, persistent NPC context conversations and all existing equipment, lighting, dungeon and save integration tests.
