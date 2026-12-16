@@ -1196,3 +1196,10 @@ anchor='rr.setSize(240,360,false);rr.render(sc,cam);'
 assert anchor in s,anchor
 s=s.replace(anchor,'rr.setSize(360,540,false);rr.toneMapping=T.ACESFilmicToneMapping;rr.toneMappingExposure=1.13;rr.render(sc,cam);',1)
 p.write_text(s)
+
+
+# A new campaign alone needs setup; existing saved campaigns without the flag stay complete.
+p=r/'render.js'
+edit(p,'s.world=Worlds.newWorld(genre,(Math.random()*4294967296)>>>0);','s.world=Worlds.newWorld(genre,(Math.random()*4294967296)>>>0);s.world.characterSetupComplete=false;')
+# Catch callbacks bound before the character studio script initializes.
+edit(p,'function closePanel(){','function closePanel(){if(window.NFCharacterSetupPending?.()&&!saveBlocked&&!s.dead){if(!$(\"panel\").classList.contains(\"nf-studio\"))window.NFCharacterStudio();return;}')
