@@ -6,7 +6,7 @@ function segmentFraction(from,to,obstacles){if(![from.x,from.y,from.z,to.x,to.y,
 function cameraObstacles(s,layout,room){const out=room?[]:layout.buildings.map(b=>({...b,h:b.h+1.05}));const parts=root.Settlement?.parts(s)||[];for(const p of parts){if((room?p.room!==room.id:!!p.room)||p.kind==='gate'&&p.open)continue;const h={fence:1.5,gate:1.5,bench:1,chair:1.2,table:1,shelf:1.4,bed:.65}[p.kind];if(h)out.push({...p,h});}if(room?.depths)for(const b of root.WorldDepths?.barriers(s)||[])out.push({...b,h:2.2});return out;}
 function textureLimit(mode,max=4096){const n={low:512,balanced:1024,high:2048,ultra:4096}[mode]||1024;return Math.max(1,Math.min(n,Number.isFinite(max)?max:4096));}
 function scaledDimensions(w,h,limit){if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;const scale=Math.min(1,limit/Math.max(w,h));return {width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};}
-const modelBudgets=['original','2048','1024','512'];
+const modelBudgets=['original','2048','1024','512','256'];
 function modelTextureBudget(s){return modelBudgets.includes(s.world.modelTextureBudget)?s.world.modelTextureBudget:'original';}
 function setModelTextureBudget(s,mode){if(!modelBudgets.includes(mode))return false;s.world.modelTextureBudget=mode;return true;}
 function modelTextureLimit(mode){return modelBudgets.includes(mode)&&mode!=='original'?Number(mode):Infinity;}
