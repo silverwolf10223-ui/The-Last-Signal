@@ -30,5 +30,11 @@ if(out.some(p=>Math.hypot(p.x-x,p.z-z)<.68))continue;const tall=forest&&rand()<.
 out.push({x,z,height:tall?.58+rand()*.38:.17+rand()*.31,width:tall?.35:.14+rand()*.12,rotation:rand()*Math.PI,shade:Math.floor(rand()*3),kind:tall?'fern':'grass'});}
 return out;}
 function distantElevation(layout,x,z){const edge=Math.max(Math.abs(x),Math.abs(z)),outer=Math.max(0,edge-23),mountain=theme(layout)==='mountain',forest=theme(layout)==='forest';const rise=Math.min(1,outer/24),base=-.055+outer*(.055+.038*Math.sin(x*.15+z*.07))+(Math.sin(x*.1)*Math.cos(z*.15)+1.1)*Math.min(6,outer*.17);return base+rise*(mountain?6:forest?2:0)*(1+.46*Math.sin(x*.125+z*.091));}
-const api={groups,theme,pieces,vegetation,distantElevation};if(typeof module!=='undefined')module.exports=api;else root.WorldScenery=api;
+// Flush road surface details and building-mounted windows; no new collision geometry.
+function roadDetails(layout){const out=[],urban=layout.urban;const add=(mat,x,z,w,d,y=.016,h=.006)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+for(let z=-17;z<=17;z+=2){if(Math.abs(z+4)<3.3)continue;if(urban){for(const x of [-1.72,1.72])add('trim',x,z,.055,1.8);if(z%4===1)for(const x of [-2.1,2.1])add('stone',x,z,.32,1.7,.018,.01);}else{for(const x of [-.62,.62])add('soil',x,z,.24,1.65,.012,.005);}}
+for(let x=-17;x<=17;x+=2){if(Math.abs(x)<3.3||layout.wet&&x>4)continue;if(urban){for(const z of [-5.72,-2.28])add('trim',x,z,1.8,.055);}else for(const z of [-4.62,-3.38])add('soil',x,z,1.65,.24,.012,.005);}
+return out.filter(q=>!layout.buildings.some(b=>Math.abs(q.x-b.x)<b.w/2+q.w/2&&Math.abs(q.z-b.z)<b.d/2+q.d/2));}
+function facadeDetails(layout){const out=[];for(const b of layout.buildings){if(![b.x,b.z,b.w,b.d,b.h].every(Number.isFinite)||b.w<2||b.d<2||b.h<1.9)continue;const count=Math.min(3,Math.floor(b.w/1.4));for(let i=0;i<count;i++){const x=b.x+(i-(count-1)/2)*Math.min(1.25,b.w/(count+1)),z=b.z-b.d/2-.015,y=Math.min(b.h-.5,1.38);out.push({shape:'box',mat:'dark',x,y,z,w:.56,h:.69,d:.035},{shape:'box',mat:'glass',x,y,z:z-.024,w:.46,h:.59,d:.012},{shape:'box',mat:'trim',x,y:y-.36,z:z-.018,w:.64,h:.07,d:.10});}if(out.length>=120)break;}return out.slice(0,120);}
+const api={groups,theme,pieces,vegetation,distantElevation,roadDetails,facadeDetails};if(typeof module!=='undefined')module.exports=api;else root.WorldScenery=api;
 })(globalThis);
