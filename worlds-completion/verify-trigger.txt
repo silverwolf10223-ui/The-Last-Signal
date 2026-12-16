@@ -4,3 +4,4 @@ Verify actual source/output dimensions at 512 and mandatory real downsampling at
 Batch: terrain vegetation, mountain silhouettes, fog weather, native morph animation, creator personality and local voice selection. Full regression and real renderer checks.
 Batch: collision-independent movement acceleration, native sprint clip selection, explicit animation fallback, and real creator profile tests.
 Batch: native facial adjustment presets, live morph-weight verification, rural road tracks, asphalt edges, and detailed settlement facades. Full internal regression only.
+Batch: native hair/beard variant handling, creator refresh and navigation repair, distinct procedural footsteps/impact/weather sound envelopes, contextual music changes. Full regression after batch; no release.
