@@ -406,7 +406,7 @@ p=r/'visual/bootstrap.js'
 edit(p,"window.NFVisualStatus={state:'Recovery graphics active',error:reason};","window.NFVisualStatus={state:'Recovery graphics active',error:reason,previous:window.NFLastRendererLoss||null};")
 edit(p,"onLoss:()=>recover('Graphics context lost')","onLoss:()=>recover('Graphics context lost')")
 p=Path('project/tools/visual-runtime.mjs')
-edit(p,"e.preventDefault();dead=true;api.onLoss?.()","e.preventDefault();dead=true;const v=window.NFVisualStatus||{};window.NFLastRendererLoss={loaded:v.loaded??0,preset:v.preset??null,geometryCount:v.geometryCount??null,textureCount:v.textureCount??null,resolution:v.resolution??null,assetQueue:v.assetQueue??null,textureQuality:v.textureQuality??null,stage:v.state??null,message:e.statusMessage||''};api.onLoss?.()")
+edit(p,"e.preventDefault();dead=true;api.onLoss?.()","e.preventDefault();if(dead)return;dead=true;const v=window.NFVisualStatus||{};window.NFLastRendererLoss={loaded:v.loaded??0,preset:v.preset??null,geometryCount:v.geometryCount??null,textureCount:v.textureCount??null,resolution:v.resolution??null,assetQueue:v.assetQueue??null,textureQuality:v.textureQuality??null,stage:v.state??null,message:e.statusMessage||''};api.onLoss?.()")
 
 # Region-specific facade details and ground markings use existing materials and shared batched meshes.
 p=r/'index.html'
@@ -429,3 +429,8 @@ anchor='status.regionalScenery=world.userData.nfScenery||null;'
 assert anchor in s
 s=s.replace(anchor,anchor+"""status.characterPresentation={avatar:window.NFOptions.character().avatar,scale:player.root.scale.toArray(),bones:(player.appearanceBones||[]).map(q=>({key:q.key,ratio:q.bone.scale.x/q.base[0]})).filter(q=>Number.isFinite(q.ratio)),tints:{}};if(player.body)player.body.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfAppearance){const k=window.WorldAppearance.meshCategory(m.name)||window.WorldAppearance.meshCategory(o.name);if(k&&status.characterPresentation.tints[k]===undefined)status.characterPresentation.tints[k]=m.color.getHexString();}});""",1)
 p.write_text(s)
+
+# A deliberate renderer disposal calls forceContextLoss; that event must not replace the original failure.
+p=r/'visual/bootstrap.js'
+edit(p,"function recover(reason){","function recover(reason){if(safe&&started&&actual===null&&window.NFVisualStatus?.state==='Recovery graphics active')return;const before=window.NFVisualStatus||{};const cause={reason:String(reason),state:before.state||null,loaded:before.loaded??0,error:before.error||null,textures:before.textures||null,queue:before.assetQueue||null};try{window.WorldDiagnostics?.record(localStorage,'Graphics recovery',JSON.stringify(cause));}catch{}")
+edit(p,"previous:window.NFLastRendererLoss||null","previous:window.NFLastRendererLoss||null,cause")
