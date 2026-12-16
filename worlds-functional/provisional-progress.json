@@ -2,25 +2,27 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "12574c86a54e55e6629e29a86cfe467f7c37b874",
-    "run": 49722660951,
-    "automatedTests": 313,
+    "sha": "9b1e01cfea72edaec646919270c937bbfd4e33cd",
+    "run": 49739572272,
+    "automatedTests": 325,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
     "packageValidation": "passed native extraction",
     "artifactRetention": "failed due to GitHub Actions quota",
-    "nativeDevice": "v0.22 tested by user; newer candidate not tested on physical Android"
+    "nativeDevice": "newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 282,
-  "remainingOrPartial": 8,
+  "provisionalImplemented": 284,
+  "remainingOrPartial": 6,
   "requirements": [
     {
       "id": 1,
       "name": "Prevent startup crashes",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49739572272,
+      "verificationNotes": "Run 166 compiled and passed actual graphics startup, movement and combat plus interrupted-session recovery and all 20 browser suites. Native Android cold-start stress and device-specific failures still require physical testing; this is provisional automated evidence, not a crash-free guarantee."
     },
     {
       "id": 2,
@@ -39,8 +41,10 @@
     {
       "id": 4,
       "name": "Fix memory leaks",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49739572272,
+      "verificationNotes": "Run 166 passed owned nested resource disposal tests and repeated real Chromium region rebuilds: geometry counts 61–62, texture counts 44 across seven transitions. Device long-session memory behavior remains unverified."
     },
     {
       "id": 5,
