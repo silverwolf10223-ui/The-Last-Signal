@@ -1,1 +1,1 @@
-Rerun consolidated campaign, terrain, combat animation, item art, preview and offline audio verification with corrected terrain reconstruction anchor.
+Retry #121 after resolving campaign begin() step lookup shadowing. Run all 254 gameplay regressions, graphics, startup, browser, migration and package checks.
