@@ -58,3 +58,5 @@ Character wardrobe refinement: six actual outer garment silhouettes, including r
 User requested a test ZIP after verification and one-time character customization. New save setup is required once; legacy saves preserve the established appearance. Test actual setup, saved completion, slot independence, reload and legacy compatibility. Publish v0.24 device-test ZIP only if all regression, startup, browser-renderer, migration and native streaming extraction checks pass. This is not the final graphics release.
 
 Retry after correcting invalid YAML condition; direct chat ZIP preferred by user.
+
+Renderer audit follow-up: fix wardrobe helper scope so standalone preview and actual gameplay share the same function; apply menu filters to live cards; align movement boundary test with 96x96 region. Repeat complete v0.24 verification before packaging.
