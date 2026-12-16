@@ -210,7 +210,8 @@ jobs:
           print('PASS candidate manifest and every extracted asset checksum')
           PY
       - name: Publish verified v0.24 device-test update
-        if: ${{ success() && github.event_name == 'push' && github.event.head_commit.message == 'Worlds: verify one-time setup and publish v0.24 test ZIP' }}
+        if: >-
+          ${{ success() && github.event_name == 'push' && github.event.head_commit.message == 'Worlds: verify one-time setup and publish v0.24 test ZIP' }}
         env:
           GH_TOKEN: ${{ secrets.WORLDS_RELEASE_TOKEN || github.token }}
         run: |
