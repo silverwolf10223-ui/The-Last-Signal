@@ -381,7 +381,7 @@ assert anchor in s
 s=s.replace(anchor,'const maps=new Set(),colorMaps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map){maps.add(m.map);colorMaps.add(m.map);}',1)
 anchor='let estimated=0;for(const map of maps){const image=map.image;'
 assert anchor in s
-s=s.replace(anchor,'const cap=window.WorldRenderOptions.textureLimit(tq,renderer.capabilities.maxTextureSize);let estimated=0,resized=0;const allowResize=!view.paused&&status.loaded>=2&&status.nearbyReady&&tq!=='balanced'||!view.paused&&status.loaded>=2&&status.nearbyReady&&status.textureResizeChanges>0;for(const map of maps){if(allowResize&&resized<1&&colorMaps.has(map)&&nfResizeColorTexture(map,cap))resized++;const image=map.image;',1)
+s=s.replace(anchor,'const cap=window.WorldRenderOptions.textureLimit(tq,renderer.capabilities.maxTextureSize);let estimated=0,resized=0;const allowResize=!view.paused&&status.loaded>=2&&status.nearbyReady&&tq!=="balanced"||!view.paused&&status.loaded>=2&&status.nearbyReady&&status.textureResizeChanges>0;for(const map of maps){if(allowResize&&resized<1&&colorMaps.has(map)&&nfResizeColorTexture(map,cap))resized++;const image=map.image;',1)
 anchor='status.estimatedTextureBytes=estimated;'
 assert anchor in s
 s=s.replace(anchor,anchor+'status.textureDimensionLimit=cap;status.textureResizeDeferred=!allowResize;status.textureResizeChanges=(status.textureResizeChanges||0)+resized;',1)
