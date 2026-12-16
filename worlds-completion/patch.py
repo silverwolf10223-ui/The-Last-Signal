@@ -195,7 +195,7 @@ s=s.replace(anchor,''' function updateGear(a,st){
  if(q.helmet){piece(.25,.21,.27,0,1.72,0,0x58605e,.36,true);piece(.29,.035,.30,0,1.65,.025,0x454e4d,.35);}
  status.visibleEquipment={...q,parts:g.children.length};
  }
- function restoreActionPose(a){for(const p of a.actionPose||[])p.bone.quaternion.copy(p.base);a.actionPose=[];}
+ function restoreActionPose(a){for(const p of (a.actionPose||[]).slice().reverse())p.bone.quaternion.copy(p.base);a.actionPose=[];}
  function movementPose(a,st,phase){const V=window.WorldVisualGear;if(!V||!a.body)return;const pose=V.pose(st,phase);status.movementPose=pose?.mode||'normal';status.movementPoseBones=0;if(!pose)return;
  if(a.poseBody!==a.body){a.poseBody=a.body;a.poseBones=[];a.body.traverse(o=>{if(o.isBone){const role=V.boneRole(o.name);if(role)a.poseBones.push({bone:o,role});}});}
  for(const p of a.poseBones||[]){a.actionPose.push({bone:p.bone,base:p.bone.quaternion.clone()});p.bone.rotateX(V.poseAngle(pose,p.role));status.movementPoseBones++;}
