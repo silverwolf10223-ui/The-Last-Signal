@@ -866,3 +866,7 @@ anchor='for(const m of owned)m.dispose();rr?.dispose();'
 assert anchor in s
 s=s.replace(anchor,"for(const m of owned){if(m.map?.userData?.nfOwnedIris)m.map.dispose();m.dispose();}rr?.dispose();",1)
 p.write_text(s)
+
+# Authored district sites use theme-specific loot and existing room persistence, not generic reused loot.
+p=r/'immersion.js'
+edit(p,'const b=room(s);if(!b)return null;const a=data(s),id=s.world.zone+\':\'+b.id;', 'const b=room(s);if(!b)return null;if(b.outskirts&&root.WorldLandmarks)return root.WorldLandmarks.searchOutskirts(s,b);const a=data(s),id=s.world.zone+\':\'+b.id;')
