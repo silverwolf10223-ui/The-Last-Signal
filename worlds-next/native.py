@@ -48,8 +48,8 @@ rep('        @JavascriptInterface public String memorySnapshot(){','''        @J
         @JavascriptInterface public String lastCrash(){return getPreferences(MODE_PRIVATE).getString("lastRendererExit","");}
         @JavascriptInterface public synchronized String memorySnapshot(){''')
 rep('                o.put("timestampMs",System.currentTimeMillis());','''                long cpu=android.os.Process.getElapsedCpuTime(),wall=SystemClock.elapsedRealtime();
-                if(lastWall>0&&wall>lastWall)o.put("hostCpuPercent",100.0*(cpu-lastCpu)/(wall-lastWall));
-                lastCpu=cpu;lastWall=wall;
+                if(lastWall==0||wall<lastWall||cpu<lastCpu){lastCpu=cpu;lastWall=wall;}
+                else if(wall-lastWall>=500){o.put("hostCpuPercent",100.0*(cpu-lastCpu)/(wall-lastWall));lastCpu=cpu;lastWall=wall;}
                 // Optional Qualcomm driver counters. Android may deny access; never invent GPU utilization.
                 try(java.io.BufferedReader br=new java.io.BufferedReader(new java.io.FileReader("/sys/class/kgsl/kgsl-3d0/gpubusy"))){
                     String line=br.readLine();if(line!=null){String[] v=line.trim().split("\\\\s+");if(v.length==2){long busy=Long.parseLong(v[0]),total=Long.parseLong(v[1]);if(total>0&&busy>=0&&busy<=total){o.put("gpuUtilizationPercent",100.0*busy/total);o.put("gpuUtilizationSource","KGSL driver");}}}
