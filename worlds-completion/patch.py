@@ -407,3 +407,17 @@ edit(p,"window.NFVisualStatus={state:'Recovery graphics active',error:reason};",
 edit(p,"onLoss:()=>recover('Graphics context lost')","onLoss:()=>recover('Graphics context lost')")
 p=Path('project/tools/visual-runtime.mjs')
 edit(p,"e.preventDefault();dead=true;api.onLoss?.()","e.preventDefault();dead=true;const v=window.NFVisualStatus||{};window.NFLastRendererLoss={loaded:v.loaded??0,preset:v.preset??null,geometryCount:v.geometryCount??null,textureCount:v.textureCount??null,resolution:v.resolution??null,assetQueue:v.assetQueue??null,textureQuality:v.textureQuality??null,stage:v.state??null,message:e.statusMessage||''};api.onLoss?.()")
+
+# Region-specific facade details and ground markings use existing materials and shared batched meshes.
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="scenery.js"></script><script src="render.js"></script>')
+(r/'scenery.js').write_text((Path('worlds-completion')/'scenery.js').read_text())
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='if(!open&&L.wet){const geom=new T.PlaneGeometry(12,38);'
+assert anchor in s
+s=s.replace(anchor,'''if(!open&&window.WorldScenery){const pieces=window.WorldScenery.pieces(L);for(const q of pieces){const m=q.mat==='redSign'?materials.nfRedSign??=(new T.MeshStandardMaterial({color:0x9a4138,roughness:.85})):materials[q.mat]||materials.trim;if(q.shape==='box')box(world,m,q.x,q.y,q.z,q.w,q.h,q.d);else cylinder(world,m,q.x,q.y,q.z,q.w,q.h,q.d);}world.userData.nfScenery={theme:window.WorldScenery.theme(L),parts:pieces.length};}else world.userData.nfScenery=null;'''+anchor,1)
+anchor='status.fieldRouteMarker=!!field&&!open;'
+assert anchor in s
+s=s.replace(anchor,anchor+'status.regionalScenery=world.userData.nfScenery||null;',1)
+p.write_text(s)
