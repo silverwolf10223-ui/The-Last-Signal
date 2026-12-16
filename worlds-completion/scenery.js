@@ -59,5 +59,25 @@ function buildingFinish(b,genre,theme){let n=2166136261;for(const ch of String(b
 // Distinct authored roof silhouettes, all within the existing collision clearance.
 function roofProfile(b,genre){const t=b.theme||'',f=buildingFinish(b,genre,t);if(['industrial','hospital','downtown','harbor','station','dam','campus','bunker'].includes(t))return 'flat';if(['farm','forest','grove','snow','ridge','village'].includes(t))return 'gable';return ['gable','hip','shed'][f.roof];}
 function roofPanels(w,d,h,style){const a=[-w/2,0,-d/2],b=[w/2,0,-d/2],c=[w/2,0,d/2],e=[-w/2,0,d/2],panels=[];const quad=(u,v,x,y)=>panels.push([u,v,x],[u,x,y]);if(style==='flat'){quad(a,e,c,b);return panels;}if(style==='shed'){const f=[-w/2,h*.65,-d/2],g=[-w/2,h*.65,d/2];quad(f,g,c,b);quad(a,e,g,f);panels.push([a,f,b],[e,c,g]);return panels;}const r=style==='hip'?Math.min(d*.30,w*.22):0,f=[0,h,-d/2+r],g=[0,h,d/2-r];quad(a,e,g,f);quad(b,f,g,c);panels.push([a,f,b],[e,c,g]);return panels;}
-const api={roofProfile,roofPanels,plantGeometry,buildingFinish,interiorTrim,vehicleProfile,loftRings,gameplayCamera,landmarkDetails,architecture,treeShape,forestTrees,groups,theme,pieces,vegetation,distantElevation,roadDetails,facadeDetails};if(typeof module!=='undefined')module.exports=api;else root.WorldScenery=api;
+// Room-specific wall-mounted fixtures. Keep the walkable floor and entrances unchanged.
+function roomDressing(b,genre,theme=''){
+ if(!b||b.depths||![b.x,b.z,b.w,b.d,b.h].every(Number.isFinite)||b.w<3||b.d<2.6||b.h<2.3)return [];
+ const out=[],{x,z,w,d,h}=b,side=x+w/2-.09;
+ const add=(mat,px,py,pz,a,c,e)=>out.push({shape:'box',mat,x:px,y:py,z:pz,w:a,h:c,d:e});
+ const shelf=(py,pz,len)=>{add('timber',side-.13,py,pz,.28,.055,len);for(const offset of [-.26,.26])add('metal',side-.05,py-.10,pz+offset*len,.11,.18,.035);};
+ const service=['hospital','industrial','station','dam','bunker','harbor'].includes(theme);
+ const home=b.kind==='home'||/house|residence|cottage|farm/i.test(b.name||'');
+ if(service){
+  for(let k=0;k<2;k++){const pz=z-d*.27+k*d*.27;add('metal',side-.05,1.35,pz,.12,.66,.52);add('dark',side-.13,1.49,pz,.045,.24,.34);for(let i=0;i<3;i++)add('trim',side-.16,1.21,pz-.12+i*.12,.025,.055,.055);}
+ }else if(home){
+  shelf(1.36,z-d*.18,.78);for(let j=0;j<5;j++)add(j%2?'cloth':'timber',side-.13,1.49,z-d*.18-.25+j*.12,.19,.20+(j%3)*.035,.085);
+  add('timber',side-.03,1.75,z+d*.20,.08,.47,.62);add('trim',side-.08,1.75,z+d*.20,.03,.37,.52);
+ }else{
+  shelf(1.30,z-d*.19,.88);for(let j=0;j<3;j++)add(j%2?'metal':'cloth',side-.13,1.45,z-d*.19-.25+j*.25,.21,.23,.18);
+  if(genre==='fantasy')for(let i=0;i<3;i++)add('timber',side-.03,1.68,z+d*.19-.17+i*.17,.10,.42,.06);
+  else{add('metal',side-.04,1.73,z+d*.19,.10,.48,.66);for(let i=0;i<3;i++)add('dark',side-.10,1.73,z+d*.19-.19+i*.19,.025,.32,.06);}
+ }
+ return out;
+}
+const api={roomDressing,roofProfile,roofPanels,plantGeometry,buildingFinish,interiorTrim,vehicleProfile,loftRings,gameplayCamera,landmarkDetails,architecture,treeShape,forestTrees,groups,theme,pieces,vegetation,distantElevation,roadDetails,facadeDetails};if(typeof module!=='undefined')module.exports=api;else root.WorldScenery=api;
 })(globalThis);
