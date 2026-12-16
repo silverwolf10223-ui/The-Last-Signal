@@ -457,3 +457,17 @@ edit(p,"yaw+=(e.clientX-camX)*.006;","yaw+=(e.clientX-camX)*.006*(window.NFOptio
 # Actual renderer frame counter and avatar model identity for acceptance (not a synthetic FPS estimate).
 p=Path('project/tools/visual-runtime.mjs')
 edit(p,"renderer.render(scene,camera);status.resolution=","renderer.render(scene,camera);status.completedFrames=(status.completedFrames||0)+1;status.actualAvatar=player.body?player.model:null;status.resolution=")
+
+# Deterministic low-poly ground vegetation uses one instanced draw per shade, not hundreds of actors.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="edge>23?-.055+outer*(.055+.038*Math.sin(x*.15+z*.07))+(Math.sin(x*.1)*Math.cos(z*.15)+1.1)*Math.min(6,outer*.17):window.WorldTerrain.height(L,x,z)"
+assert anchor in s
+s=s.replace(anchor,"edge>23?window.WorldScenery.distantElevation(L,x,z):window.WorldTerrain.height(L,x,z)",1)
+anchor="batchStatic(world);"
+assert anchor in s
+s=s.replace(anchor,'''batchStatic(world);world.userData.nfVegetation=0;if(!open&&window.WorldScenery){const plants=window.WorldScenery.vegetation(L),palette=[0x566b37,0x78884b,0x3d5937];for(let shade=0;shade<palette.length;shade++){const list=plants.filter(q=>q.shade===shade);if(!list.length)continue;const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute([-0.5,0,0,0.5,0,0,0.16,1,0,0,0,-0.5,0,0,0.5,0,0.85,0.12],3));geometry.computeVertexNormals();const material=new T.MeshStandardMaterial({color:palette[shade],roughness:1,side:T.DoubleSide});const mesh=new T.InstancedMesh(geometry,material,list.length),dummy=new T.Object3D();mesh.userData.localMaterial=true;for(const [i,q] of list.entries()){dummy.position.set(q.x,window.WorldTerrain.sample(L,q.x,q.z),q.z);dummy.rotation.set(0,q.rotation,0);dummy.scale.set(q.width,q.height,q.width);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();world.add(mesh);}world.userData.nfVegetation=plants.length;}''',1)
+anchor="status.regionalScenery=world.userData.nfScenery||null;"
+assert anchor in s
+s=s.replace(anchor,anchor+"status.vegetationInstances=world.userData.nfVegetation||0;",1)
+p.write_text(s)
