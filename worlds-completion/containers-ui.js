@@ -1,0 +1,5 @@
+'use strict';(()=>{const V=WorldContainers,old=interiorPanel;
+interiorPanel=function(){old();const q=V.location(s);if(!q)return;const p=$('panel'),r=V.record(s);sectionTitle(p,q.kind[0].toUpperCase()+q.kind.slice(1));para(p,Game.dist(s,q).toFixed(1)+' m away · '+(r?Object.values(r.items).reduce((a,b)=>a+b,0)+' / '+V.limit+' items':'Unsearched'));
+function act(label,fn){const b=btn(label,()=>{if(fn()){persist();interiorPanel();}else toast('Approach the cabinet and check your inventory space.');});b.disabled=!V.near(s,q);p.append(b);}
+if(!r)act('Search cabinet',()=>V.search(s));else{for(const [id,n] of Object.entries(r.items))act('Take '+Catalog.items[id].name+' ('+n+')',()=>V.transfer(s,id,false));const sel=document.createElement('select');sel.setAttribute('aria-label','Item to store in cabinet');for(const [id,n] of Object.entries(s.inventory))if(n>0&&Object.hasOwn(Catalog.items,id)&&Catalog.allowed(s,Catalog.items[id])){const o=document.createElement('option');o.value=id;o.textContent=Catalog.items[id].name+' ('+n+')';sel.append(o);}p.append(sel);act('Store one item in cabinet',()=>V.transfer(s,sel.value,true));}};
+})();
