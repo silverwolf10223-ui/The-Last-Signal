@@ -7,5 +7,6 @@ function lod(distance,zoom,load=1){const scale=clamp(1/Math.max(.5,zoom),.45,1.4
 function estimateTextureBytes(width,height,mips=true){if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return 0;return Math.ceil(width*height*4*(mips?4/3:1));}
 // Drain retired cache generations without touching replacement entries, including parses that are still finishing.
 function retireCache(cache,queue,release){const old=[...new Set(cache.values())];cache.clear();queue.clear();const released=new Set();return Promise.allSettled(old.map(async p=>{const value=await p;if(!released.has(value)){released.add(value);await release(value);}}));}
-const api={retireCache,createQueue,startup,adaptive,lod,estimateTextureBytes};if(typeof module!=='undefined')module.exports=api;else root.WorldPerformance=api;
+function disposeOwnedTree(root,release){if(!root?.traverse)return 0;const seen=new Set();let count=0;const once=x=>{if(x&&!seen.has(x)&&typeof x.dispose==='function'){seen.add(x);release(x);count++;}};root.traverse(o=>{if(!o.isMesh)return;if(o.userData?.nfOwnedGeometry)once(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfOwnedMaterial)once(m);});return count;}
+const api={disposeOwnedTree,retireCache,createQueue,startup,adaptive,lod,estimateTextureBytes};if(typeof module!=='undefined')module.exports=api;else root.WorldPerformance=api;
 })(globalThis);
