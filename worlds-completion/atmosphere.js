@@ -5,5 +5,6 @@ if(indoors)return {sky:[.09,.11,.13],sun:[1,.90,.77],sunIntensity:.24,hemi:1.10,
 const sky=[.025+.39*day+.24*twilight,.038+.56*day+.105*twilight,.075+.69*day+.03*twilight].map((v,i)=>clamp(v*(i===2?.82+.18*cloud:cloud)+(snow?.09:0),0,1));
 return {sky,sun:[1,1-.31*twilight,1-.50*twilight],sunIntensity:(.035+2.55*day+.25*twilight)*cloud,hemi:.46+1.58*day+.18*twilight,ambient:.18+.45*day,fog:storm?.047:rain?.026:snow?.023:.009,day,twilight};
 }
-const api={lighting};if(typeof module!=='undefined')module.exports=api;else root.WorldAtmosphere=api;
+function water(weather){return {amplitude:weather==='Storm'?.28:weather==='Rain'?.18:weather==='Snow'?.08:.07,speed:weather==='Storm'?1.8:weather==='Rain'?1.25:.75};}
+const api={lighting,water};if(typeof module!=='undefined')module.exports=api;else root.WorldAtmosphere=api;
 })(globalThis);
