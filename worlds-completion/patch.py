@@ -369,3 +369,20 @@ edit(p,'boss=root.WorldBosses?.attack(s,e),reach=boss?.reach??1.8;','boss=root.W
 edit(p,'q.cd=boss?.recovery??1.85;','q.cd=boss?.recovery??ordinary?.recovery??1.85;')
 edit(p,'*(boss?.damage??1);','*(boss?.damage??ordinary?.damage??1);')
 edit(p,'q.wind=boss?.wind??.48;','q.wind=boss?.wind??ordinary?.wind??.48;')
+
+# Reduce supported GPU color texture uploads without changing the packaged source images.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function getAsset(id){'
+assert anchor in s
+s=s.replace(anchor,'''const nfOriginalTextures=new WeakMap();function nfResizeColorTexture(map,limit){if(!map||map.isCompressedTexture||map.isDataTexture||map.isVideoTexture||map.isCubeTexture)return false;const image=map.image;if(!image||!Number.isFinite(image.width)||!Number.isFinite(image.height)||!image.width||!image.height)return false;let q=nfOriginalTextures.get(map);if(!q){q={original:image,applied:image,limit:Infinity};nfOriginalTextures.set(map,q);}else if(image!==q.applied){q.original=image;q.applied=image;q.limit=Infinity;}if(q.limit===limit)return false;const d=window.WorldRenderOptions.scaledDimensions(q.original.width,q.original.height,limit);if(!d)return false;let next=q.original;if(d.width!==q.original.width||d.height!==q.original.height){try{const c=document.createElement('canvas');c.width=d.width;c.height=d.height;const ctx=c.getContext('2d');if(!ctx)return false;ctx.drawImage(q.original,0,0,d.width,d.height);next=c;}catch{return false;}}q.limit=limit;if(next===q.applied)return false;/* Texture.source can be shared by GLTF clones. Give this texture its own Source. */map.source=new T.Source(next);q.applied=next;map.needsUpdate=true;return true;}'''+anchor,1)
+anchor='const maps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map)maps.add(m.map);'
+assert anchor in s
+s=s.replace(anchor,'const maps=new Set(),colorMaps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map){maps.add(m.map);colorMaps.add(m.map);}',1)
+anchor='let estimated=0;for(const map of maps){const image=map.image;'
+assert anchor in s
+s=s.replace(anchor,'const cap=window.WorldRenderOptions.textureLimit(tq,renderer.capabilities.maxTextureSize);let estimated=0,resized=0;for(const map of maps){if(colorMaps.has(map)&&nfResizeColorTexture(map,cap))resized++;const image=map.image;',1)
+anchor='status.estimatedTextureBytes=estimated;'
+assert anchor in s
+s=s.replace(anchor,anchor+'status.textureDimensionLimit=cap;status.textureResizeChanges=(status.textureResizeChanges||0)+resized;',1)
+p.write_text(s)
