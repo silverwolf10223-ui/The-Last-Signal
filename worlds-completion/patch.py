@@ -1146,9 +1146,9 @@ s=p.read_text()
 anchor="key=JSON.stringify(p);"
 assert anchor in s,anchor
 s=s.replace(anchor,"condition=A.condition(st),key=JSON.stringify([p,condition]);",1)
-anchor="mat.roughness=profile.roughness;mat.metalness=profile.metalness;surface[profile.kind]++;"
+anchor="mat.roughness=profile.roughness;mat.metalness=profile.metalness;surface[profile.kind]=(surface[profile.kind]||0)+1;"
 assert anchor in s,anchor
-s=s.replace(anchor,"mat.roughness=profile.roughness;mat.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(condition);mat.color.multiply(new T.Color(f.color));mat.roughness=Math.min(1,profile.roughness+f.roughness);}surface[profile.kind]++;",1)
+s=s.replace(anchor,"mat.roughness=profile.roughness;mat.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(condition);mat.color.multiply(new T.Color(f.color));mat.roughness=Math.min(1,profile.roughness+f.roughness);}surface[profile.kind]=(surface[profile.kind]||0)+1;",1)
 anchor="c.roughness=profile.roughness;c.metalness=profile.metalness;"
 assert anchor in s,anchor
 s=s.replace(anchor,"c.roughness=profile.roughness;c.metalness=profile.metalness;if(profile.kind==='clothing'){const f=A.conditionProfile(options.condition);c.color.multiply(new T.Color(f.color));c.roughness=Math.min(1,profile.roughness+f.roughness);}",1)
