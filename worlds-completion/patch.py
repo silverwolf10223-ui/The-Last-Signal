@@ -658,3 +658,11 @@ anchor='batchStatic(world);world.userData.nfVegetation=0;'
 assert anchor in s
 s=s.replace(anchor,"const cabinet=open&&window.WorldContainers?.location(state,open);if(cabinet){const q=cabinet;box(world,materials.timber,q.x,q.y,q.z,q.w,q.h,q.d);for(const side of [-1,1]){box(world,materials.trim,q.x+q.w*.53,q.y,q.z+side*q.d*.25,.035,q.h-.10,q.d*.44);box(world,materials.metal,q.x+q.w*.62,q.y,q.z+side*.07,.055,.035,.025);}world.userData.nfCabinet=true;}else world.userData.nfCabinet=false;"+anchor,1)
 p.write_text(s)
+
+# Expose actual interior furniture geometry for the acceptance test, not menu-only status.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='status.regionalScenery=world.userData.nfScenery||null;'
+assert anchor in s
+s=s.replace(anchor,anchor+"status.cabinetRendered=!!world.userData.nfCabinet;",1)
+p.write_text(s)
