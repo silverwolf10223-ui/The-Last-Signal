@@ -17,3 +17,4 @@ Project Zomboid reference: gameplay sound detection independent of audio setting
 Project Zomboid-style vehicle systems: persistent cars, vans and trucks, local driving, keys, fuel, cargo, repairs, component condition, engine noise, 3D representation and interaction controls. Run unit and browser acceptance tests; no release yet.
 Survival polish: persistent searchable room cabinets, inventory conservation, physical furniture, vehicle wear, safe scavenging and parking, plus actual cabinet and dense forest acceptance tests. Run complete regression before distributing.
 Regional survival vehicle crossing with fuel, atlas restrictions and persistent cargo; real NPC native facial expressions; full regression and browser acceptance. No distribution until verified.
+Native eye-shape presets, capability-gated eye color, articulated finger grips and real rendered morph/hand acceptance. Run full regression; do not distribute unverified builds.
