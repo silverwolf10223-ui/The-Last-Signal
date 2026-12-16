@@ -781,3 +781,38 @@ anchor='renderer.dispose();renderer.forceContextLoss();canvas.remove()'
 assert anchor in s
 s=s.replace(anchor,'renderer.userDataNFTime?.dispose();'+anchor,1)
 p.write_text(s)
+
+# Larger local walking area: 48 by 48, preserving old exits and save coordinates.
+p=r/'game.js'
+edit(p,'clamp(s.x+x*4*dt,-19,19),z:clamp(s.z+z*4*dt,-19,19)','clamp(s.x+x*4*dt,-24,24),z:clamp(s.z+z*4*dt,-24,24)')
+p=r/'world-access.js'
+edit(p,'N=73,lo=-18,step=.5','N=97,lo=-24,step=.5')
+edit(p,'Math.abs(p.x)<=18&&Math.abs(p.z)<=18','Math.abs(p.x)<=24&&Math.abs(p.z)<=24')
+# Keep existing road gates and region entry coordinates compatible with older saves.
+p=r/'render.js'
+edit(p,'const q=(x,z)=>[60+x*2.8,60+z*2.8]','const q=(x,z)=>[60+x*2.3,60+z*2.3]')
+edit(p,'x-b.w*1.4,z-b.d*1.4,b.w*2.8,b.d*2.8','x-b.w*1.15,z-b.d*1.15,b.w*2.3,b.d*2.3')
+# Match additional minimap marker overlays to the expanded scale, not unrelated 2.8 m interaction ranges.
+import re
+for f in r.glob('*.js'):
+ t=f.read_text()
+ n=re.sub(r'(\b(?:5[56789]|60)\s*\+\s*[a-zA-Z_$][\w.$]*\.(?:x|z)\s*\*\s*)2\.8\b',r'\g<1>2.3',t)
+ if n!=t:f.write_text(n)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='edge>23?window.WorldScenery.distantElevation(L,x,z):window.WorldTerrain.height(L,x,z)'
+assert anchor in s
+s=s.replace(anchor,'edge>26?window.WorldScenery.distantElevation(L,x,z):window.WorldTerrain.height(L,x,z)',1)
+anchor='const x=r()*40-20,z=r()*40-20;'
+assert anchor in s
+s=s.replace(anchor,'const x=r()*48-24,z=r()*48-24;',1)
+anchor='if(L.wet)box(world,materials.water,13,.034,0,12,.018,38)'
+assert anchor in s
+s=s.replace(anchor,'if(L.wet)box(world,materials.water,15.5,.034,0,17,.018,48)',1)
+anchor='const geom=new T.PlaneGeometry(12,38);'
+assert anchor in s
+s=s.replace(anchor,'const geom=new T.PlaneGeometry(17,48);',1)
+anchor='water.position.set(13,.065,0);'
+assert anchor in s
+s=s.replace(anchor,'water.position.set(15.5,.065,0);',1)
+p.write_text(s)
