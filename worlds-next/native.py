@@ -50,6 +50,10 @@ rep('        @JavascriptInterface public String memorySnapshot(){','''        @J
 rep('                o.put("timestampMs",System.currentTimeMillis());','''                long cpu=android.os.Process.getElapsedCpuTime(),wall=SystemClock.elapsedRealtime();
                 if(lastWall>0&&wall>lastWall)o.put("hostCpuPercent",100.0*(cpu-lastCpu)/(wall-lastWall));
                 lastCpu=cpu;lastWall=wall;
+                // Optional Qualcomm driver counters. Android may deny access; never invent GPU utilization.
+                try(java.io.BufferedReader br=new java.io.BufferedReader(new java.io.FileReader("/sys/class/kgsl/kgsl-3d0/gpubusy"))){
+                    String line=br.readLine();if(line!=null){String[] v=line.trim().split("\\\\s+");if(v.length==2){long busy=Long.parseLong(v[0]),total=Long.parseLong(v[1]);if(total>0&&busy>=0&&busy<=total){o.put("gpuUtilizationPercent",100.0*busy/total);o.put("gpuUtilizationSource","KGSL driver");}}}
+                }catch(Exception ignored){}
                 o.put("timestampMs",System.currentTimeMillis());''')
 rep('private void reload(String text){if(web!=null){web.clearCache(true);web.loadUrl(entry());}notice(text);}','private void reload(String text){if(web!=null){web.clearCache(true);web.loadUrl(entry());}else openWeb();notice(text);}')
 rep('new String[]{"Return to game","Install offline update ZIP","Restore previous content","Exit"},(d,i)->{if(i==1)chooseUpdate();else if(i==2)confirmRollback();else if(i==3)finish();}','new String[]{"Return to game","Install offline update ZIP","Restore previous content","Launch in recovery graphics","Exit"},(d,i)->{if(i==1)chooseUpdate();else if(i==2)confirmRollback();else if(i==3){forceRecovery=true;getPreferences(MODE_PRIVATE).edit().putBoolean("forceGraphicsRecovery",true).apply();reload("Recovery graphics");}else if(i==4)finish();}')
