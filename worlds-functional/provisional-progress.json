@@ -2005,6 +2005,29 @@
       ],
       "commit": "ed045461f48d1e28bd071faebf05820cbcb8dd5b",
       "description": "Consolidated batch: 27 additional ending-specific campaign chapters with multiple physical survey sites and real guardian fights; legacy three-chapter save compatibility; deterministic rendered terrain height sampled by actors; six weapon-family skeletal attack poses and transient bow/crossbow reload animations; rotatable full-body preview of current real avatar and supported materials/proportions; per-character local offline voice settings; adaptive region/weather/threat audio; offline illustrated item thumbnails. Tests registered. These do not add bespoke face morphs, hairstyles, scars, tattoos, dedicated high-quality animation clips, new large maps, neural speech assets or physical Android test coverage."
+    },
+    {
+      "ids": [
+        2,
+        5,
+        8,
+        15,
+        16,
+        20
+      ],
+      "commit": "42ca770b06e0d6c81864770af7b19a39359144a8",
+      "description": "Measured serialized asset queue, startup progress from actual texture/model states, adaptive frame budget, four distance-based actor LOD tiers, and estimated visible texture storage diagnostics. Build and 256/256 unit regressions passed run 124; startup failed because the queue script loaded after the renderer. Fixed script dependency ordering. Exact GPU utilization/VRAM and physical Android performance not available."
+    },
+    {
+      "ids": [
+        82,
+        201,
+        281,
+        282,
+        284
+      ],
+      "commit": "2a224917fbfd9f1da4acb1f9cc807b904dad054e",
+      "description": "Nine optional genre-specific opening choices with physical discovery objectives, local reports and persistent rewards; repaired remote personal story panel access while preserving proximity gates; categorized main/pause menus with current save, day, region, level and health; added real browser interaction checks. Integrated run 125 initiated. Does not replace all existing conversation and settings layouts."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
