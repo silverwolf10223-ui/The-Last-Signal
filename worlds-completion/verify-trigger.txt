@@ -1,1 +1,1 @@
-Retry #121 after resolving campaign begin() step lookup shadowing. Run all 254 gameplay regressions, graphics, startup, browser, migration and package checks.
+Retry #122: replace CSP-blocked waitForFunction inventory test with direct locator evaluation and retained image decoding assertion. Run all 254 regression tests, 18 browser suites, save migration and candidate validation.
