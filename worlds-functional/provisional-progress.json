@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "ae9c3e84a72eb6e0facc00791c97161f3104fc8f",
-    "run": 49680517710,
-    "automatedTests": 239,
+    "sha": "4f64112177b987f3790861f29b64bab0266dd2aa",
+    "run": 49681623772,
+    "automatedTests": 244,
     "graphicsTests": 2,
     "browserIntegration": "passed: 18 suites",
     "migration": "passed",
     "packageValidation": "passed native streaming extractor at 32 MiB heap and all asset checksums",
-    "artifactRetention": "failed: GitHub Actions artifact storage quota (non-blocking retention step)",
+    "artifactRetention": "failed: GitHub Actions storage quota (non-blocking retention step)",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 194,
-  "remainingOrPartial": 96,
+  "provisionalImplemented": 202,
+  "remainingOrPartial": 88,
   "requirements": [
     {
       "id": 1,
@@ -67,8 +67,10 @@
     {
       "id": 9,
       "name": "30 FPS and 60 FPS options",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "30/60 FPS target options and 60 target application verified; sustained device FPS not verified."
     },
     {
       "id": 10,
@@ -85,8 +87,10 @@
     {
       "id": 12,
       "name": "Adjustable render distance",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "View distance setting applied to actual camera and checked in browser."
     },
     {
       "id": 13,
@@ -198,8 +202,10 @@
     {
       "id": 31,
       "name": "Climbing ladders",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "Climbing controls, vertical motion and supported skeletal pose checked."
     },
     {
       "id": 32,
@@ -216,8 +222,10 @@
     {
       "id": 35,
       "name": "Close-up character inspection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "Actual close-up camera and resolution checked in browser."
     },
     {
       "id": 36,
@@ -411,14 +419,18 @@
     {
       "id": 68,
       "name": "Visible equipped backpacks",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "Actual equipped backpack mesh rendered and unequipped in browser."
     },
     {
       "id": 69,
       "name": "Visible armor and accessories",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "Actual equipped armor mesh and condition-aware appearance verified."
     },
     {
       "id": 70,
@@ -1126,8 +1138,10 @@
     {
       "id": 191,
       "name": "NPC reactions to player actions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "NPC reactions to aid, memories, injury and threats checked."
     },
     {
       "id": 192,
@@ -1219,8 +1233,10 @@
     {
       "id": 206,
       "name": "Natural emotional reactions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49681623772,
+      "verificationNotes": "Context-based emotional reactions and conversation persistence tested; rule-based offline dialogue, not generative AI."
     },
     {
       "id": 207,
@@ -1836,16 +1852,6 @@
   "pending": [
     {
       "ids": [
-        191,
-        206
-      ],
-      "commit": "2aabf2f93e97f1c09e1d34b35db37a0f0b500982",
-      "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only.",
-      "lastRun": 49606751399,
-      "verificationNotes": "Integrated automated suite passed, but these individual feature areas still need fuller implementation or specific acceptance testing."
-    },
-    {
-      "ids": [
         57,
         59,
         77,
@@ -1871,7 +1877,6 @@
     },
     {
       "ids": [
-        31,
         32,
         33,
         161,
@@ -1888,7 +1893,6 @@
       "ids": [
         10,
         20,
-        35,
         45,
         47,
         48,
@@ -1926,8 +1930,6 @@
     },
     {
       "ids": [
-        191,
-        206,
         248
       ],
       "commit": "c0e106d9057c6cdae3d6d15af6cc2c8acec907d8",
@@ -1935,8 +1937,6 @@
     },
     {
       "ids": [
-        191,
-        206,
         248
       ],
       "commit": "2d175013fe3b06a5543284d1da10e14cce4c7d5a",
@@ -1951,10 +1951,7 @@
     },
     {
       "ids": [
-        31,
         32,
-        68,
-        69,
         70,
         78,
         79
@@ -1971,12 +1968,24 @@
         107,
         109,
         113,
-        114,
-        191,
-        206
+        114
       ],
       "commit": "d6249255c1230434c562b3047329744bb0c6cbed",
       "description": "Five themed functional indoor landmark station types with proximity/collision, material or condition gates and persistent service effects; NPC responses grounded in actual nearby danger, injuries, personality, relationship conflict and remembered events, with dialogue persistence. Renderer integration, regression and conversation reload checks added. Full verification pending. No bespoke art or generative conversational AI claimed."
+    },
+    {
+      "ids": [
+        4,
+        11,
+        32,
+        38,
+        71,
+        72,
+        110,
+        111
+      ],
+      "commit": "302b246d424799640c1ad8c066fc9a493e899d00",
+      "description": "Added per-save shadow map detail and hardware/load caps, solid-object 3D camera ray clearance including constructed barriers, disposal of owned gear geometry and cloned materials, lightweight wet-region animated shader reflecting sky color with weather-dependent ripples, and actual shadow/swimming/water browser checks. Full verification pending. No scene-geometry reflection or physical device memory leak guarantee claimed."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
