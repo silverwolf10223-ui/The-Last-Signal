@@ -408,7 +408,7 @@ p.write_text(s)
 # World-space field-route marker follows the current objective; one shared group is reused.
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
-anchor='const q=api.objective(st);'
+anchor='renderer.render(scene,camera);status.resolution='
 assert anchor in s
 s=s.replace(anchor,'''const field=window.WorldFieldRoutes?.target(st);let marker=scene.userData.nfFieldMarker;if(field&&!open&&!marker){marker=new T.Group();marker.name='Field survey marker';const ring=new T.Mesh(ringGeo,materials.poi);ring.rotation.x=-Math.PI/2;ring.scale.setScalar(3.5);ring.position.y=.055;marker.add(ring);box(marker,materials.timber,0,.43,0,.09,.86,.09);box(marker,materials.poi,0,.87,0,.48,.24,.09);scene.add(marker);scene.userData.nfFieldMarker=marker;}if(marker){marker.visible=!!field&&!open;if(marker.visible)marker.position.set(field.x,window.WorldTerrain.surface(st,L,null,field.x,field.z),field.z);}status.fieldRouteMarker=!!field&&!open;'''+anchor,1)
 p.write_text(s)
