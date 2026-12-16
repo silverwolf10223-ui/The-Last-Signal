@@ -252,3 +252,14 @@ anchor="a.body?.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose()});"
 assert anchor in s
 s=s.replace(anchor,"""a.body?.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfOwnedMaterial)m.dispose();});if(a.gear){a.gear.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});a.gear.removeFromParent();a.gear=null;}""")
 p.write_text(s)
+
+# Render one lightweight water plane with animated normals and sky-color reflection. No expensive scene reflection pass.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='batchStatic(world);'
+assert anchor in s
+s=s.replace(anchor,'''if(!open&&L.wet){const geom=new T.PlaneGeometry(12,38);const mat=new T.ShaderMaterial({uniforms:{phase:{value:0},amplitude:{value:.07},sky:{value:new T.Color(.42,.61,.79)},fogDensity:{value:.009}},vertexShader:"varying vec3 surface; void main(){vec4 p=modelMatrix*vec4(position,1.0);surface=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:"uniform float phase; uniform float amplitude; uniform vec3 sky; uniform float fogDensity; varying vec3 surface; void main(){float p=surface.x*2.3+surface.z*.63+phase;float q=surface.z*1.84-surface.x*.36-phase*.8;vec3 normal=normalize(vec3(amplitude*cos(p),1.0,amplitude*cos(q)));vec3 v=normalize(cameraPosition-surface);float fresnel=.07+.80*pow(1.0-clamp(dot(v,normal),0.0,1.0),4.0);vec3 base=vec3(.035,.13,.15)+.025*sin(p+q);vec3 col=mix(base,sky*.85,fresnel);vec3 l=normalize(vec3(.48,1.0,.33));float shine=pow(max(0.0,dot(normal,normalize(l+v))),40.0)*.35*max(sky.r,sky.g);col+=vec3(shine);float fog=1.0-exp(-fogDensity*fogDensity*dot(cameraPosition-surface,cameraPosition-surface));gl_FragColor=vec4(mix(col,sky,clamp(fog,0.0,1.0)),1.0);}"});const water=new T.Mesh(geom,mat);water.name='NightFall animated water';water.rotation.x=-Math.PI/2;water.position.set(13,.065,0);water.userData.localMaterial=true;world.add(water);world.userData.nfWater=water;}batchStatic(world);''',1)
+anchor='renderer.render(scene,camera);status.resolution='
+assert anchor in s
+s=s.replace(anchor,'''const water=world.userData.nfWater,wet=!open&&L.wet&&water?.parent===world;status.waterSurfaceActive=!!wet;if(wet){const profile=window.WorldAtmosphere.water(window.Simulation.init(st.world).weather),u=water.material.uniforms;u.phase.value=(n*.001*profile.speed)%4096;u.amplitude.value=profile.amplitude;u.sky.value.copy(scene.background);u.fogDensity.value=scene.fog?.density||0;status.waterWaveAmplitude=profile.amplitude;}else status.waterWaveAmplitude=0;renderer.render(scene,camera);status.resolution=''',1)
+p.write_text(s)
