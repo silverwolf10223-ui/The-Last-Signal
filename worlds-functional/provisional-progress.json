@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "a60b364f183f481058108274605a63700687fd66",
-    "run": 49709860685,
-    "automatedTests": 309,
+    "sha": "d34fdc9530860622aa62e5d3e29db2be6477c51f",
+    "run": 49712380233,
+    "automatedTests": 311,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
-    "packageValidation": "passed",
+    "packageValidation": "passed native extraction",
     "artifactRetention": "failed due to GitHub Actions quota",
-    "nativeDevice": "v0.22 tested by user; this newer build not tested on device"
+    "nativeDevice": "v0.22 tested by user; current candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 273,
-  "remainingOrPartial": 17,
+  "provisionalImplemented": 276,
+  "remainingOrPartial": 14,
   "requirements": [
     {
       "id": 1,
@@ -416,8 +416,10 @@
     {
       "id": 57,
       "name": "Voice selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49712380233,
+      "verificationNotes": "Run 155 passed selection, preview dispatch, offline-only filtering and saved selection using simulated local speech provider. Physical voice playback depends on installed Android voices and remains unverified."
     },
     {
       "id": 58,
@@ -517,8 +519,10 @@
     {
       "id": 72,
       "name": "Reflective water surfaces",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49712380233,
+      "verificationNotes": "Run 155 passed actual low-resolution planar reflection rendering and adaptive quality tests. Physical device performance remains unverified."
     },
     {
       "id": 73,
@@ -1936,8 +1940,10 @@
     {
       "id": 293,
       "name": "Realistic footsteps",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49712380233,
+      "verificationNotes": "Run 155 passed distinct procedural surface footfalls, distance-based stride, browser audio checks and offline operation; subjective audio realism remains unverified."
     },
     {
       "id": 294,
