@@ -322,7 +322,7 @@ edit(p,'</style>','img.nf-item-art{width:54px;height:54px;object-fit:contain;box
 
 # Replace serial promise chain with measured serial queue; retain one cached promise per asset.
 p=r/'index.html'
-edit(p,'<script src="render.js"></script>','<script src="performance.js"></script><script src="render.js"></script>')
+edit(p,'<script src="visual/runtime.js"></script>','<script src="performance.js"></script><script src="visual/runtime.js"></script>')
 (r/'performance.js').write_text((Path('worlds-completion')/'performance.js').read_text())
 p=Path('project/tools/visual-runtime.mjs')
 edit(p,'let assetQueue=Promise.resolve();function getAsset(id){','const assetQueue=window.WorldPerformance.createQueue();function getAsset(id){')
