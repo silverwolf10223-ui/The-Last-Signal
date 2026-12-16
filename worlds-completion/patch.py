@@ -434,3 +434,19 @@ p.write_text(s)
 p=r/'visual/bootstrap.js'
 edit(p,"function recover(reason){","function recover(reason){if(safe&&started&&actual===null&&window.NFVisualStatus?.state==='Recovery graphics active')return;const before=window.NFVisualStatus||{};const cause={reason:String(reason),state:before.state||null,loaded:before.loaded??0,error:before.error||null,textures:before.textures||null,queue:before.assetQueue||null};try{window.WorldDiagnostics?.record(localStorage,'Graphics recovery',JSON.stringify(cause));}catch{}")
 edit(p,"previous:window.NFLastRendererLoss||null","previous:window.NFLastRendererLoss||null,cause")
+
+# Optional texture budget at decode time only; never mutate uploaded textures in a live scene.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='window.NFAssetReceive=(id,b64)=>'
+assert anchor in s
+s=s.replace(anchor,'''let nfBudgetMode=null;const nfBudgetStats={mode:'original',resized:0,beforePixels:0,afterPixels:0,skipped:0};const nfBudgetSeen=new WeakSet();
+function prepareModelTextures(g){const mode=nfBudgetMode??=(window.NFModelTextureBudget?.()||'original');nfBudgetStats.mode=mode;const limit=window.WorldRenderOptions?.modelTextureLimit(mode)??Infinity;if(!Number.isFinite(limit))return g;g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of (Array.isArray(o.material)?o.material:[o.material])){const map=m?.map;if(!map||nfBudgetSeen.has(map))continue;nfBudgetSeen.add(map);if(map.isDataTexture||map.isCompressedTexture||map.isVideoTexture||map.isCubeTexture){nfBudgetStats.skipped++;continue;}const im=map.image,d=im&&window.WorldRenderOptions.scaledDimensions(im.width,im.height,limit);if(!d){nfBudgetStats.skipped++;continue;}nfBudgetStats.beforePixels+=im.width*im.height;if(d.width===im.width&&d.height===im.height){nfBudgetStats.afterPixels+=im.width*im.height;continue;}try{const c=document.createElement('canvas');c.width=d.width;c.height=d.height;const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.drawImage(im,0,0,d.width,d.height);map.source=new T.Source(c);map.needsUpdate=true;nfBudgetStats.resized++;nfBudgetStats.afterPixels+=d.width*d.height;}catch{nfBudgetStats.skipped++;nfBudgetStats.afterPixels+=im.width*im.height;}}});return g;}
+'''+anchor,1)
+anchor="loader.parse(buf.buffer,'',g=>task.resolve(g),task.reject)"
+assert anchor in s
+s=s.replace(anchor,"loader.parse(buf.buffer,'',g=>{try{task.resolve(prepareModelTextures(g));}catch(e){task.reject(e);}},task.reject)",1)
+anchor='status.assetQueue=assetQueue.snapshot();'
+assert anchor in s
+s=s.replace(anchor,anchor+'status.modelTextureBudget={...nfBudgetStats};',1)
+p.write_text(s)
