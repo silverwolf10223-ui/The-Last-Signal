@@ -2,9 +2,9 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "9b1e01cfea72edaec646919270c937bbfd4e33cd",
-    "run": 49739572272,
-    "automatedTests": 325,
+    "sha": "df46deaf579f47cfb48266e338d2fc2a99ecea43",
+    "run": 49739972811,
+    "automatedTests": 326,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
@@ -13,8 +13,8 @@
     "nativeDevice": "newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 284,
-  "remainingOrPartial": 6,
+  "provisionalImplemented": 285,
+  "remainingOrPartial": 5,
   "requirements": [
     {
       "id": 1,
@@ -455,8 +455,10 @@
     {
       "id": 61,
       "name": "Replace remaining geometric placeholder characters",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49739972811,
+      "verificationNotes": "Run 167 passed actual resident model loading and visibility, diverse deterministic packaged avatar selection, failed asset retry and all browser suites. Main renderer uses actual rigged character models for visible NPCs; far-distance markers and recovery renderer remain intentional fallback modes."
     },
     {
       "id": 62,
