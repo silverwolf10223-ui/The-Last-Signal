@@ -1203,3 +1203,30 @@ p=r/'render.js'
 edit(p,'s.world=Worlds.newWorld(genre,(Math.random()*4294967296)>>>0);','s.world=Worlds.newWorld(genre,(Math.random()*4294967296)>>>0);s.world.characterSetupComplete=false;')
 # Catch callbacks bound before the character studio script initializes.
 edit(p,'function closePanel(){','function closePanel(){if(window.NFCharacterSetupPending?.()&&!saveBlocked&&!s.dead){if(!$(\"panel\").classList.contains(\"nf-studio\"))window.NFCharacterStudio();return;}')
+
+
+# Player appearance parity: the saved creator profile is authoritative, including old saves
+# with a stale legacy visualAvatar. Do not silently substitute another model.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+for before,after in [
+ ("const player=actor('player',st.world.visualAvatar||'ethan');","const player=actor('player',window.WorldAppearance.playerAvatar(st));"),
+ ("const A=window.WorldAppearance,avatar=st.world.visualAvatar||'ethan',key=","const A=window.WorldAppearance,avatar=A.playerAvatar(st),key="),
+ ("const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);","const avatar=A.playerAvatar(st),values=A.morphValues(st,avatar);"),
+ ("scale=1.75/h,height=","scale=1.79/h,height="),
+ ("const top=1.75*height;","const top=1.79*height;")
+]:
+ assert before in s,before
+ s=s.replace(before,after,1)
+# Match material classification and garment tint precedence used on the actual actor.
+before="const tint=A?.meshCategory(o.name)||A?.meshCategory(o.material?.name);const color=options.appearance?.[tint]||(/shirt|tee|trousers|outfit/i.test(k)?options.tint:null);if(typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)){"
+after="if(o.material){"
+assert before in s,before
+s=s.replace(before,after,1)
+before="const c=m.clone();owned.push(c);c.color?.multiply(new T.Color(color));const profile=A?.materialProfile(m.name,o.name);"
+after="const c=m.clone();owned.push(c);const tint=A?.meshCategory(m.name)||A?.meshCategory(o.name);if(/^(Outfit|Top_|Trousers)/.test(k))c.color?.multiply(new T.Color(options.tint||'#ffffff'));if(tint)c.color?.multiply(new T.Color(options.appearance?.[tint]||'#ffffff'));const profile=A?.materialProfile(m.name,o.name);"
+assert before in s,before
+s=s.replace(before,after,1)
+p.write_text(s)
+p=r/'menu-ui.js'
+edit(p,"(window.NFOptions?.character()?.avatar||'ethan')","window.WorldAppearance.playerAvatar(s)")
