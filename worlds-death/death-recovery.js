@@ -3,7 +3,7 @@ const node=typeof module!=='undefined',I=node?require('./immersion.js'):root.Imm
 function fallen(s){return !!s.dead||s.hp<=0;}
 function permadeath(s){return E.init(s.world).settings.permadeath===true;}
 function normalize(s){if(!fallen(s))return false;s.hp=0;s.dead=true;return true;}
-function recover(s){if(!fallen(s)||permadeath(s))return false;
+function recover(s){if(!fallen(s)||permadeath(s))return false;root.WorldDepths?.abandon(s);
 // A checkpoint is a location, not a rollback of inventory, quests or relationships.
 const cp=s.world.adventures?.checkpoint,original=s.world.zone;let home=null;
 if(cp&&s.world.visited.includes(cp.zone)&&(cp.zone===original||s.regions[cp.zone])){const old={x:s.x,z:s.z,objects:s.objects,enemies:s.enemies,walls:s.walls};const oldInterior=I.data(s).interior;I.data(s).interior=null;if(cp.zone!==original){const next=s.regions[cp.zone];s.regions[original]=old;s.world.zone=cp.zone;for(const k of ['x','z','objects','enemies','walls'])s[k]=next[k];}home=I.layout(s).buildings.find(b=>b.id===cp.id&&b.kind==='home');if(!home){s.world.zone=original;Object.assign(s,old);I.data(s).interior=oldInterior;}}
