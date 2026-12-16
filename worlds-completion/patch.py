@@ -421,3 +421,11 @@ anchor='status.fieldRouteMarker=!!field&&!open;'
 assert anchor in s
 s=s.replace(anchor,anchor+'status.regionalScenery=world.userData.nfScenery||null;',1)
 p.write_text(s)
+
+# Verify the actual actor scale, skin/hair material tint and skeletal proportions, rather than merely saved slider values.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='status.regionalScenery=world.userData.nfScenery||null;'
+assert anchor in s
+s=s.replace(anchor,anchor+"""status.characterPresentation={avatar:window.NFOptions.character().avatar,scale:player.root.scale.toArray(),bones:(player.appearanceBones||[]).map(q=>({key:q.key,ratio:q.bone.scale.x/q.base[0]})).filter(q=>Number.isFinite(q.ratio)),tints:{}};if(player.body)player.body.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.userData?.nfAppearance){const k=window.WorldAppearance.meshCategory(m.name)||window.WorldAppearance.meshCategory(o.name);if(k&&status.characterPresentation.tints[k]===undefined)status.characterPresentation.tints[k]=m.color.getHexString();}});""",1)
+p.write_text(s)
