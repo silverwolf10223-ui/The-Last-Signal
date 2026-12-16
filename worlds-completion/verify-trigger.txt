@@ -1,1 +1,1 @@
-Verify six underground chamber interiors, lock collision, physical progression, reward persistence, reload, surface return and defeat recovery. Preserve full gameplay regression and package validation.
+Verify equipped backpack/armor/helmet rendering, owned geometry disposal, rig-dependent climbing/swimming poses, weather fog and sunrise/sunset lighting; full game and save migration checks.
