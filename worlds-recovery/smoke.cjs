@@ -10,7 +10,7 @@ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().
 await page.goto('http://127.0.0.1:8775/');await page.waitForTimeout(500);assert.equal(requests.length,0,'graphics loaded before menu');
 await page.getByRole('button',{name:'Continue adventure'}).click();
 let st;for(let i=0;i<65;i++){st=await page.evaluate(()=>window.NFVisualStatus);if(st?.state==='Asset renderer active'&&st.loaded>=1&&!(await page.locator('#nf-startup').isVisible()))break;await page.waitForTimeout(1000)}
-assert(st?.state==='Asset renderer active'&&st.loaded>=1,JSON.stringify(st));
+assert(st?.state==='Asset renderer active'&&st.loaded>=1,JSON.stringify({status:st,errors}));
 assert.equal(await page.evaluate(()=>NFOptions.graphics().preset),'low');assert.equal(await page.locator('#nf-startup').isVisible(),false);
 await page.keyboard.down('w');await page.waitForTimeout(500);await page.keyboard.up('w');
 assert(await page.locator('#combat-controls').isVisible());assert.equal(errors.length,0,errors.join(';'));
