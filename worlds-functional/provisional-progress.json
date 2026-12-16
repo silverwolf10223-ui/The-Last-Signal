@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "b208a56137407791189292308fe1db133147a993",
-    "run": 49700998683,
-    "automatedTests": 289,
+    "sha": "7103863191087d844573ab87932047aad8b75c23",
+    "run": 49708028673,
+    "automatedTests": 300,
     "graphicsTests": 2,
-    "browserIntegration": "passed: 19 suites",
-    "migration": "passed v0.18 three slots",
-    "packageValidation": "passed native streaming extractor and manifest checksums",
+    "browserIntegration": "passed: 20 suites",
+    "migration": "passed",
+    "packageValidation": "passed native streaming extractor and manifest validation",
     "artifactRetention": "failed due to GitHub Actions quota",
-    "nativeDevice": "not verified"
+    "nativeDevice": "v0.22 tested by user; this newer build not tested on device"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 264,
-  "remainingOrPartial": 26,
+  "provisionalImplemented": 267,
+  "remainingOrPartial": 23,
   "requirements": [
     {
       "id": 1,
@@ -501,8 +501,10 @@
     {
       "id": 71,
       "name": "Soft dynamic shadows",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49708028673,
+      "verificationNotes": "Run 150 passed actual renderer shadow-detail test and weather-sensitive filter profile; visual appearance and physical device performance remain to be assessed."
     },
     {
       "id": 72,
@@ -1302,8 +1304,10 @@
     {
       "id": 201,
       "name": "Original NightFall-style conversation screen",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49708028673,
+      "verificationNotes": "Run 150 passed the current-reply conversation UI with local portrait, contextual dialogue, actual NPC memories and save reload. Offline rule-based dialogue, not an unrestricted language model."
     },
     {
       "id": 202,
@@ -1835,8 +1839,10 @@
     {
       "id": 281,
       "name": "Professional animated main menu",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49708028673,
+      "verificationNotes": "Run 150 passed actual main-menu category filtering, avatar presentation and settings navigation; menu animation is implemented and visual polish remains subjective."
     },
     {
       "id": 282,
