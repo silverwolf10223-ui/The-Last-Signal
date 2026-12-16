@@ -450,3 +450,10 @@ anchor='status.assetQueue=assetQueue.snapshot();'
 assert anchor in s
 s=s.replace(anchor,anchor+'status.modelTextureBudget={...nfBudgetStats};',1)
 p.write_text(s)
+
+# Apply the saved camera-sensitivity control to actual pointer rotation.
+p=r/'render.js'
+edit(p,"yaw+=(e.clientX-camX)*.006;","yaw+=(e.clientX-camX)*.006*(window.NFOptions?.graphics()?.sensitivity??1);")
+# Actual renderer frame counter and avatar model identity for acceptance (not a synthetic FPS estimate).
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"renderer.render(scene,camera);status.resolution=","renderer.render(scene,camera);status.completedFrames=(status.completedFrames||0)+1;status.actualAvatar=player.body?(player.id||window.NFOptions.character().avatar):null;status.resolution=")
