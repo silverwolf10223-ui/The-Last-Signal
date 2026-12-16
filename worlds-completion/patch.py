@@ -1260,3 +1260,15 @@ anchor='hemi.intensity=sky.hemi;ambient.intensity=sky.ambient;'
 assert anchor in s,anchor
 s=s.replace(anchor,'const indirect=window.WorldAtmosphere.indirect(st.clock,window.Simulation.init(st.world).weather,!!open);hemi.color.setRGB(...indirect.sky);hemi.groundColor.setRGB(...indirect.ground);hemi.intensity=sky.hemi;ambient.intensity=sky.ambient+indirect.fill;status.indirectLighting=indirect;',1)
 p.write_text(s)
+
+
+# Distinct room-specific fixtures using existing shared materials and batched meshes.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const decor=open?window.WorldScenery.interiorTrim(open,state.world.genre):[];'
+assert anchor in s,anchor
+s=s.replace(anchor,'const roomFixtures=open?window.WorldScenery.roomDressing(open,state.world.genre,L.theme):[];const decor=open?[...window.WorldScenery.interiorTrim(open,state.world.genre),...roomFixtures]:[];world.userData.nfRoomFixtures=roomFixtures.length;',1)
+anchor='status.interiorTrim=world.userData.nfInteriorTrim||0;'
+assert anchor in s,anchor
+s=s.replace(anchor,anchor+'status.roomFixtures=world.userData.nfRoomFixtures||0;',1)
+p.write_text(s)
