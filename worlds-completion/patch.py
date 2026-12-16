@@ -370,29 +370,17 @@ edit(p,'q.cd=boss?.recovery??1.85;','q.cd=boss?.recovery??ordinary?.recovery??1.
 edit(p,'*(boss?.damage??1);','*(boss?.damage??ordinary?.damage??1);')
 edit(p,'q.wind=boss?.wind??.48;','q.wind=boss?.wind??ordinary?.wind??.48;')
 
-# Reduce supported GPU color texture uploads without changing the packaged source images.
+# Runtime replacement of shared GPU texture sources is disabled pending isolated memory testing.
+# Keep the verified live filtering implementation and report the real source dimensions.
 p=Path('project/tools/visual-runtime.mjs')
-s=p.read_text()
-anchor='function getAsset(id){'
-assert anchor in s
-s=s.replace(anchor,'''const nfOriginalTextures=new WeakMap();function nfResizeColorTexture(map,limit){if(!map||map.isCompressedTexture||map.isDataTexture||map.isVideoTexture||map.isCubeTexture)return false;const image=map.image;if(!image||!Number.isFinite(image.width)||!Number.isFinite(image.height)||!image.width||!image.height)return false;let q=nfOriginalTextures.get(map);if(!q){q={original:image,applied:image,limit:Infinity};nfOriginalTextures.set(map,q);}else if(image!==q.applied){q.original=image;q.applied=image;q.limit=Infinity;}if(q.limit===limit)return false;const d=window.WorldRenderOptions.scaledDimensions(q.original.width,q.original.height,limit);if(!d)return false;let next=q.original;if(d.width!==q.original.width||d.height!==q.original.height){try{const c=document.createElement('canvas');c.width=d.width;c.height=d.height;const ctx=c.getContext('2d');if(!ctx)return false;ctx.drawImage(q.original,0,0,d.width,d.height);next=c;}catch{return false;}}q.limit=limit;if(next===q.applied)return false;/* Texture.source can be shared by GLTF clones. Give this texture its own Source. */map.dispose();map.source=new T.Source(next);q.applied=next;map.needsUpdate=true;return true;}'''+anchor,1)
-anchor='const maps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map)maps.add(m.map);'
-assert anchor in s
-s=s.replace(anchor,'const maps=new Set(),colorMaps=new Set();scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m?.map){maps.add(m.map);colorMaps.add(m.map);}',1)
-anchor='let estimated=0;for(const map of maps){const image=map.image;'
-assert anchor in s
-s=s.replace(anchor,'const cap=window.WorldRenderOptions.textureLimit(tq,renderer.capabilities.maxTextureSize);let estimated=0,resized=0;const allowResize=!view.paused&&status.loaded>=2&&status.nearbyReady&&tq!=="balanced"||!view.paused&&status.loaded>=2&&status.nearbyReady&&status.textureResizeChanges>0;for(const map of maps){if(allowResize&&resized<1&&colorMaps.has(map)&&nfResizeColorTexture(map,cap))resized++;const image=map.image;',1)
-anchor='status.estimatedTextureBytes=estimated;'
-assert anchor in s
-s=s.replace(anchor,anchor+'status.textureDimensionLimit=cap;status.textureResizeDeferred=!allowResize;status.textureResizeChanges=(status.textureResizeChanges||0)+resized;',1)
-p.write_text(s)
+edit(p,'status.estimatedTextureBytes=estimated;','status.estimatedTextureBytes=estimated;status.textureDimensionLimit=null;status.textureResizeDeferred=true;status.textureResizeChanges=0;status.textureSamplingAnisotropy=anis;')
 
 # Only expose face morph controls that actually exist on the selected model.
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='function applyAppearancePose(player,st){'
 assert anchor in s
-s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const key=JSON.stringify(values);if(player.morphKey!==key){player.morphKey=key;A.applyMorphs(player.morphTargets,values);}else for(const [name,slots] of player.morphTargets)if(Object.hasOwn(values,name))for(const q of slots)q.mesh.morphTargetInfluences[q.index]=values[name];status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;}
+s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(!Object.keys(values).length&&!player.morphTargets)return;if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const key=JSON.stringify(values);if(player.morphKey!==key){player.morphKey=key;A.applyMorphs(player.morphTargets,values);}else for(const [name,slots] of player.morphTargets)if(Object.hasOwn(values,name))for(const q of slots)q.mesh.morphTargetInfluences[q.index]=values[name];status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;}
  '''+anchor,1)
 anchor='applyAppearancePose(player,st);movementPose(player,st,n*.001);'
 assert anchor in s
@@ -412,3 +400,10 @@ anchor='renderer.render(scene,camera);status.resolution='
 assert anchor in s
 s=s.replace(anchor,'''const field=window.WorldFieldRoutes?.target(st);let marker=scene.userData.nfFieldMarker;if(field&&!open&&!marker){marker=new T.Group();marker.name='Field survey marker';const ring=new T.Mesh(ringGeo,materials.poi);ring.rotation.x=-Math.PI/2;ring.scale.setScalar(3.5);ring.position.y=.055;marker.add(ring);box(marker,materials.timber,0,.43,0,.09,.86,.09);box(marker,materials.poi,0,.87,0,.48,.24,.09);scene.add(marker);scene.userData.nfFieldMarker=marker;}if(marker){marker.visible=!!field&&!open;if(marker.visible)marker.position.set(field.x,window.WorldTerrain.surface(st,L,null,field.x,field.z),field.z);}status.fieldRouteMarker=!!field&&!open;'''+anchor,1)
 p.write_text(s)
+
+# Keep actual graphics loss data and make startup diagnostics identify the exact stage.
+p=r/'visual/bootstrap.js'
+edit(p,"window.NFVisualStatus={state:'Recovery graphics active',error:reason};","window.NFVisualStatus={state:'Recovery graphics active',error:reason,previous:window.NFLastRendererLoss||null};")
+edit(p,"onLoss:()=>recover('Graphics context lost')","onLoss:()=>recover('Graphics context lost')")
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"e.preventDefault();dead=true;api.onLoss?.()","e.preventDefault();dead=true;const v=window.NFVisualStatus||{};window.NFLastRendererLoss={loaded:v.loaded??0,preset:v.preset??null,geometryCount:v.geometryCount??null,textureCount:v.textureCount??null,resolution:v.resolution??null,assetQueue:v.assetQueue??null,textureQuality:v.textureQuality??null,stage:v.state??null,message:e.statusMessage||''};api.onLoss?.()")
