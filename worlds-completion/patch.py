@@ -657,7 +657,7 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='batchStatic(world);world.userData.nfVegetation=0;'
 assert anchor in s
-s=s.replace(anchor,"const cabinet=open&&window.WorldContainers?.location(state,open);if(cabinet){const q=cabinet;box(world,materials.timber,q.x,q.y,q.z,q.w,q.h,q.d);for(const side of [-1,1]){box(world,materials.trim,q.x+q.w*.53,q.y,q.z+side*q.d*.25,.035,q.h-.10,q.d*.44);box(world,materials.metal,q.x+q.w*.62,q.y,q.z+side*.07,.055,.035,.025);}world.userData.nfCabinet=true;}else world.userData.nfCabinet=false;"+anchor,1)
+s=s.replace(anchor,"const decor=open?window.WorldScenery.interiorTrim(open,state.world.genre):[];for(const q of decor)box(world,materials[q.mat]||materials.trim,q.x,q.y,q.z,q.w,q.h,q.d);world.userData.nfInteriorTrim=decor.length;const cabinet=open&&window.WorldContainers?.location(state,open);if(cabinet){const q=cabinet;box(world,materials.timber,q.x,q.y,q.z,q.w,q.h,q.d);for(const side of [-1,1]){box(world,materials.trim,q.x+q.w*.53,q.y,q.z+side*q.d*.25,.035,q.h-.10,q.d*.44);box(world,materials.metal,q.x+q.w*.62,q.y,q.z+side*.07,.055,.035,.025);}world.userData.nfCabinet=true;}else world.userData.nfCabinet=false;"+anchor,1)
 p.write_text(s)
 
 # Expose actual interior furniture geometry for the acceptance test, not menu-only status.
@@ -665,7 +665,7 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='status.regionalScenery=world.userData.nfScenery||null;'
 assert anchor in s
-s=s.replace(anchor,anchor+"status.cabinetRendered=!!world.userData.nfCabinet;",1)
+s=s.replace(anchor,anchor+"status.cabinetRendered=!!world.userData.nfCabinet;status.interiorTrim=world.userData.nfInteriorTrim||0;",1)
 p.write_text(s)
 
 # Nearby NPCs and infected use actual native facial morphs rather than fixed expressions.
@@ -735,3 +735,7 @@ anchor='if(player.body)player.body.traverse(o=>{if(o.isMesh)for(const m of (Arra
 assert anchor in s
 s=s.replace(anchor,'if(player.body)player.body.traverse(o=>{if(o.isMesh&&o.visible&&outfitParts.has(label(o)))status.characterPresentation.visibleGarments.push(label(o));});'+anchor,1)
 p.write_text(s)
+
+# Compact visual treatment preserving existing control IDs and touch targets.
+p=r/'index.html'
+edit(p,'</style>','''#quick button,#actions button,#combat-controls button{background:rgba(19,27,28,.77);border-color:rgba(220,225,208,.32);color:#f0eee4;box-shadow:0 2px 5px #0004;font-weight:600;text-shadow:0 1px 2px #0009}#quick button{font-size:10px}#actions button:active,#combat-controls button:active,#quick button:active{background:#777d5f;border-color:#e1cc99}#objective{background:linear-gradient(90deg,#131d20dc,#131d2077,transparent);border-left:2px solid #d1ad68;padding:7px 9px;color:#ead8b0;font-weight:500;text-shadow:0 1px 2px #000a}#minimap{border:1px solid #c7ccb08a;box-shadow:0 3px 12px #0005}#nf-vehicle-status{background:#162124e8;border:1px solid #c0b08b66}#panel{background:linear-gradient(135deg,#1c2629f5,#11191cf7);border-color:#9ca58d50}#panel button{border-color:#8a95834d}#panel button.primary{background:#566647;color:#fff5db}</style>''')
