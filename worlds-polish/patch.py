@@ -1,6 +1,7 @@
 from pathlib import Path
 import json,base64,re
-from PIL import Image,ImageEnhance,ImageStat
+from PIL import Image,ImageEnhance,ImageStat,ImageFilter
+import random
 r=Path('project/android/app/src/main/assets')
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
@@ -17,6 +18,17 @@ for name in ['soil','road','wood','roof','stone']:
  im.thumbnail((1024,1024))
  mean=ImageStat.Stat(im.convert('L')).mean[0]
  if mean<100: im=ImageEnhance.Brightness(im).enhance(min(1.8,110/max(mean,1)))
+ if name in ['soil','road']:
+  # Small-scale grain instead of oversized leaf photographs.
+  n=512; rng=random.Random(187 if name=='soil' else 521)
+  grain=Image.new('L',(n,n));grain.putdata([rng.randrange(75,180) for _ in range(n*n)])
+  coarse=Image.new('L',(32,32));coarse.putdata([rng.randrange(55,190) for _ in range(32*32)])
+  coarse=coarse.resize((n,n),Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(2))
+  detail=Image.blend(grain,coarse,.65)
+  base=im.resize((n,n),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(1.8))
+  rgb=Image.new('RGB',(n,n));tints=(.84,.88,.69) if name=='soil' else (.80,.81,.79)
+  rgb.putdata([tuple(max(0,min(255,round(v*t+(34 if name=='soil' else 28)))) for t in tints) for v in detail.getdata()])
+  im=Image.blend(base,rgb,.76 if name=='soil' else .84)
  im.save(f,quality=92)
  sources[name]='data:image/jpeg;base64,'+base64.b64encode(f.read_bytes()).decode()
 (r/'visual/surfaces.js').write_text('window.NFSurfaceImages='+json.dumps(sources,separators=(',',':'))+';')
@@ -25,11 +37,11 @@ rep("function texture(name,x=1,y=1){const t=textureLoader.load('visual/textures/
 # Use standard PBR with an independent diffuse illumination floor for every textured material.
 # The fallback texture is never black, and emissive uses the same surface image.
 rep("function mat(color,map=null,opts={}){return new T.MeshStandardMaterial({color,map,roughness:.91,...opts});}","function mat(color,map=null,opts={}){return new T.MeshStandardMaterial({color,map,roughness:.88,...opts,...(map?{emissive:new T.Color(color).multiplyScalar(.52),emissiveMap:map,emissiveIntensity:1}: {})});}")
-rep("soil:mat(0xffffff,texture('soil',35,35))","soil:mat(0xc0b9a3,texture('soil',13,13))")
-rep("road:mat(0xb1b2ab,texture('road',3,25)),roadEW:mat(0xb1b2ab,texture('road',25,3))","road:mat(0xbfc0ba,texture('road',2,15)),roadEW:mat(0xbfc0ba,texture('road',15,2))")
+rep("soil:mat(0xffffff,texture('soil',35,35))","soil:mat(0xd1d0bc,texture('soil',25,25))")
+rep("road:mat(0xb1b2ab,texture('road',3,25)),roadEW:mat(0xb1b2ab,texture('road',25,3))","road:mat(0x969b96,texture('road',3,23)),roadEW:mat(0x969b96,texture('road',23,3))")
 rep("wall:mat(0xd8b9a0,texture('wood',3,2)),roof:mat(0x626769,texture('roof',4,3))","wall:mat(0xe7c9a9,texture('wood',2,2)),roof:mat(0x969b9a,texture('roof',3,2))")
 rep("grass:mat(0x627648,null,{side:T.DoubleSide})","grass:mat(0x71834f,null,{side:T.DoubleSide,emissive:0x26331a,emissiveIntensity:.5})")
-rep("cloth:mat(0xb8ae8e),blue:mat(0x486982)","cloth:mat(0xb8ae8e),blue:mat(0x486982),leafDark:mat(0x354d30,null,{emissive:0x132412,emissiveIntensity:.6}),leafLight:mat(0x58734a,null,{emissive:0x1b2a16,emissiveIntensity:.6}),trim:mat(0xd9ceb0),roadEdge:mat(0x918472),shadow:new T.MeshBasicMaterial({color:0x172217,transparent:true,opacity:.16,depthWrite:false}),poi:new T.MeshBasicMaterial({color:0xc7b176})")
+rep("cloth:mat(0xb8ae8e),blue:mat(0x486982)","cloth:mat(0xb8ae8e),blue:mat(0x486982),leafDark:mat(0x354d30,null,{emissive:0x132412,emissiveIntensity:.6}),leafLight:mat(0x58734a,null,{emissive:0x1b2a16,emissiveIntensity:.6}),trim:mat(0xd9ceb0),roadEdge:mat(0x777b67),shadow:new T.MeshBasicMaterial({color:0x172217,transparent:true,opacity:.16,depthWrite:false}),poi:new T.MeshBasicMaterial({color:0xc7b176})")
 rep("renderer.toneMappingExposure=1.18","renderer.toneMappingExposure=1.12")
 rep("scene.add(sun,sun.target,new T.HemisphereLight(0xbdd5ee,0x686248,1.7));","const hemi=new T.HemisphereLight(0xe4efff,0x9b987b,2.0),ambient=new T.AmbientLight(0xffffff,.6);scene.add(sun,sun.target,hemi,ambient);")
 rep("sun.intensity=2.3*day;scene.background.setRGB(.48*day,.63*day,.76*day);","sun.intensity=2.8*day;hemi.intensity=1.35+day*.85;ambient.intensity=.35+day*.45;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.24+.76*day;scene.background.setRGB(.42*day,.61*day,.79*day);")
