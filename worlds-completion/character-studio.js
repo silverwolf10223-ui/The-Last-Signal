@@ -15,7 +15,7 @@ function studio(){
  async function preview(){
   const request=++revision;if(running){again=true;return;}running=true;
   note.textContent='Rendering local 3D model…';
-  try{const current=NFOptions.character(),id=current.avatar;const data=await NFRealistic.preview(id,document.createElement('canvas'),{...current,appearance:A.preset(s),morphs:A.morphValues(s,id),variants:A.variants(s,id),hairShape:A.hairShape(s,id),facialHair:A.facialHair(s,id),marks:A.marks(s,id),condition:A.condition(s),wardrobe:A.wardrobe(s),wardrobeColor:A.wardrobeColor(s),angle,framing});
+  try{const look=A.playerLook(s),id=look.avatar;const data=await NFRealistic.preview(id,document.createElement('canvas'),{...look,angle,framing});
   if(stage.isConnected&&s===draftSlot&&request===revision){image.src=data;note.textContent='Actual installed model • '+(framing==='face'?'Face':angle===0?'Front':angle===Math.PI?'Back':'Side');}}
   catch(e){if(stage.isConnected)note.textContent='3D preview unavailable; saved portrait retained.';}
   finally{running=false;if(again&&stage.isConnected&&s===draftSlot){again=false;preview();}}
