@@ -849,3 +849,20 @@ anchor='status.actorLOD={animated:0,static:0,marker:0,hidden:0};'
 assert anchor in s
 s=s.replace(anchor,anchor+"status.actorModels=[...entities.entries()].filter(([id,a])=>id!=='player').map(([id,a])=>({id,model:a.model,ready:!!a.body,visible:!!a.body?.visible,tier:a.lodTier,failed:!!a.failed}));",1)
 p.write_text(s)
+
+# Recolor the audited eyeball UV island, not the entire face texture. Preserve original texture and pupil.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function applySkinMarks(model,selected,previous,facial='
+assert anchor in s
+s=s.replace(anchor,"const irisRecords=new WeakMap();function applyIrisColor(model,color,owned=[]){const A=window.WorldAppearance;let changed=0,pixels=0;model.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material],next=mats.slice();for(let i=0;i<mats.length;i++){let m=mats[i];if(!A.irisSupported(m))continue;let r=irisRecords.get(m);if(r?.color===color){pixels+=r.pixels||0;changed+=r.texture?1:0;continue;}if(r){m.map=r.base;r.texture?.dispose();irisRecords.delete(m);m.needsUpdate=true;}if(color==='#ffffff')continue;if(!m.userData.nfOwnedMaterial){m=m.clone();m.userData.nfOwnedMaterial=true;next[i]=m;owned.push(m);}const base=m.map,src=base.image,canvas=document.createElement('canvas');canvas.width=src.width;canvas.height=src.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});try{ctx.drawImage(src,0,0);const data=ctx.getImageData(0,0,canvas.width,canvas.height),n=A.tintIris(data.data,canvas.width,canvas.height,color);if(!n)continue;ctx.putImageData(data,0,0);const tex=base.clone();tex.source=new T.Source(canvas);tex.userData={nfOwnedIris:true};tex.needsUpdate=true;m.map=tex;m.needsUpdate=true;irisRecords.set(m,{base,texture:tex,color,pixels:n});changed++;pixels+=n;}catch{}}o.material=Array.isArray(o.material)?next:next[0];});return {color,changed,pixels};}"+anchor,1)
+anchor='status.appearanceCapabilities=caps;status.appearanceSurfaceMaterials=surface;'
+assert anchor in s
+s=s.replace(anchor,'status.irisColor=applyIrisColor(player.body,p.eyes);'+anchor,1)
+anchor='const skinResult=applySkinMarks(model,options.marks||{},null,options.facialHair||\'original\');for(const q of skinResult.entries)if(!owned.includes(q.mat))owned.push(q.mat);'
+assert anchor in s
+s=s.replace(anchor,anchor+"applyIrisColor(model,options.appearance?.eyes||'#ffffff',owned);",1)
+anchor='for(const m of owned)m.dispose();rr?.dispose();'
+assert anchor in s
+s=s.replace(anchor,"for(const m of owned){if(m.map?.userData?.nfOwnedIris)m.map.dispose();m.dispose();}rr?.dispose();",1)
+p.write_text(s)
