@@ -1961,6 +1961,22 @@
       ],
       "commit": "7df253d2069273288ff860300c1452064f00c9f4",
       "description": "Added equipped-item driven backpack, armor and helmet meshes with owned resource disposal; procedural limb poses on supported rigs for climbing/swimming; clock-dependent sunrise/sunset color, weather fog and indoor lighting. Dedicated high-quality animation clips, realistic bespoke armor models, distant mountain artwork and native device performance remain incomplete. Renderer and regression tests added; full verification pending."
+    },
+    {
+      "ids": [
+        77,
+        103,
+        104,
+        106,
+        107,
+        109,
+        113,
+        114,
+        191,
+        206
+      ],
+      "commit": "d6249255c1230434c562b3047329744bb0c6cbed",
+      "description": "Five themed functional indoor landmark station types with proximity/collision, material or condition gates and persistent service effects; NPC responses grounded in actual nearby danger, injuries, personality, relationship conflict and remembered events, with dialogue persistence. Renderer integration, regression and conversation reload checks added. Full verification pending. No bespoke art or generative conversational AI claimed."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
