@@ -4,3 +4,5 @@ test('daylight, dusk, darkness and bad weather change actual lighting profile; u
 test('animated water surface has bounded weather-sensitive ripple and flow profiles',()=>{const calm=A.water('Clear'),rain=A.water('Rain'),storm=A.water('Storm');assert(storm.amplitude>rain.amplitude&&rain.amplitude>calm.amplitude);assert(storm.speed>calm.speed);for(const weather of ['Clear','Rain','Snow','Storm','Fog',null]){const q=A.water(weather);assert(q.amplitude>0&&q.amplitude<=.3&&q.speed>0&&q.speed<=2);}});
 
 test('fog weather actually reduces visibility outdoors without fogging enclosed interiors',()=>{const clear=A.lighting(12,'Clear'),fog=A.lighting(12,'Fog');assert(fog.fog>clear.fog*4);assert(fog.sunIntensity<clear.sunIntensity);assert.equal(A.lighting(12,'Fog',true).fog,0);});
+
+test('shadow filter settings soften cloud cover and bound the low-memory mode',()=>{const clear=A.shadowProfile('Clear','high'),cloud=A.shadowProfile('Fog','high');assert(cloud.radius>clear.radius);assert.equal(A.shadowProfile('Storm','low').radius,1);assert.equal(A.shadowProfile('Storm','high',.55).quality,'low');assert(clear.bias<0&&clear.normalBias>0);});
