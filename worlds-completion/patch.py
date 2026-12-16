@@ -314,3 +314,8 @@ s=s.replace(anchor,"""let rr;try{rr=new T.WebGLRenderer({canvas,antialias:true,p
 p.write_text(s)
 p=r/'index.html'
 edit(p,'</style>','.nf-preview-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #627a8066;border-radius:8px}.nf-preview-box img{width:160px;height:240px;object-fit:contain;display:block}.nf-preview-box img[hidden]{display:none}.nf-preview-box p{flex-basis:100%}</style>')
+
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="item-art.js"></script><script src="render.js"></script>')
+(r/'item-art.js').write_text((Path('worlds-completion')/'item-art.js').read_text())
+edit(p,'</style>','img.nf-item-art{width:54px;height:54px;object-fit:contain;box-sizing:border-box;padding:4px;border-radius:8px;background:linear-gradient(145deg,#32464a,#172529)}</style>')
