@@ -12,3 +12,4 @@ Run 143 passed all 286+2 tests, 19 browser suites, exact v0.18 migration and pac
 Batch: hair/clothing/eye material profiles, weather-dependent filtered shadows, offline voice selection and refresh, accessible current dialogue and animated avatar menu, denser forest canopies. Verify all before release.
 Record passed run 145, add real model capability inspection and acceptance audit of packaged avatars. Verify remaining asset requirements against evidence; no release.
 Device-test feedback polish: replace stylized solid tree blobs with instanced tapered branch geometry and alpha-tested foliage clusters; distinguish infected and medieval residents by actual materials; compact hub and dialogue UI; verify live rendering. Do not release before checks.
+Genre-specific facade geometry, state-aware NPC goals/trust/routines, and renderer integration checks. Full regression required before publishing.
