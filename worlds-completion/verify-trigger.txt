@@ -5,3 +5,4 @@ Batch: terrain vegetation, mountain silhouettes, fog weather, native morph anima
 Batch: collision-independent movement acceleration, native sprint clip selection, explicit animation fallback, and real creator profile tests.
 Batch: native facial adjustment presets, live morph-weight verification, rural road tracks, asphalt edges, and detailed settlement facades. Full internal regression only.
 Batch: native hair/beard variant handling, creator refresh and navigation repair, distinct procedural footsteps/impact/weather sound envelopes, contextual music changes. Full regression after batch; no release.
+Fix build script quoting, preflight syntax checks, live fresh native CPU/RAM and renderer metrics, measured texture reduction UI verification. Retest creator and audio batch without releasing.
