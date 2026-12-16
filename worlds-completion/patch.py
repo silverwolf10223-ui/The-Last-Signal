@@ -208,3 +208,9 @@ p.write_text(s)
 p=r/'index.html'
 edit(p,'<script src="render.js"></script>','<script src="visual-gear.js"></script><script src="render.js"></script>')
 (r/'visual-gear.js').write_text((Path('worlds-completion')/'visual-gear.js').read_text())
+
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="atmosphere.js"></script><script src="render.js"></script>')
+(r/'atmosphere.js').write_text((Path('worlds-completion')/'atmosphere.js').read_text())
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"sun.intensity=2.8*day;hemi.intensity=1.35+day*.85;ambient.intensity=.35+day*.45;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.24+.76*day;scene.background.setRGB(.42*day,.61*day,.79*day);","""const sky=window.WorldAtmosphere.lighting(st.clock,window.Simulation.init(st.world).weather,!!open);sun.intensity=sky.sunIntensity;sun.color.setRGB(...sky.sun);hemi.intensity=sky.hemi;ambient.intensity=sky.ambient;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.20+.8*sky.day;scene.background.setRGB(...sky.sky);if(!scene.fog||!scene.fog.isFogExp2)scene.fog=new T.FogExp2(scene.background.clone(),sky.fog);scene.fog.color.copy(scene.background);scene.fog.density=sky.fog;status.lighting={day:sky.day,twilight:sky.twilight,fog:sky.fog,sun:sky.sunIntensity};""")
