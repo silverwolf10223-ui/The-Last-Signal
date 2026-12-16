@@ -18,7 +18,7 @@ await poll(k=>NFVisualStatus.facialMorphWeights?.some(q=>q.name===k&&Math.abs(q.
 await page.evaluate(()=>WorldAppearance.resetMorphs(s,NFOptions.character().avatar));
 console.log('PASS native eye-shape morph and actual articulated finger joints');
 // Exercise the real vehicle controls after the original model/scene assertions.
-await poll(()=>NFVisualStatus.survivalVehicles>0);
+await poll(()=>NFVisualStatus.survivalVehicles>0&&NFVisualStatus.vehicleGeometry>0&&NFVisualStatus.elevatedGameplay===true);
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return null;s.enemies=[];Object.assign(s,{x:v.x,z:v.z});return {id:v.id};});assert(car,'A real local survival vehicle must be available');
 await page.getByRole('button',{name:'Vehicle',exact:true}).click();
 await page.getByRole('button',{name:'Search vehicle',exact:true}).click();
