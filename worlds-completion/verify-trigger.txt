@@ -1,1 +1,1 @@
-Next consolidated acceptance: texture budget, local audio, walk/run, background suspension, camera sensitivity, female adult avatar and player personality effects; no release.
+Consolidated acceptance: model texture budget, local audio, walk/run, rendering and audio suspend/resume, camera sensitivity, female adult avatar, player personality, real menu filtering and settings. No public release.
