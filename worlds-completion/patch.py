@@ -1166,3 +1166,21 @@ for name,title in [('atlas.test.cjs','map edge entrances agree with the graph'),
   i=matches[0]
   lines[i]=re.sub(r'(?<![\w.])(-?)(18(?:\.[0-9]+)?|19(?:\.[0-9]+)?)(?![\w.])',lambda m:m[1]+str(float(m[2])+28).removesuffix('.0'),lines[i])
   p.write_text(''.join(lines))
+
+
+# New original layered wardrobe geometry. Preserve existing base garments and animations.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function applyAppearance(player,st){'
+assert anchor in s
+s=s.replace(anchor,(Path('worlds-completion')/'wardrobe-runtime.mjs').read_text()+'\n'+anchor,1)
+anchor='applyAppearance(player,st);updateGear(player,st);'
+assert anchor in s
+s=s.replace(anchor,'applyAppearance(player,st);status.wardrobeLayer=window.WorldAppearance.wardrobe(st);status.wardrobeRendered=applyWardrobe(player.body,status.wardrobeLayer,window.WorldAppearance.condition(st));updateGear(player,st);',1)
+anchor='model.rotation.y=Number.isFinite(options.angle)?options.angle:0;'
+assert anchor in s
+s=s.replace(anchor,anchor+'applyWardrobe(model,options.wardrobe||"none",options.condition||"clean");',1)
+anchor='mixer.stopAllAction();mixer.uncacheRoot(model);'
+assert anchor in s
+s=s.replace(anchor,'clearWardrobe(model);'+anchor,1)
+p.write_text(s)
