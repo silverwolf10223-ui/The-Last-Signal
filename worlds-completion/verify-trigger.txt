@@ -19,3 +19,4 @@ Survival polish: persistent searchable room cabinets, inventory conservation, ph
 Regional survival vehicle crossing with fuel, atlas restrictions and persistent cargo; real NPC native facial expressions; full regression and browser acceptance. No distribution until verified.
 Native eye-shape presets, capability-gated eye color, articulated finger grips and real rendered morph/hand acceptance. Run full regression; do not distribute unverified builds.
 Adaptive planar water reflection render targets, low-quality sky fallback, surface-specific procedural footfalls and no footsteps while driving. Require actual reflection render pass and full regression before distribution.
+Final presentation batch: native starting clothing selection, fabric detail, missing offline voice handling, independent voice assignment and inactive reflection target disposal. Verify actual garment meshes, full gameplay and packaging. No release until verified.
