@@ -29,3 +29,4 @@ Remaining option 20: live asynchronous GPU frame timing with platform capability
 Remaining option 53: per-avatar stubble, goatee and moustache surface styles, capability-gated selection, preview and in-world shader, save validation and restore. Verify full regression and actual rendering; no release.
 Fix browser preview test's CSP-incompatible waitForFunction without changing game security policy. Assert real default facial-hair support and capture shader errors. Re-run full suite.
 Fix real preview helper scope; expand walkable local map from 38x38 to 48x48, pathfinding bounds and minimap, new authored outlying sites across all campaign regions. Run full regression.
+Restore legacy standalone Game movement bound while retaining expanded campaign bounds. Explicitly retire nested world geometry, instance buffers, owned textures, vehicle materials and reflection targets; test repeated real region changes. Verify full regression.
