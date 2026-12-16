@@ -471,3 +471,13 @@ anchor="status.regionalScenery=world.userData.nfScenery||null;"
 assert anchor in s
 s=s.replace(anchor,anchor+"status.vegetationInstances=world.userData.nfVegetation||0;",1)
 p.write_text(s)
+
+# Separate acceleration from collision-limited motion and identify actual animation capabilities.
+p=r/'render.js'
+edit(p,"const requested=Math.hypot(dx,dz),priorMotion=motion;if(requested>.08){const magnitude=Math.min(requested,1,priorMotion+dt*9);dx=dx/requested*magnitude;dz=dz/requested*magnitude;}else{dx=dz=0;}const ox=s.x,oz=s.z;","const command=window.WorldMovement.input(s,dx,dz,dt);dx=command.x;dz=command.z;const ox=s.x,oz=s.z;")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="setMotion(player,view.swing>0?'idle':view.motion>.001?(window.NFOptions?.sprint()&&player.actions.run?'run':'walk'):'idle');"
+assert anchor in s
+s=s.replace(anchor,"const locomotion=window.WorldMovement.locomotionClip(player.actions,view.motion>.001&&!view.swing,window.NFOptions?.sprint());setMotion(player,locomotion.clip);player.action?.setEffectiveTimeScale(locomotion.rate);status.locomotion={clip:locomotion.clip,rate:locomotion.rate,nativeRun:locomotion.nativeRun,available:Object.keys(player.actions)};",1)
+p.write_text(s)
