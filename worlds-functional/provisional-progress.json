@@ -2,9 +2,9 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "7103863191087d844573ab87932047aad8b75c23",
-    "run": 49708028673,
-    "automatedTests": 300,
+    "sha": "c3ddf33a23ef1f3ea2322a070c12fd13b5f1da03",
+    "run": 49709080964,
+    "automatedTests": 305,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
@@ -13,8 +13,8 @@
     "nativeDevice": "v0.22 tested by user; this newer build not tested on device"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 267,
-  "remainingOrPartial": 23,
+  "provisionalImplemented": 270,
+  "remainingOrPartial": 20,
   "requirements": [
     {
       "id": 1,
@@ -465,8 +465,10 @@
     {
       "id": 66,
       "name": "Realistic hair materials",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709080964,
+      "verificationNotes": "Run 152 tested textured native hair materials, actual color changes and reset, and material roughness profiles. Visual realism still subject to device review."
     },
     {
       "id": 67,
@@ -531,8 +533,10 @@
     {
       "id": 77,
       "name": "Detailed furniture and interiors",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709080964,
+      "verificationNotes": "Run 152 verified actual 3D room cabinet geometry, searchable contents, one-time loot transfer and persistent storage, alongside functional furnished landmark interiors."
     },
     {
       "id": 78,
@@ -716,8 +720,10 @@
     {
       "id": 109,
       "name": "Dense forests",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709080964,
+      "verificationNotes": "Run 152 verified actual forest rendering with 52 trees, 18 extra tree placements and 100 ground vegetation instances. Phone performance remains unverified."
     },
     {
       "id": 110,
