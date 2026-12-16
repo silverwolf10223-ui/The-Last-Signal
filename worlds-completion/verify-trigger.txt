@@ -1,1 +1,1 @@
-Retry consolidated verification after correcting the final renderer field-marker insertion anchor. Preserve every gameplay and integration assertion.
+Run 128: prevent startup texture reallocation, throttle explicit texture quality changes, dispose GPU allocation before replacement, retain context-loss diagnostic metrics. Add earned field splint and equipment repair abilities with cooldowns and browser UI checks. Full reconstruction, gameplay, startup, renderer, migration and packaging verification.
