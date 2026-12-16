@@ -387,7 +387,7 @@ assert anchor in s
 s=s.replace(anchor,'applyAppearancePose(player,st);applyFacialMorphs(player,st);movementPose(player,st,n*.001);',1)
 anchor='window.NFRealistic={start,preview:async(id,canvas,options={})=>{'
 assert anchor in s
-s=s.replace(anchor,'window.NFRealistic={start,inspectMorphs:async id=>{const g=await getAsset(id);return [...window.WorldAppearance.collectMorphs(g.scene).keys()];},inspectVariants:async id=>{const g=await getAsset(id),A=window.WorldAppearance,f=A.collectVariants(g.scene);return {hair:A.variantOptions(f,'hair'),beard:A.variantOptions(f,'beard')};},preview:async(id,canvas,options={})=>{',1)
+s=s.replace(anchor,"window.NFRealistic={start,inspectMorphs:async id=>{const g=await getAsset(id);return [...window.WorldAppearance.collectMorphs(g.scene).keys()];},inspectVariants:async id=>{const g=await getAsset(id),A=window.WorldAppearance,f=A.collectVariants(g.scene);return {hair:A.variantOptions(f,'hair'),beard:A.variantOptions(f,'beard')};},preview:async(id,canvas,options={})=>{",1)
 anchor='model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),h=Math.max(.1,b.max.y-b.min.y)'
 assert anchor in s
 s=s.replace(anchor,'A?.applyMorphs(A.collectMorphs(model),options.morphs||{});A?.applyVariants(A.collectVariants(model),options.variants||{});'+anchor,1)
