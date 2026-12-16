@@ -41,7 +41,7 @@ rep("soil:mat(0xffffff,texture('soil',35,35))","soil:mat(0xd1d0bc,texture('soil'
 rep("road:mat(0xb1b2ab,texture('road',3,25)),roadEW:mat(0xb1b2ab,texture('road',25,3))","road:mat(0x969b96,texture('road',3,23)),roadEW:mat(0x969b96,texture('road',23,3))")
 rep("wall:mat(0xd8b9a0,texture('wood',3,2)),roof:mat(0x626769,texture('roof',4,3))","wall:mat(0xe7c9a9,texture('wood',2,2)),roof:mat(0x969b9a,texture('roof',3,2))")
 rep("grass:mat(0x627648,null,{side:T.DoubleSide})","grass:mat(0x71834f,null,{side:T.DoubleSide,emissive:0x26331a,emissiveIntensity:.5})")
-rep("cloth:mat(0xb8ae8e),blue:mat(0x486982)","cloth:mat(0xb8ae8e),blue:mat(0x486982),leafDark:mat(0x354d30,null,{emissive:0x132412,emissiveIntensity:.6}),leafLight:mat(0x58734a,null,{emissive:0x1b2a16,emissiveIntensity:.6}),trim:mat(0xd9ceb0),roadEdge:mat(0x777b67),shadow:new T.MeshBasicMaterial({color:0x172217,transparent:true,opacity:.16,depthWrite:false}),poi:new T.MeshBasicMaterial({color:0xc7b176})")
+rep("cloth:mat(0xb8ae8e),blue:mat(0x486982)","cloth:mat(0xb8ae8e),blue:mat(0x486982),leafDark:mat(0x354d30,null,{emissive:0x132412,emissiveIntensity:.6}),leafLight:mat(0x58734a,null,{emissive:0x1b2a16,emissiveIntensity:.6}),trim:mat(0xd9ceb0),roadEdge:mat(0x505747),shadow:new T.MeshBasicMaterial({color:0x172217,transparent:true,opacity:.16,depthWrite:false}),poi:new T.MeshBasicMaterial({color:0xc7b176})")
 rep("renderer.toneMappingExposure=1.18","renderer.toneMappingExposure=1.12")
 rep("scene.add(sun,sun.target,new T.HemisphereLight(0xbdd5ee,0x686248,1.7));","const hemi=new T.HemisphereLight(0xe4efff,0x9b987b,2.0),ambient=new T.AmbientLight(0xffffff,.6);scene.add(sun,sun.target,hemi,ambient);")
 rep("sun.intensity=2.3*day;scene.background.setRGB(.48*day,.63*day,.76*day);","sun.intensity=2.8*day;hemi.intensity=1.35+day*.85;ambient.intensity=.35+day*.45;for(const m of Object.values(materials))if(m.emissiveMap)m.emissiveIntensity=.24+.76*day;scene.background.setRGB(.42*day,.61*day,.79*day);")
@@ -85,7 +85,7 @@ s=s[:a]+"""for(const [x,z,h,y] of trees){cylinder(world,materials.timber,x,h*.27
 rep("if(!L.urban)for(let i=-18;i<18;i+=2)","if(!L.urban)for(let i=-18;i<18;i+=2)")
 rep("wheel.rotation.z=Math.PI/2;}}}","""wheel.rotation.z=Math.PI/2;}}
  // Road shoulders and small roadside objects add detail without obstructing navigation.
- for(const side of [-1,1]){box(world,materials.roadEdge,side*1.79,.012,0,.42,.015,39);box(world,materials.roadEdge,0,.014,-4+side*1.90,39,.015,.42);}
+ for(const side of [-1,1]){if(L.urban){box(world,materials.roadEdge,side*1.79,.012,0,.29,.015,39);if(!L.wet)box(world,materials.roadEdge,0,.014,-4+side*1.90,39,.015,.29);}else for(let k=-16;k<=16;k+=4){const w=.19+.12*(.5+.5*Math.sin(k*1.31+side));if(Math.abs(k+4)>3)box(world,materials.roadEdge,side*(1.81+w*.15),.012,k,w,.012,3.7);if(Math.abs(k)>3&&(!L.wet||k<3))box(world,materials.roadEdge,k,.014,-4+side*(1.88+w*.15),3.7,.012,w);}}
  for(const b of L.buildings){const x=b.x+b.w/2+.55,z=b.z-b.d/2-.42;for(let j=0;j<3;j++){const dx=x+j*.29;box(world,materials.timber,dx,.20,z,.30,.35,.55);box(world,materials.trim,dx,.39,z,.31,.04,.56);}if(!L.urban){cylinder(world,materials.metal,b.x-b.w/2-.45,.38,b.z-b.d/2,.23,.76,.23);box(world,materials.timber,b.x-b.w/2-.6,.09,b.z-b.d/2-.55,.9,.16,.52);}}
  batchStatic(world);
  }""")
