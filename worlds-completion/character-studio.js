@@ -2,7 +2,9 @@
 (()=>{
 const A=WorldAppearance,avatars=['ethan','emma','hannah','andre','carlos','mei','priya','leo','mia','noah'],titleCase=x=>x[0].toUpperCase()+x.slice(1);
 const legacy=window.NFCreator;
+function pending(){return s.world.characterSetupComplete===false;}
 function studio(){
+ if(!pending()){toast('Character setup is already complete for this adventure.');return;}
  const p=panel('Character studio'),c=NFOptions.character(),draftSlot=s,skin=A.get(s);p.classList.add('nf-studio');
  const cleanup=()=>p.classList.remove('nf-studio');const exit=fn=>{cleanup();fn();};
  const shell=document.createElement('div');shell.className='nf-studio-shell';p.append(shell);
@@ -42,12 +44,31 @@ function studio(){
   else if(tab==='Presets'){const key='nightfall.worlds.studio.preset.v1';action(body,'Save studio preset',()=>{try{localStorage.setItem(key,JSON.stringify({character:A.characterPreset(c),appearance:A.preset(s),condition:A.condition(s),wardrobe:A.wardrobe(s),wardrobeColor:A.wardrobeColor(s)}));note.textContent='Studio preset saved.';}catch{note.textContent='Preset not saved.';}});action(body,'Load studio preset',()=>{try{const x=JSON.parse(localStorage.getItem(key));if(!A.characterPreset(x.character)||!A.valid({world:{appearance:x.appearance,clothingCondition:x.condition,wardrobeLayer:x.wardrobe,wardrobeColor:x.wardrobeColor}}))throw Error();A.applyCharacterPreset(s,x.character);A.applyPreset(s,x.appearance);A.setCondition(s,x.condition);A.setWardrobe(s,x.wardrobe||'none');A.setWardrobeColor(s,x.wardrobeColor||'original');save();exit(studio);}catch{note.textContent='No compatible studio preset.';}});action(body,'Reset proportions and weathering',()=>{change(()=>{c.height=c.build=1;A.applyPreset(s,A.defaults);A.setCondition(s,'clean');A.setWardrobe(s,'none');A.setWardrobeColor(s,'original');});renderTab();});}
  }
  for(const name of ['Character','Body','Outfit','Appearance','Hair & marks','Presets'])action(tabs,name,()=>{tab=name;renderTab();});
- const footer=document.createElement('div');footer.className='nf-studio-footer';p.append(footer);action(footer,'Advanced appearance',()=>exit(()=>window.NFAdvancedAppearance()));action(footer,'Classic creator',()=>exit(legacy));action(footer,'Return to menu',()=>exit(()=>hub(true)));const start=action(footer,'Apply and enter world',()=>{if(save())exit(closePanel);});start.className='primary';
+ const footer=document.createElement('div');footer.className='nf-studio-footer';p.append(footer);action(footer,'Advanced appearance',()=>exit(()=>window.NFAdvancedAppearance()));action(footer,'Classic creator',()=>exit(legacy));action(footer,'Return to menu',()=>exit(()=>hub(true)));const start=action(footer,'Apply and enter world',()=>{s.world.characterSetupComplete=true;if(save())exit(closePanel);else s.world.characterSetupComplete=false;});start.className='primary';
  renderTab();inspect();preview();
 }
 window.NFCharacterStudio=studio;
 // Keep the classic creator accessible for existing workflows.
-const oldHub=hub;hub=function(main=false){oldHub(main);const grid=$('panel').querySelector('.hub-grid');if(grid)grid.prepend(cardButton('Character studio','3D preview, outfits, body and appearance',studio));};
+const oldHub=hub;hub=function(main=false){oldHub(main);const grid=$('panel').querySelector('.hub-grid');if(grid&&pending())grid.prepend(cardButton('Character studio','Complete initial character setup',studio));prune();};
 const oldPanel=panel;panel=function(title){const p=oldPanel(title);p.classList.remove('nf-studio');return p;};
+
+// All normal entry routes go through the initial studio. Legacy unmarked saves are already established.
+window.NFCharacterSetupPending=pending;
+const oldClose=closePanel;
+closePanel=function(){
+ if(pending()&&!saveBlocked&&!s.dead){if(!$('panel').classList.contains('nf-studio'))studio();return;}
+ oldClose();
+};
+const advanced=window.NFAdvancedAppearance;
+window.NFAdvancedAppearance=function(){if(pending())advanced();else toast('Character setup is already complete.');};
+window.NFCreator=function(){if(pending())legacy();else toast('Character setup is already complete.');};
+function prune(){
+ if(pending())return;
+ const p=$('panel');for(const b of p.querySelectorAll('button')){
+  const label=b.querySelector('strong')?.textContent||b.textContent;
+  if(/^(Character studio|Character creator|Advanced appearance|Classic creator|Create your character)$/i.test(label.trim()))b.remove();
+ }
+}
+new MutationObserver(prune).observe($('panel'),{childList:true,subtree:true});
 hub(true);
 })();
