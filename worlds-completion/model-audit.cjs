@@ -6,7 +6,7 @@ async function poll(fn,arg,timeout=65000){const end=Date.now()+timeout;while(Dat
 await poll(()=>window.NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady);
 await poll(()=>NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.architecture>0&&NFVisualStatus.regionalScenery.landmarkDetails>0&&NFVisualStatus.buildingFinishes?.length>0&&NFVisualStatus.actorLooks?.some(a=>a.kind==='survivor'&&a.materials>0),null,20000);
 await poll(()=>NFVisualStatus.residentExpressions?.some(q=>q.targets>0),null,20000);
-console.log('PASS organic trees and actual survivor material profile',JSON.stringify(await page.evaluate(()=>({trees:NFVisualStatus.organicTrees,actors:NFVisualStatus.actorLooks}))));
+await poll(()=>NFVisualStatus.actorModels?.some(q=>q.id.startsWith('npc:')&&q.ready&&q.visible),null,25000);assert(await page.evaluate(()=>NFVisualStatus.actorModels.every(q=>!q.ready||typeof q.model==='string')));console.log('PASS real resident models loaded and visible');console.log('PASS organic trees and actual survivor material profile',JSON.stringify(await page.evaluate(()=>({trees:NFVisualStatus.organicTrees,actors:NFVisualStatus.actorLooks}))));
 await page.screenshot({path:'../output/Device-Polish-World.png'});
 const report=await page.evaluate(async()=>{const out={};for(const id of ['ethan','emma','hannah','andre','carlos','mei','priya','leo','mia','noah']){try{out[id]=await NFRealistic.inspectCapabilities(id);}catch(e){out[id]={error:String(e)};}}return out;});
 console.log('PACKAGED AVATAR CAPABILITIES',JSON.stringify(report));assert(report.ethan?.triangles>0&&report.emma?.triangles>0,'Default adult avatar assets must contain real geometry');
