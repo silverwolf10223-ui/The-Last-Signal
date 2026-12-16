@@ -1171,7 +1171,7 @@ for name,title in [('atlas.test.cjs','map edge entrances agree with the graph'),
 # New original layered wardrobe geometry. Preserve existing base garments and animations.
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
-anchor='function applyAppearance(player,st){'
+anchor='function start(api){'
 assert anchor in s
 s=s.replace(anchor,(Path('worlds-completion')/'wardrobe-runtime.mjs').read_text()+'\n'+anchor,1)
 anchor='applyAppearance(player,st);updateGear(player,st);'
