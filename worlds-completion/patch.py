@@ -540,3 +540,15 @@ anchor='assets.clear();renderer.dispose();renderer.forceContextLoss();canvas.rem
 assert anchor in s
 s=s.replace(anchor,"const freed=new WeakSet(),release=o=>{if(o&&typeof o.dispose==='function'&&!freed.has(o)){freed.add(o);o.dispose();}};window.WorldPerformance.retireCache(assets,assetQueue,g=>{g?.scene?.traverse(o=>{if(o.isSkinnedMesh)release(o.skeleton);if(o.isMesh){release(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material])){for(const v of Object.values(m||{}))if(v?.isTexture)release(v);release(m);}}});}).catch(()=>{});renderer.dispose();renderer.forceContextLoss();canvas.remove()",1)
 p.write_text(s)
+
+# Give walk-only rigs actual additional sprint limb articulation, plus a small damped turning lean.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const pose=V.pose(st,phase);status.movementPose=pose?.mode||'normal';"
+assert anchor in s
+s=s.replace(anchor,"const pose=V.pose(st,phase)||(!view.paused&&view.motion>.01&&!view.swing&&window.NFOptions?.sprint()&&!a.actions.run?V.runPose(phase):null);status.movementPose=pose?.mode||'normal';",1)
+# The body tilt is separate from the movement heading and does not change collision or position.
+anchor='movementPose(player,st,n*.001);status.weaponAnimation=null;'
+assert anchor in s
+s=s.replace(anchor,"movementPose(player,st,n*.001);if(player.body){const heading=player.root.rotation.y,V=window.WorldVisualGear;const target=view.motion>.01&&!view.paused?V.turningLean(player.nfLastHeading??heading,heading,dt):0;player.nfLastHeading=heading;player.nfLean=(player.nfLean||0)+(target-(player.nfLean||0))*Math.min(1,dt*12);player.body.rotation.z=player.nfLean;status.turningLean=player.nfLean;}status.weaponAnimation=null;",1)
+p.write_text(s)
