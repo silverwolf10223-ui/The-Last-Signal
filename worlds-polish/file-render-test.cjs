@@ -6,6 +6,8 @@ await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.ht
 await page.getByRole('button',{name:'Continue adventure'}).click();
 let st;for(let i=0;i<65;i++){st=await page.evaluate(()=>window.NFVisualStatus);if(st?.state==='Asset renderer active'&&st.nearbyReady&&!(await page.locator('#nf-startup').isVisible()))break;await page.waitForTimeout(1000)}
 assert.equal(st?.state,'Asset renderer active',JSON.stringify(st));assert(st.nearbyReady,JSON.stringify(st));assert(Object.keys(st.textures||{}).length>=5);assert(Object.values(st.textures).every(x=>x==='ready'),JSON.stringify(st.textures));assert(st.nearbyModelCount>=1,'Primary NPC is not a real model');assert.equal(bad.length,0,bad.join(';'));
+assert(st.preloadComplete===true&&st.preload?.ready===st.preload?.total&&st.preload.total>=5,JSON.stringify(st.preload));assert.equal(st.assetQueue.active,0);assert.equal(st.assetQueue.queued,0);assert.equal(await page.evaluate(()=>window.NFAssetGate),false);
+const prepared=st.assetQueue.total;await page.evaluate(()=>{s.enemies=[];});await page.keyboard.down('w');await page.waitForTimeout(900);await page.keyboard.up('w');await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>NFVisualStatus.assetQueue.total),prepared,'Gameplay movement must not initiate a new model load');assert.equal(await page.evaluate(()=>NFVisualStatus.state),'Asset renderer active');console.log('PASS all campaign rigs and textures prepared before gameplay; movement starts no model loads');
 await page.screenshot({path:'../output/Daylight-Gameplay.png'});
 console.log('PASS local file URL: actual textured terrain and nearby NPC',JSON.stringify(st));
 await page.getByRole('button',{name:'Pause menu',exact:true}).click();
