@@ -630,7 +630,7 @@ p=r/'immersion.js'
 edit(p,'function move(s,x,z,dt){','function move(s,x,z,dt){if(root.WorldVehicles?.drive(s,x,z,dt))return;')
 p=r/'expansion.js'
 edit(p,"if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');","if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');if(root.WorldVehicles&&!root.WorldVehicles.valid(x))throw Error('Invalid survival vehicles.');")
-p=r/'interface.js'
+p=r/'render.js'
 s=p.read_text()
 # Do not accidentally transport a parked car using the walking travel menu.
 if 'function travel(i){' in s:s=s.replace('function travel(i){','function travel(i){if(window.WorldVehicles?.driver(s)){toast("Park and exit before regional travel.");return false;}',1)
@@ -643,4 +643,18 @@ s=s.replace(anchor,"function survivalVehicleModels(st,open,L){const V=window.Wor
 anchor='renderer.render(scene,camera);status.completedFrames='
 assert anchor in s
 s=s.replace(anchor,"survivalVehicleModels(st,open,L);if(player.body)player.body.visible=!window.WorldVehicles?.driver(st);renderer.render(scene,camera);status.completedFrames=",1)
+p.write_text(s)
+
+# Actual searchable storage cabinets in existing building interiors.
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="containers.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="containers-ui.js"></script></body>')
+for n in ['containers.js','containers-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=r/'expansion.js'
+edit(p,"if(root.WorldVehicles&&!root.WorldVehicles.valid(x))throw Error('Invalid survival vehicles.');","if(root.WorldVehicles&&!root.WorldVehicles.valid(x))throw Error('Invalid survival vehicles.');if(root.WorldContainers&&!root.WorldContainers.valid(x))throw Error('Invalid room containers.');")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='batchStatic(world);world.userData.nfVegetation=0;'
+assert anchor in s
+s=s.replace(anchor,"const cabinet=open&&window.WorldContainers?.location(state,open);if(cabinet){const q=cabinet;box(world,materials.timber,q.x,q.y,q.z,q.w,q.h,q.d);for(const side of [-1,1]){box(world,materials.trim,q.x+q.w*.53,q.y,q.z+side*q.d*.25,.035,q.h-.10,q.d*.44);box(world,materials.metal,q.x+q.w*.62,q.y,q.z+side*.07,.055,.035,.025);}world.userData.nfCabinet=true;}else world.userData.nfCabinet=false;"+anchor,1)
 p.write_text(s)
