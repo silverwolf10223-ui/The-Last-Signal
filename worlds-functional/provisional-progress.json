@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "2a224917fbfd9f1da4acb1f9cc807b904dad054e",
-    "run": 49687268044,
-    "automatedTests": 258,
+    "sha": "0a8d050d1fe4ffb89016ce7cb49a5bc4969e557f",
+    "run": 49694433473,
+    "automatedTests": 267,
     "graphicsTests": 2,
     "browserIntegration": "passed: 18 suites",
     "migration": "passed",
-    "packageValidation": "passed native streaming extractor and checksums",
-    "artifactRetention": "failed: GitHub Actions storage quota",
+    "packageValidation": "passed native streaming extractor and all manifest checksums",
+    "artifactRetention": "failed: GitHub Actions artifact storage quota",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 223,
-  "remainingOrPartial": 67,
+  "provisionalImplemented": 241,
+  "remainingOrPartial": 49,
   "requirements": [
     {
       "id": 1,
@@ -81,8 +81,10 @@
     {
       "id": 10,
       "name": "Adjustable texture quality",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Actual low texture filter and anisotropy verified in renderer; decode-time budget separately pending."
     },
     {
       "id": 11,
@@ -156,8 +158,10 @@
     {
       "id": 22,
       "name": "Natural walking animations",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Real loaded Walk and Idle clips observed in touch movement and stop acceptance."
     },
     {
       "id": 23,
@@ -318,26 +322,34 @@
     {
       "id": 47,
       "name": "Hair color selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Actual hair mesh material tint changes and resets in rendered scene."
     },
     {
       "id": 48,
       "name": "Skin tone selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Actual skin mesh material tint changes and resets in rendered scene."
     },
     {
       "id": 49,
       "name": "Height adjustment",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Rendered avatar height scale responds to selected setting."
     },
     {
       "id": 50,
       "name": "Body build adjustment",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Rendered avatar build scale responds to selected setting."
     },
     {
       "id": 51,
@@ -348,8 +360,10 @@
     {
       "id": 52,
       "name": "Body proportion customization",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Supported skeletal proportions applied and measured; not full anatomical morphing."
     },
     {
       "id": 53,
@@ -562,8 +576,10 @@
     {
       "id": 92,
       "name": "Realistic difficulty progression",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Ordinary attacks and pursuit scale with level and region, with capped expedition scaling."
     },
     {
       "id": 93,
@@ -594,8 +610,10 @@
     {
       "id": 97,
       "name": "Unlockable gameplay mechanics",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Earned field medicine and equipment repair tested through perks, resources, stamina and cooldowns."
     },
     {
       "id": 98,
@@ -624,8 +642,10 @@
     {
       "id": 104,
       "name": "Abandoned cities",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Explorable abandoned-city regional layouts, themed facades, accessible landmarks and physical field routes; reused procedural assets."
     },
     {
       "id": 105,
@@ -638,20 +658,26 @@
     {
       "id": 106,
       "name": "Explorable hospitals",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Enterable hospital-themed landmark with actual clinic interaction, regional route and distinct facade; not a bespoke hospital model."
     },
     {
       "id": 107,
       "name": "Abandoned military outposts",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Military-themed explorable outposts with reachable landmarks and field routes; procedural assets."
     },
     {
       "id": 108,
       "name": "Mountain regions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Mountain terrain, regional landmarks and route marker verified in renderer."
     },
     {
       "id": 109,
@@ -662,14 +688,18 @@
     {
       "id": 110,
       "name": "Lakes and rivers",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Wet-region river/lake geography, swimming, fishing and animated water verified; limited local map scale."
     },
     {
       "id": 111,
       "name": "Swamps and wetlands",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Wetland regional layout, field routes, water and terrain mechanics verified."
     },
     {
       "id": 112,
@@ -682,14 +712,18 @@
     {
       "id": 113,
       "name": "Industrial complexes",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Industrial-themed regional layouts, service stations and field routes; procedural assets."
     },
     {
       "id": 114,
       "name": "Abandoned farms",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Farm-themed region and physical field routes with farm-specific scenery; procedural assets."
     },
     {
       "id": 115,
@@ -1393,8 +1427,10 @@
     {
       "id": 224,
       "name": "Long branching main storylines",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49694433473,
+      "verificationNotes": "Three nine-stage campaigns, nine endings and distinct six-chapter follow-up arcs; branch choice changes subsequent objective and persists."
     },
     {
       "id": 225,
@@ -1897,8 +1933,6 @@
         57,
         59,
         77,
-        92,
-        97,
         139,
         140,
         220,
@@ -1926,25 +1960,12 @@
     },
     {
       "ids": [
-        10,
         20,
         45,
-        47,
-        48,
         51,
-        52,
         101,
         103,
-        104,
-        106,
-        107,
-        108,
-        109,
-        110,
-        111,
-        113,
-        114,
-        224
+        109
       ],
       "commit": "9fc5b7a4b06aec40706638932e3986d32f3dad12",
       "description": "Fourth integrated batch: region-themed enterable landmark layouts and persistent hidden caches; nine ending-dependent three-chapter follow-up arcs; validated skin/hair/eye tint, proportions and reusable appearance presets with renderer capability reporting; texture filtering options and geometry/texture counts. These are candidate areas, not complete requirements: existing local boundary sizes unchanged, interiors reuse building assets, no dedicated underground geography, campaign extensions are short modular arcs, no new face/hair/tattoo/scar models, and GPU utilization unavailable. All final verification remains unrun. Also corrected earlier relationship integration control flow.",
@@ -1978,12 +1999,7 @@
       "ids": [
         77,
         103,
-        104,
-        106,
-        107,
-        109,
-        113,
-        114
+        109
       ],
       "commit": "d6249255c1230434c562b3047329744bb0c6cbed",
       "description": "Five themed functional indoor landmark station types with proximity/collision, material or condition gates and persistent service effects; NPC responses grounded in actual nearby danger, injuries, personality, relationship conflict and remembered events, with dialogue persistence. Renderer integration, regression and conversation reload checks added. Full verification pending. No bespoke art or generative conversational AI claimed."
@@ -1992,9 +2008,7 @@
       "ids": [
         4,
         71,
-        72,
-        110,
-        111
+        72
       ],
       "commit": "302b246d424799640c1ad8c066fc9a493e899d00",
       "description": "Added per-save shadow map detail and hardware/load caps, solid-object 3D camera ray clearance including constructed barriers, disposal of owned gear geometry and cloned materials, lightweight wet-region animated shader reflecting sky color with weather-dependent ripples, and actual shadow/swimming/water browser checks. Full verification pending. No scene-geometry reflection or physical device memory leak guarantee claimed."
@@ -2002,16 +2016,10 @@
     {
       "ids": [
         45,
-        47,
-        48,
-        49,
-        50,
         51,
-        52,
         56,
         57,
         220,
-        224,
         294,
         297
       ],
@@ -2037,22 +2045,12 @@
     },
     {
       "ids": [
-        10,
         16,
         43,
         44,
         64,
-        92,
         103,
-        104,
-        106,
-        107,
-        108,
         109,
-        110,
-        111,
-        113,
-        114,
         140,
         293
       ],
@@ -2063,12 +2061,24 @@
       "ids": [
         1,
         4,
-        10,
-        16,
-        97
+        16
       ],
       "commit": "764aa1e5a6a374182c397a8f3809005b792c4a69",
       "description": "Run 127 compiled and passed all 264 regression tests but lost WebGL context during startup. Deferred texture resizing until active gameplay, limited to one changed color texture per refresh, and disposed previous GPU allocation before source replacement; recorded context loss diagnostics. Added earned physician and engineer field abilities with resource, stamina, danger and cooldown gates plus unit and real UI checks. Run 128 failed Python quoting before compilation; corrected in run 129 trigger. No claim of successful startup or native memory verification until evidence is available."
+    },
+    {
+      "ids": [
+        16,
+        14,
+        23,
+        293,
+        294,
+        295,
+        296,
+        297
+      ],
+      "commit": "4cd8ab16741b807c285d0e499d7d1665f64c35c5",
+      "description": "Decode-time model texture budget and real audio playback counters, with additional browser acceptance being prepared. No native performance or sound quality claim."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
