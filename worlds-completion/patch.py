@@ -692,3 +692,26 @@ anchor='survivalVehicleModels(st,open,L);if(player.body)player.body.visible=!win
 assert anchor in s
 s=s.replace(anchor,"if(player.body&&!view.paused){const id=window.Catalog.state(st).equipped.weapon;applyFingerGrip(player,status.weaponAnimation?.mode==='reload'?'reload':view.swing>0?(id?'weapon':'fist'):id?'weapon':'relaxed');}"+anchor,1)
 p.write_text(s)
+
+# Render a bounded, periodically refreshed planar reflection of the actual world. Low presets retain sky-only water.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='fogDensity:{value:.009}},vertexShader:'
+assert anchor in s
+s=s.replace(anchor,'fogDensity:{value:.009},reflectionMap:{value:null},reflectionMatrix:{value:new T.Matrix4()},reflectionStrength:{value:0}},vertexShader:',1)
+anchor='uniform float fogDensity; varying vec3 surface;'
+assert anchor in s
+s=s.replace(anchor,'uniform float fogDensity; uniform sampler2D reflectionMap; uniform mat4 reflectionMatrix; uniform float reflectionStrength; varying vec3 surface;',1)
+anchor='vec3 col=mix(base,sky*.85,fresnel);'
+assert anchor in s
+s=s.replace(anchor,'vec3 reflected=sky*.85;if(reflectionStrength>0.0){vec4 clip=reflectionMatrix*vec4(surface,1.0);vec2 uv=clip.xy/max(.0001,clip.w)*.5+.5+normal.xz*.013;float inside=step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0)*step(.0001,clip.w);reflected=mix(reflected,texture2D(reflectionMap,clamp(uv,0.0,1.0)).rgb,reflectionStrength*inside);}vec3 col=mix(base,reflected,fresnel);',1)
+anchor='world.userData.nfWater=water;'
+assert anchor in s
+s=s.replace(anchor,anchor+"water.addEventListener('removed',()=>{water.userData.nfReflection?.target.dispose();water.userData.nfReflection=null;});",1)
+anchor='function survivalVehicleModels(st,open,L){'
+assert anchor in s
+s=s.replace(anchor,"function refreshReflection(water,n,preset,load){const u=water.material.uniforms,b=window.WorldAtmosphere.reflectionBudget(preset,load);status.reflectionResolution=0;if(!b.size){u.reflectionStrength.value=0;return;}let r=water.userData.nfReflection;if(!r||r.size!==b.size){r?.target.dispose();r={size:b.size,last:-Infinity,target:new T.WebGLRenderTarget(b.size,b.size,{depthBuffer:true,stencilBuffer:false}),camera:camera.clone()};water.userData.nfReflection=r;}status.reflectionResolution=b.size;if(n-r.last<b.interval){u.reflectionStrength.value=1;return;}const h=water.position.y,cam=r.camera,look=new T.Vector3();camera.getWorldDirection(look);cam.copy(camera,false);cam.position.copy(camera.position);cam.position.y=2*h-cam.position.y;look.y=-look.y;cam.up.set(0,-1,0);cam.lookAt(cam.position.clone().add(look));cam.updateMatrixWorld(true);u.reflectionMatrix.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);const prev=renderer.getRenderTarget(),clip=renderer.clippingPlanes,visible=water.visible,shadow=renderer.shadowMap.autoUpdate;try{water.visible=false;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-h)];renderer.setRenderTarget(r.target);renderer.clear();renderer.render(scene,cam);u.reflectionMap.value=r.target.texture;u.reflectionStrength.value=1;r.last=n;status.reflectionFrames=(status.reflectionFrames||0)+1;}catch(e){u.reflectionStrength.value=0;status.reflectionError=String(e);}finally{water.visible=visible;renderer.clippingPlanes=clip;renderer.shadowMap.autoUpdate=shadow;renderer.setRenderTarget(prev);}}"+anchor,1)
+anchor='status.waterWaveAmplitude=profile.amplitude;}else status.waterWaveAmplitude=0;'
+assert anchor in s
+s=s.replace(anchor,'status.waterWaveAmplitude=profile.amplitude;refreshReflection(water,n,g.preset,loadFactor);}else{status.waterWaveAmplitude=0;status.reflectionResolution=0;}',1)
+p.write_text(s)
