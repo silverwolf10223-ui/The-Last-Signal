@@ -2,16 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "b2b4f6afea957ca0e78d78d5b2e79f27317bd2c1",
-    "run": 49617030335,
-    "automatedTests": 227,
-    "browserIntegration": "passed",
+    "sha": "dfd03507c512e94800cd2775dfcff9cf1109d721",
+    "run": 49679092510,
+    "automatedTests": 237,
+    "graphicsTests": 2,
+    "browserIntegration": "passed: 17 suites",
     "migration": "passed",
+    "packageValidation": "passed (native streaming extractor at 32 MiB heap and all asset checksums)",
+    "artifactRetention": "failed: GitHub Actions artifact storage quota",
     "nativeDevice": "not verified"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 182,
-  "remainingOrPartial": 108,
+  "provisionalImplemented": 191,
+  "remainingOrPartial": 99,
   "requirements": [
     {
       "id": 1,
@@ -923,8 +926,10 @@
     {
       "id": 159,
       "name": "Realistic recovery times",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 160,
@@ -1235,14 +1240,18 @@
     {
       "id": 210,
       "name": "Adult romance progression",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 211,
       "name": "Slow-burn relationship development",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 212,
@@ -1288,14 +1297,18 @@
     {
       "id": 218,
       "name": "Adult marriage system",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 219,
       "name": "Shared homes with partners",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 220,
@@ -1355,14 +1368,18 @@
     {
       "id": 229,
       "name": "Character-specific side stories",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 230,
       "name": "Faction questlines",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 231,
@@ -1394,8 +1411,10 @@
     {
       "id": 235,
       "name": "Companion backstory missions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 236,
@@ -1667,8 +1686,10 @@
     {
       "id": 279,
       "name": "Unique legendary quests",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49679092510,
+      "verificationNotes": "Passed integrated automated and browser verification; physical Android acceptance remains outstanding."
     },
     {
       "id": 280,
@@ -1810,14 +1831,7 @@
     {
       "ids": [
         191,
-        206,
-        210,
-        211,
-        218,
-        219,
-        229,
-        230,
-        235
+        206
       ],
       "commit": "2aabf2f93e97f1c09e1d34b35db37a0f0b500982",
       "description": "Integrated development batch: player/NPC relationship progression, personal goals, regional faction disputes and influence, rescue missions, custom markers, save naming, seasonal migration. Candidate requirements include partial implementations. Not verified, some require further integration; no automatic per-commit testing. Explicit final verification trigger only.",
@@ -1839,7 +1853,6 @@
         242,
         248,
         278,
-        279,
         284,
         293,
         294,
@@ -1857,7 +1870,6 @@
         31,
         32,
         33,
-        159,
         161,
         201,
         281,
@@ -1913,11 +1925,6 @@
       "ids": [
         191,
         206,
-        218,
-        219,
-        229,
-        230,
-        235,
         248
       ],
       "commit": "c0e106d9057c6cdae3d6d15af6cc2c8acec907d8",
@@ -1927,13 +1934,6 @@
       "ids": [
         191,
         206,
-        210,
-        211,
-        218,
-        219,
-        229,
-        230,
-        235,
         248
       ],
       "commit": "2d175013fe3b06a5543284d1da10e14cce4c7d5a",
@@ -1941,12 +1941,19 @@
     },
     {
       "ids": [
-        27,
-        279,
         140
       ],
       "commit": "ddb4cf735fedd5ba35dad6d9a7b64b2dc276aa7d",
       "description": "Sprint state synchronization fixes following browser failures in runs 49673584024 and 49675993292. Three genre-specific legendary quest arcs, two artifact prerequisites, cross-region investigation, material deliveries, guardian combat, once-per-save legendary reward; tests added. Full verification required; do not certify as complete until test run passes."
+    },
+    {
+      "ids": [
+        105,
+        112,
+        278
+      ],
+      "commit": "df6d3ab5cad1f8196d6341f0146c2ce05faf580a",
+      "description": "Six separate underground chamber interiors across the three campaigns, physical lockable corridors, location-gated mechanisms and material/stamina/injury choices, persistent rewards, surface transitions, collision and save validation, plus browser integration. Verification pending; no underground combat or fully handcrafted bespoke cave meshes claimed."
     }
   ],
   "verificationPolicy": "Batch implementation followed by a consolidated test suite triggered through worlds-completion/verify-trigger.txt, only after completion scope is ready. Physical Android performance and complete feature acceptance remain outstanding."
