@@ -1,0 +1,94 @@
+name: NightFall Worlds verified gameplay screenshots
+on:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['.github/workflows/worlds-preview-158.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: worlds-preview-158
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-functional-completion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2240893b78cb17246ae47c0b0ea1c860ba9734a1
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Recompile the exact previously verified source
+        run: |
+          test "$(git rev-parse HEAD)" = "2240893b78cb17246ae47c0b0ea1c860ba9734a1"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Capture actual game screens from the verified source
+        run: |
+          git fetch --depth=1 origin 092fbe79eadc616c0848cf1ce1eeb14dc0481fe5
+          git show FETCH_HEAD:worlds-completion/preview-capture.cjs > project/preview-capture.cjs
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node preview-capture.cjs
+      - name: Save screenshots in a separate private preview branch
+        run: |
+          mkdir -p worlds-preview
+          cp output/preview/*.png worlds-preview/
+          printf '%s\n' '# Actual NightFall Worlds gameplay screenshots' 'Source: 2240893b78cb17246ae47c0b0ea1c860ba9734a1 (verified run 158). Captured in Chromium using the real renderer at 987x443. Not concept artwork or physical Android performance evidence.' > worlds-preview/README.md
+          for name in 01-world 02-vehicle 03-vehicle-controls 04-interior 05-forest 06-character-creator; do
+            printf '\n## %s\n\n![Actual captured gameplay](%s.png)\n' "$name" "$name" >> worlds-preview/README.md
+          done
+          git config user.name 'NightFall preview'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "worlds-preview-${GITHUB_RUN_ID}"
+          git add -f worlds-preview/
+          git commit -m "Capture verified NightFall Worlds gameplay screenshots"
+          git push origin "HEAD:refs/heads/worlds-preview-${GITHUB_RUN_ID}"
