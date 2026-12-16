@@ -2,19 +2,19 @@
   "schema": 1,
   "source": "Provisional engineering assessment of reconstructed labels only; not final acceptance or verified original Dot wording.",
   "baseline": {
-    "sha": "c3ddf33a23ef1f3ea2322a070c12fd13b5f1da03",
-    "run": 49709080964,
-    "automatedTests": 305,
+    "sha": "a60b364f183f481058108274605a63700687fd66",
+    "run": 49709860685,
+    "automatedTests": 309,
     "graphicsTests": 2,
     "browserIntegration": "passed: 20 suites",
     "migration": "passed",
-    "packageValidation": "passed native streaming extractor and manifest validation",
+    "packageValidation": "passed",
     "artifactRetention": "failed due to GitHub Actions quota",
     "nativeDevice": "v0.22 tested by user; this newer build not tested on device"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 270,
-  "remainingOrPartial": 20,
+  "provisionalImplemented": 273,
+  "remainingOrPartial": 17,
   "requirements": [
     {
       "id": 1,
@@ -320,8 +320,10 @@
     {
       "id": 44,
       "name": "Eye shape customization",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709860685,
+      "verificationNotes": "Run 154 passed actual native eye-wide morph at 0.55 on the selected model, plus selective preset regression."
     },
     {
       "id": 45,
@@ -453,14 +455,18 @@
     {
       "id": 63,
       "name": "Detailed hands and fingers",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709860685,
+      "verificationNotes": "Run 154 passed actual articulated finger joint acceptance (at least 20 recognized joints) and grip angle tests. Fine visual quality remains subject to device review."
     },
     {
       "id": 64,
       "name": "Natural facial expressions",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49709860685,
+      "verificationNotes": "Run 154 passed native resident facial morph acceptance and independent blink, injury and alert expression tests; not full motion-captured expressions."
     },
     {
       "id": 66,
