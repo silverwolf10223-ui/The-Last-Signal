@@ -1176,10 +1176,10 @@ assert anchor in s
 s=s.replace(anchor,(Path('worlds-completion')/'wardrobe-runtime.mjs').read_text()+'\n'+anchor,1)
 anchor='applyAppearance(player,st);updateGear(player,st);'
 assert anchor in s
-s=s.replace(anchor,'applyAppearance(player,st);status.wardrobeLayer=window.WorldAppearance.wardrobe(st);status.wardrobeRendered=applyWardrobe(player.body,status.wardrobeLayer,window.WorldAppearance.condition(st));updateGear(player,st);',1)
+s=s.replace(anchor,'applyAppearance(player,st);status.wardrobeLayer=window.WorldAppearance.wardrobe(st);status.wardrobeRendered=applyWardrobe(player.body,status.wardrobeLayer,window.WorldAppearance.condition(st),window.WorldAppearance.wardrobeColor(st));updateGear(player,st);',1)
 anchor='model.rotation.y=Number.isFinite(options.angle)?options.angle:0;'
 assert anchor in s
-s=s.replace(anchor,anchor+'applyWardrobe(model,options.wardrobe||"none",options.condition||"clean");',1)
+s=s.replace(anchor,anchor+'applyWardrobe(model,options.wardrobe||"none",options.condition||"clean",options.wardrobeColor||"original");',1)
 anchor='mixer.stopAllAction();mixer.uncacheRoot(model);'
 assert anchor in s
 s=s.replace(anchor,'clearWardrobe(model);'+anchor,1)
