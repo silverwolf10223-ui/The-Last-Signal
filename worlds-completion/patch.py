@@ -1184,3 +1184,15 @@ anchor='mixer.stopAllAction();mixer.uncacheRoot(model);'
 assert anchor in s
 s=s.replace(anchor,'clearWardrobe(model);'+anchor,1)
 p.write_text(s)
+
+
+# Higher-detail studio preview, without increasing the live world resolution.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='sc.background=new T.Color(0x263b42);sc.add(model,new T.HemisphereLight(0xdce8ff,0x675743,2));const light=new T.DirectionalLight(0xffe5ca,2.5);light.position.set(3,4,5);sc.add(light);'
+assert anchor in s,anchor
+s=s.replace(anchor,'sc.background=new T.Color(0x252a27);sc.add(model,new T.HemisphereLight(0xdbe4eb,0x73634d,1.65));const light=new T.DirectionalLight(0xffe6cb,2.4);light.position.set(3,4,5);const rim=new T.DirectionalLight(0xc1d7ee,1.7);rim.position.set(-3,2,-4);sc.add(light,rim);',1)
+anchor='rr.setSize(240,360,false);rr.render(sc,cam);'
+assert anchor in s,anchor
+s=s.replace(anchor,'rr.setSize(360,540,false);rr.toneMapping=T.ACESFilmicToneMapping;rr.toneMappingExposure=1.13;rr.render(sc,cam);',1)
+p.write_text(s)
