@@ -13,8 +13,8 @@
     "nativeDevice": "v0.22 tested by user; newer candidate not tested on physical Android"
   },
   "totalSelected": 290,
-  "provisionalImplemented": 279,
-  "remainingOrPartial": 11,
+  "provisionalImplemented": 280,
+  "remainingOrPartial": 10,
   "requirements": [
     {
       "id": 1,
@@ -334,8 +334,10 @@
     {
       "id": 46,
       "name": "Hair style selection",
-      "provisionalStatus": "remaining-partial-or-unverified",
-      "originalDescriptionVerified": false
+      "provisionalStatus": "implemented-test-backed",
+      "originalDescriptionVerified": false,
+      "verificationRun": 49736820804,
+      "verificationNotes": "Actual existing hair geometry reshape and restore passed in model-audit.cjs. Cropped, fuller-volume and swept shapes, on supported avatars; not new interchangeable hair assets. Full suite unrelated CSP preview polling failure remains under retest."
     },
     {
       "id": 47,
