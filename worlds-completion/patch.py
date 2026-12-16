@@ -380,7 +380,7 @@ p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
 anchor='function applyAppearancePose(player,st){'
 assert anchor in s
-s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(!Object.keys(values).length&&!player.morphTargets)return;if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const key=JSON.stringify(values);if(player.morphKey!==key){player.morphKey=key;A.applyMorphs(player.morphTargets,values);}else for(const [name,slots] of player.morphTargets)if(Object.hasOwn(values,name))for(const q of slots)q.mesh.morphTargetInfluences[q.index]=values[name];status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;}
+s=s.replace(anchor,'''function applyFacialMorphs(player,st){const A=window.WorldAppearance;if(!A||!player.body)return;const avatar=window.NFOptions.character().avatar,values=A.morphValues(st,avatar);if(player.morphBody!==player.body){player.morphBody=player.body;player.morphTargets=A.collectMorphs(player.body);player.morphKey='';}const live=A.expressionWeights(player.morphTargets,values,performance.now()*.001,st.hp);A.applyMorphs(player.morphTargets,live);status.automaticFacialMorphs=Object.keys(live).filter(k=>!Object.hasOwn(values,k)&&live[k]>0).length;status.facialMorphTargets=player.morphTargets.size;status.activeFacialMorphs=[...player.morphTargets.keys()].filter(k=>Object.hasOwn(values,k)).length;}
  '''+anchor,1)
 anchor='applyAppearancePose(player,st);movementPose(player,st,n*.001);'
 assert anchor in s
