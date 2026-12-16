@@ -1,1 +1,1 @@
-Verify interactive themed landmark facilities, collision, resource/condition checks, persistent NPC context conversations and all existing equipment, lighting, dungeon and save integration tests.
+Verify adaptive shadow detail, collision-safe camera, actor-owned resource disposal and weather-responsive water, including actual wet region swimming pose and renderer checks. Run full regression, browser, save migration and package validation.
