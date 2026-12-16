@@ -1,0 +1,138 @@
+name: NightFall Worlds v0.23 device test pre-release
+on:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['.github/workflows/worlds-device-test-023.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: worlds-device-test-023
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-functional-completion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f1320e98bc18e2c262798deb41ff2820b73bc9f
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Recompile exact device-test candidate source
+        run: |
+          test "$(git rev-parse HEAD)" = "0f1320e98bc18e2c262798deb41ff2820b73bc9f"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Obtain verified migration baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download worlds-v0.18-update --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.18-Update.zip' --dir input
+          echo '9f80d5fa02fd4803b2b5add13b8d46906ba3340f1dd99470f5a218147730c7c4  input/NightFall-Worlds-v0.18-Update.zip' | sha256sum -c
+          mkdir -p input/v018
+          unzip -q input/NightFall-Worlds-v0.18-Update.zip -d input/v018
+      - name: Package tested offline update candidate
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('worlds-completion/package-candidate.py')
+          s=p.read_text()
+          assert s.count("'version':old['version']+1")==1
+          p.write_text(s.replace("'version':old['version']+1","'version':23"))
+          PY
+          python worlds-completion/package-candidate.py
+          python - <<'PY'
+          import zipfile,json
+          with zipfile.ZipFile('output/candidate/NightFall-Worlds-Test-Candidate.zip') as z:
+              m=json.loads(z.read('manifest.json'))
+              assert m['game']=='nightfall-worlds' and m['version']==23
+              print('PASS explicit manifest version 23, newer than installed content 22')
+          PY
+          cat >/tmp/VerifyWorlds.java <<'JAVA'
+          import com.nightfall.survival.LargeUpdate;
+          import java.io.*;
+          public class VerifyWorlds { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}System.out.println("PASS native streaming ZIP extractor with 32 MiB heap");}}
+          JAVA
+          mkdir -p /tmp/nfcheck candidate-extracted
+          javac -d /tmp/nfcheck worlds-large-updater/LargeUpdate.java /tmp/VerifyWorlds.java
+          java -Xmx32m -cp /tmp/nfcheck VerifyWorlds output/candidate/NightFall-Worlds-Test-Candidate.zip candidate-extracted
+          python - <<'PY'
+          import hashlib,json,pathlib
+          r=pathlib.Path('candidate-extracted');m=json.loads((r/'manifest.json').read_text())
+          assert set(m['files'])=={p.relative_to(r).as_posix() for p in r.rglob('*') if p.is_file() and p.name!='manifest.json'}
+          for n,h in m['files'].items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==h,n
+          print('PASS candidate manifest and every extracted asset checksum')
+          PY
+      - name: Publish separate user-requested device-test pre-release
+        id: release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.WORLDS_RELEASE_TOKEN || github.token }}
+        run: |
+          tag=worlds-v0.23-device-test
+          cd output/candidate
+          mv NightFall-Worlds-Test-Candidate.zip NightFall-Worlds-v0.23-Test-Update.zip
+          sha256sum NightFall-Worlds-v0.23-Test-Update.zip > SHA256.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing test release left unchanged."
+            exit 1
+          fi
+          gh release create "$tag" NightFall-Worlds-v0.23-Test-Update.zip SHA256.txt --repo "$GITHUB_REPOSITORY" --target "0f1320e98bc18e2c262798deb41ff2820b73bc9f" --prerelease --latest=false --title "NightFall Worlds v0.23 — Android device test" --notes "User-requested test update, not the final game. User has explicitly accepted a gameplay test candidate before final graphics acceptance. Prior run passed 331 gameplay tests and 2 graphics tests, with a stale GPU-label assertion corrected in this revision. This packaging run independently checks extraction and checksums; full browser re-verification and physical Android testing remain outstanding. ZIP cannot update native Android diagnostics; GPU utilization may remain unavailable until a compatible rebuilt APK is installed. Export Worlds saves before import. Requires existing NightFall Worlds with the large ZIP updater. Never import into NightFall Story."
+      - name: Retain installable ZIP if release publishing is unavailable
+        if: steps.release.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-v0.23-Device-Test
+          path: |
+            output/candidate/NightFall-Worlds-v0.23-Test-Update.zip
+            output/candidate/SHA256.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
