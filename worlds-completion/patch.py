@@ -619,3 +619,28 @@ anchor='gc.push(shade,shade,shade);'
 assert anchor in s
 s=s.replace(anchor,"gc.push(...window.WorldTerrain.groundColor(L,x,z,api.state().world.genre));",1)
 p.write_text(s)
+
+# Survival vehicles coexist with the existing scripted vehicle events. The local driver is transient; cars are saved.
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="vehicles.js"></script><script src="render.js"></script>')
+edit(p,'</body>','<script src="vehicles-ui.js"></script></body>')
+edit(p,'</style>','#nf-vehicle-status{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);background:#182526e8;color:#f0e5cf;border-radius:6px;padding:4px 9px;font-size:12px;pointer-events:none;z-index:18}#nf-vehicle-status[hidden]{display:none}</style>')
+for n in ['vehicles.js','vehicles-ui.js']:(r/n).write_text((Path('worlds-completion')/n).read_text())
+p=r/'immersion.js'
+edit(p,'function move(s,x,z,dt){','function move(s,x,z,dt){if(root.WorldVehicles?.drive(s,x,z,dt))return;')
+p=r/'expansion.js'
+edit(p,"if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');","if(root.WorldFieldRoutes&&!root.WorldFieldRoutes.valid(x))throw Error('Invalid field routes.');if(root.WorldVehicles&&!root.WorldVehicles.valid(x))throw Error('Invalid survival vehicles.');")
+p=r/'interface.js'
+s=p.read_text()
+# Do not accidentally transport a parked car using the walking travel menu.
+if 'function travel(i){' in s:s=s.replace('function travel(i){','function travel(i){if(window.WorldVehicles?.driver(s)){toast("Park and exit before regional travel.");return false;}',1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function applyAppearance(player,st){'
+assert anchor in s
+s=s.replace(anchor,"function survivalVehicleModels(st,open,L){const V=window.WorldVehicles;if(!V)return;let group=world.children.find(o=>o.userData.nfVehicles);if(!group&&!open&&V.enabled(st)){group=new T.Group();group.userData.nfVehicles=true;group.userData.models=new Map();world.add(group);group.addEventListener('removed',()=>{group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});});}if(!group)return;group.visible=!open;const list=open?[]:V.local(st),models=group.userData.models;for(const v of list){let g=models.get(v.id);if(!g){g=new T.Group();models.set(v.id,g);group.add(g);const bodyColor=v.type==='truck'?0x55674d:v.type==='van'?0x9d9a86:0x637783;const part=(w,h,d,x,y,z,color,roughness=.8)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness}));q.position.set(x,y,z);q.receiveShadow=true;g.add(q);};part(1.5,.43,3,0,.62,0,bodyColor);part(1.34,.58,v.type==='van'?2.35:1.38,0,1.02,v.type==='truck'?.45:0,bodyColor);part(1.24,.33,.045,0,1.05,v.type==='truck'?1.15:.72,0x30444a,.32);part(1.18,.32,.045,0,1.06,v.type==='truck'?-.23:-.72,0x30444a,.32);for(const x of [-.76,.76]){for(const z of [-1,1]){const q=new T.Mesh(new T.CylinderGeometry(.36,.36,.24,14),new T.MeshStandardMaterial({color:0x252829,roughness:1}));q.rotation.z=Math.PI/2;q.position.set(x,.35,z);g.add(q);}part(.30,.18,.08,x*.72,.66,1.53,0xd8cfaa);part(.24,.15,.08,x*.72,.66,-1.53,0x78312c);}part(1.55,.14,.13,0,.44,1.55,0x505653);part(1.55,.14,.13,0,.44,-1.55,0x505653);}g.position.set(v.x,window.WorldTerrain.sample(L,v.x,v.z),v.z);g.rotation.y=v.yaw;g.visible=true;}for(const [id,g] of models)if(!list.some(v=>v.id===id))g.visible=false;status.survivalVehicles=list.length;status.driving=!!V.driver(st);}\n"+anchor,1)
+anchor='renderer.render(scene,camera);status.completedFrames='
+assert anchor in s
+s=s.replace(anchor,"survivalVehicleModels(st,open,L);if(player.body)player.body.visible=!window.WorldVehicles?.driver(st);renderer.render(scene,camera);status.completedFrames=",1)
+p.write_text(s)
