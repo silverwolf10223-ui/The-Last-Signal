@@ -16,6 +16,8 @@ await page.keyboard.down('w');await page.waitForTimeout(500);await page.keyboard
 assert(await page.locator('#combat-controls').isVisible());assert.equal(errors.length,0,errors.join(';'));
 console.log('PASS actual graphics startup, movement and combat control integration',st);
 await page.screenshot({path:'../output/Gameplay-v0.14.png'});
+assert(st.preloadComplete===true&&st.preload.ready===st.preload.total);const initialRequests=requests.length;assert(initialRequests>=5);assert.equal(new Set(requests).size,initialRequests);await page.evaluate(()=>{window.nfOriginalMemory=nativeMemory;nativeMemory=()=>({deviceLowMemory:true,deviceAvailableBytes:300*1048576,deviceLowThresholdBytes:200*1048576});});await page.waitForTimeout(3500);assert.equal(await page.evaluate(()=>window.NFPressureMode),true);assert.equal(await page.evaluate(()=>NFVisualStatus.state),'Asset renderer active');assert.equal(await page.evaluate(()=>NFOptions.graphics().shadows),'off');assert.equal(requests.length,initialRequests,'ordinary RAM pressure must not reload models');await page.evaluate(()=>{nativeMemory=window.nfOriginalMemory;delete window.nfOriginalMemory;});console.log('PASS ordinary Android memory warning retains realistic graphics and does not initiate new asset requests');
+
 await page.addInitScript(()=>localStorage.setItem('nightfall.worlds.graphics.active.v14','interrupted'));
 await page.reload();requests.length=0;await page.getByRole('button',{name:'Continue adventure'}).click();await page.waitForTimeout(700);
 assert.equal(await page.evaluate(()=>NFVisualStatus.state),'Recovery graphics active');assert.equal(requests.length,0);assert.equal(errors.length,0,errors.join(';'));
