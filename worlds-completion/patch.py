@@ -681,3 +681,14 @@ anchor="status.actorLooks=[...entities.entries()]"
 assert anchor in s
 s=s.replace(anchor,"status.residentExpressions=[...entities.entries()].filter(([id,a])=>a.nfFaceCount>0).map(([id,a])=>({id,mode:a.nfFaceMode,targets:a.nfFaceCount}));"+anchor,1)
 p.write_text(s)
+
+# Animate real finger joints during weapon handling; restore each original joint before the next animation frame.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function applyWeaponPose(a,q){'
+assert anchor in s
+s=s.replace(anchor,"function applyFingerGrip(a,mode){if(!a.body)return;const V=window.WorldVisualGear;if(a.nfGripBody!==a.body){a.nfGripBody=a.body;a.nfGripBones=[];a.body.traverse(b=>{if(!b.isBone)return;const role=V.fingerRole(b.name);if(role)a.nfGripBones.push({bone:b,role});});}a.actionPose??=[];for(const p of a.nfGripBones){const angle=V.gripAngle(p.role,mode);a.actionPose.push({bone:p.bone,base:p.bone.quaternion.clone()});p.bone.rotateZ(angle*p.role.side);}status.grip={mode,bones:a.nfGripBones.length};}"+anchor,1)
+anchor='survivalVehicleModels(st,open,L);if(player.body)player.body.visible=!window.WorldVehicles?.driver(st);'
+assert anchor in s
+s=s.replace(anchor,"if(player.body&&!view.paused){const id=window.Catalog.state(st).equipped.weapon;applyFingerGrip(player,status.weaponAnimation?.mode==='reload'?'reload':view.swing>0?(id?'weapon':'fist'):id?'weapon':'relaxed');}"+anchor,1)
+p.write_text(s)
