@@ -97,8 +97,10 @@ jobs:
           print('PASS candidate manifest and every extracted asset checksum')
           PY
       - name: Publish separate user-requested device-test pre-release
+        id: release
+        continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.WORLDS_RELEASE_TOKEN || github.token }}
         run: |
           tag=worlds-v0.21-device-test
           cd output/candidate
@@ -109,3 +111,14 @@ jobs:
             exit 1
           fi
           gh release create "$tag" NightFall-Worlds-v0.21-Test-Update.zip SHA256.txt --repo "$GITHUB_REPOSITORY" --target "412184bf0693f0d25935a7bfeb48b71f63635244" --prerelease --title "NightFall Worlds v0.21 — Android device test" --notes "User-requested test update, not the final game. Exact source passed 293 gameplay tests, 2 graphics tests, 19 browser suites, v0.18 save migration and native streaming extraction in run 49701503752. Rebuilt package independently checked. Physical Android testing and remaining options are outstanding. Export Worlds saves before import. Requires existing NightFall Worlds with the large ZIP updater. Never import into NightFall Story."
+      - name: Retain installable ZIP if release publishing is unavailable
+        if: steps.release.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-v0.21-Device-Test
+          path: |
+            output/candidate/NightFall-Worlds-v0.21-Test-Update.zip
+            output/candidate/SHA256.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
