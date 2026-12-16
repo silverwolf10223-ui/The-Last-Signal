@@ -38,3 +38,5 @@ Face quality: dedicated audited face skin material, subtle UV-confined surface d
 Graphics pass: actual flat, hip, gable and shed roof geometry, UV mapping and cheap contact shadows for buildings and visible character rigs even without expensive real-time shadow maps. Regression and actual renderer checks; visual acceptance still separate.
 
 Final-five follow-up: avoid sub-500ms native CPU samples and duplicate diagnostics sampling; explicitly label memory units; allocate distinct genre-compatible district-site supplies and verify all 63 regions. Re-run consolidated regression, real model/iris/face checks and graphics verification. Do not mark remaining options complete without evidence or distribute unverified candidates.
+
+Run 49741332586: 331 gameplay tests and 2 graphics tests passed; actual iris and face rendering and authored districts passed. Browser suite failed solely on stale GPU-unavailable label expectation, now corrected without removing the unsupported-counter check. Re-run full regression and save migration. Native compile and ten-avatar preview verification separate; keep release gated.
