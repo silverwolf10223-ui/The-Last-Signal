@@ -1,0 +1,110 @@
+name: NightFall Worlds final-five candidate screenshots
+on:
+  push:
+    branches: [worlds-functional-completion]
+    paths: ['.github/workflows/worlds-final-five-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: worlds-final-five-preview
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-functional-completion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fd485ccf53eee0b3f85915bb7e38b40d47bd672e
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Recompile the exact final-five candidate source
+        run: |
+          test "$(git rev-parse HEAD)" = "fd485ccf53eee0b3f85915bb7e38b40d47bd672e"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Capture actual game screens from the candidate source
+        run: |
+          cp worlds-completion/preview-capture.cjs project/preview-capture.cjs
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node preview-capture.cjs
+          cat > final-face-capture.cjs <<'JS'
+          const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('url');
+          (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{
+          const page=await browser.newPage({viewport:{width:987,height:443}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
+          for(let i=0;i<120;i++){if(await page.evaluate(()=>window.NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady))break;await page.waitForTimeout(500);}
+          const avatars=['ethan','emma','hannah','andre','carlos','mei','priya','leo','mia','noah'];
+          const report={};
+          for(const id of avatars){const result=await page.evaluate(async id=>{const q=await NFRealistic.inspectCapabilities(id);if(!q.irisColor)throw Error(id+' lacks audited iris support');const options={appearance:{...WorldAppearance.preset(s),eyes:'#ffffff'},framing:'face'};const a=await NFRealistic.preview(id,document.createElement('canvas'),options);const b=await NFRealistic.preview(id,document.createElement('canvas'),{...options,appearance:{...options.appearance,eyes:'#57849a'}});return {a,b,triangles:q.triangles};},id);assert(result.a.startsWith('data:image/')&&result.b.startsWith('data:image/'));assert.notEqual(result.a,result.b,id+' no rendered iris change');for(const [suffix,data] of [['original',result.a],['blue',result.b]]){const mime=data.slice(5,data.indexOf(';'));const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg';fs.writeFileSync('../output/preview/face-'+id+'-'+suffix+'.'+ext,Buffer.from(data.split(',')[1],'base64'));}report[id]={triangles:result.triangles,changed:true};}
+          assert.equal(errors.length,0,errors.join(';'));fs.writeFileSync('../output/preview/face-audit.json',JSON.stringify(report,null,2));console.log('PASS all ten real avatar previews changed with iris selection');
+          }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node final-face-capture.cjs
+      - name: Save screenshots in a separate private preview branch
+        run: |
+          mkdir -p worlds-preview
+          cp output/preview/* worlds-preview/
+          printf '%s\n' '# Actual NightFall Worlds gameplay screenshots' 'Source: fd485ccf53eee0b3f85915bb7e38b40d47bd672e (candidate; regression run 49741866208; review required). Captured in Chromium using the real renderer at 987x443. Not concept artwork or physical Android performance evidence.' > worlds-preview/README.md
+          for name in 01-world 02-vehicle 03-vehicle-controls 04-interior 05-forest 06-character-creator; do
+            printf '\n## %s\n\n![Actual captured gameplay](%s.png)\n' "$name" "$name" >> worlds-preview/README.md
+          done
+          for f in worlds-preview/face-*.*; do
+            case "$f" in *.json) continue;; esac
+            name="$(basename "$f")"
+            printf '\n## %s\n\n![Actual avatar preview](%s)\n' "$name" "$name" >> worlds-preview/README.md
+          done
+          git config user.name 'NightFall preview'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "worlds-preview-${GITHUB_RUN_ID}"
+          git add -f worlds-preview/
+          git commit -m "Capture verified NightFall Worlds gameplay screenshots"
+          git push origin "HEAD:refs/heads/worlds-preview-${GITHUB_RUN_ID}"
