@@ -1,0 +1,25 @@
+(function(root){'use strict';
+const groups={hospital:'clinic',town:'city',downtown:'city',oldtown:'city',campus:'city',market:'city',suburb:'city',fort:'military',bunker:'military',ridge:'mountain',hill:'mountain',snow:'mountain',spire:'mountain',forest:'forest',grove:'forest',river:'water',wetland:'water',flood:'water',harbor:'water',dam:'industrial',industrial:'industrial',station:'industrial',tower:'industrial',farm:'farm',village:'farm'};
+const palettes={clinic:{trim:'trim',roof:'metal'},city:{trim:'stone',roof:'dark'},military:{trim:'stone',roof:'metal'},mountain:{trim:'timber',roof:'dark'},forest:{trim:'timber',roof:'timber'},water:{trim:'timber',roof:'metal'},industrial:{trim:'metal',roof:'dark'},farm:{trim:'timber',roof:'timber'}};
+function theme(layout){return groups[layout.theme]||'rural';}
+function pieces(layout){const out=[],type=theme(layout),p=palettes[type]||{trim:'timber',roof:'dark'};
+const box=(mat,x,y,z,w,h,d)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+const cylinder=(mat,x,y,z,w,h,d)=>out.push({shape:'cylinder',mat,x,y,z,w,h,d});
+// Details on existing landmark roofs and facades; no new solid obstacles outside their footprints.
+for(const b of layout.buildings.filter(b=>b.landmark)){const {x,z,w,d,h}=b;const rz=z-d*.22,top=h+.06;
+ if(type==='clinic'){box('trim',x,h*.78,z+d/2+.06,.74,.72,.10);box('redSign',x,h*.78,z+d/2+.12,.49,.13,.035);box('redSign',x,h*.78,z+d/2+.12,.13,.49,.035);for(const side of [-1,1]){box('metal',x+side*w*.30,top+.14,rz,.38,.28,.42);box('dark',x+side*w*.30,top+.30,rz,.30,.04,.34);}}
+ else if(type==='industrial'){for(const side of [-1,1]){cylinder('metal',x+side*w*.29,top+.45,rz,.18,.90,.18);cylinder('dark',x+side*w*.29,top+.93,rz,.23,.10,.23);}box('metal',x,top+.18,z,.8,.36,.55);for(let i=0;i<3;i++)box('dark',x-.24+i*.24,top+.38,z,.13,.035,.46);}
+ else if(type==='military'){for(const side of [-1,1]){box('stone',x+side*w*.38,top+.18,z,.19,.36,d*.88);box('dark',x+side*w*.39,h*.64,z+d/2+.04,.23,.30,.08);}box('metal',x,top+.65,rz,.08,1.3,.08);box('metal',x,top+1.22,rz,.65,.065,.065);}
+ else if(type==='mountain'){box('timber',x,top+.5,rz,.10,1.0,.10);box('trim',x,top+.88,rz,.55,.32,.08);for(const side of [-1,1])box('timber',x+side*w*.39,top+.19,z,.10,.38,d*.83);}
+ else if(type==='forest'){for(const side of [-1,1]){box('timber',x+side*w*.37,h*.55,z+d/2+.04,.16,h*.55,.08);box('trim',x+side*w*.37,h*.86,z+d/2+.05,.27,.14,.08);}box('timber',x,top+.19,rz,.34,.38,.34);}
+ else if(type==='water'){for(const side of [-1,1]){box('timber',x+side*w*.38,h*.7,z+d/2+.05,.12,h*.5,.08);box('metal',x+side*w*.31,top+.15,rz,.25,.30,.25);}box('trim',x,top+.24,z,.68,.12,.35);}
+ else if(type==='farm'){box('timber',x,top+.48,rz,.48,.96,.48);box('trim',x,top+1.0,rz,.59,.08,.59);for(const side of [-1,1])box('timber',x+side*w*.30,h*.64,z+d/2+.06,.11,h*.64,.09);}
+ else if(type==='city'){for(const side of [-1,1]){box('stone',x+side*w*.42,top+.18,z,.19,.36,d*.85);box('glass',x+side*w*.28,h*.82,z+d/2+.055,.42,.26,.07);}box('metal',x,top+.17,rz,.67,.34,.46);}
+ else{box(p.trim,x,top+.16,rz,.35,.32,.35);}
+}
+// Ground-only road detail: no obstruction or fake collision. Wet regions avoid horizontal road marks in water.
+if(layout.urban){for(let z=-16;z<=16;z+=4)if(Math.abs(z+4)>3)box('trim',0,.035,z,.06,.01,1.0);for(let x=-16;x<=16;x+=4)if(Math.abs(x)>3&&(!layout.wet||x<5))box('trim',x,.036,-4,1,.01,.06);}
+else if(type==='farm'){for(let i=0;i<6;i++)for(let j=0;j<4;j++){const x=-14+i*.75,z=11+j*.65;if(layout.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.7&&Math.abs(z-b.z)<b.d/2+.7))continue;box('soil',x,.025,z,.45,.035,.46);}}
+return out.slice(0,100);}
+const api={groups,theme,pieces};if(typeof module!=='undefined')module.exports=api;else root.WorldScenery=api;
+})(globalThis);
