@@ -178,3 +178,33 @@ for n in ['depths.js','depths-ui.js']:(r/n).write_text((Path('worlds-completion'
 p=Path('project/tools/visual-runtime.mjs')
 edit(p,"(open?.id||'outside')+':'+(window.Settlement?.key(st)||0);if(key!==worldKey)","(open?.id||'outside')+':'+(window.Settlement?.key(st)||0)+':'+(window.WorldDepths?.key(st)||'surface');if(key!==worldKey)")
 edit(p,'batchStatic(world);','''if(open?.depths&&window.WorldDepths){const d=window.WorldDepths;for(const b of d.barriers(state))box(world,b.gate?materials.timber:materials.stone,b.x,1.1,b.z,b.w,2.2,b.d);for(const [i,p] of d.stations.entries()){box(world,materials.stone,p.x,.35,p.z,.64,.7,.64);box(world,i<d.stage(state)?materials.grass:materials.trim,p.x,.76,p.z,.5,.12,.5);}const e=d.exitPoint;for(let i=0;i<3;i++)box(world,materials.stone,e.x,.12+i*.12,e.z+i*.18,1.2,.24+i*.24,.24);}batchStatic(world);''')
+
+# Equipment visuals are owned by the player actor; dispose only their own resources on an equipment change.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor=' function animatedStrike(a,phase,heavy=false)'
+assert anchor in s
+s=s.replace(anchor,''' function updateGear(a,st){
+ const V=window.WorldVisualGear;if(!V||!a.body)return;const q=V.equipment(st),key=V.signature(st);
+ if(a.gearKey===key&&a.gearBody===a.body)return;a.gearKey=key;a.gearBody=a.body;
+ if(a.gear){a.gear.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});a.root.remove(a.gear);}
+ const g=new T.Group();g.name='Equipped gear';a.gear=g;a.root.add(g);
+ function piece(w,h,d,x,y,z,color,metalness=0,rounded=false){const geom=rounded?new T.CapsuleGeometry(w/2,Math.max(0,h-w),4,8):new T.BoxGeometry(w,h,d);if(rounded)geom.scale(1,1,d/w);const mesh=new T.Mesh(geom,new T.MeshStandardMaterial({color,metalness,roughness:metalness>.3?.42:.86}));mesh.position.set(x,y,z);mesh.castShadow=true;g.add(mesh);return mesh;}
+ if(q.backpack){piece(.35,.43,.19,0,1.18,-.235,0x555b45,0,true);piece(.27,.22,.08,0,1.15,-.36,0x696d51,0,true);for(const x of [-.145,.145]){piece(.055,.38,.05,x,1.21,.14,0x4b493a);piece(.075,.10,.075,x,1.37,-.22,0x75664d);}piece(.22,.05,.07,0,1.43,-.25,0x34382d);}
+ if(q.armor){const o=V.armor[q.armor];piece(.36,.27,.085,0,1.23,.17,o.color,o.metalness);piece(.36,.27,.065,0,1.23,-.15,o.color,o.metalness);for(const x of [-.235,.235])piece(.16,.13,.19,x,1.40,0,o.color,o.metalness,true);piece(.34,.065,.24,0,1.01,0,0x463f34,.1);if(o.style==='plate'){for(let i=0;i<3;i++)piece(.30,.022,.09,0,1.12+i*.07,.21,0x9b927e,.5);} }
+ if(q.helmet){piece(.25,.21,.27,0,1.72,0,0x58605e,.36,true);piece(.29,.035,.30,0,1.65,.025,0x454e4d,.35);}
+ status.visibleEquipment={...q,parts:g.children.length};
+ }
+ function restoreActionPose(a){for(const p of a.actionPose||[])p.bone.quaternion.copy(p.base);a.actionPose=[];}
+ function movementPose(a,st,phase){const V=window.WorldVisualGear;if(!V||!a.body)return;const pose=V.pose(st,phase);status.movementPose=pose?.mode||'normal';status.movementPoseBones=0;if(!pose)return;
+ if(a.poseBody!==a.body){a.poseBody=a.body;a.poseBones=[];a.body.traverse(o=>{if(o.isBone){const role=V.boneRole(o.name);if(role)a.poseBones.push({bone:o,role});}});}
+ for(const p of a.poseBones||[]){a.actionPose.push({bone:p.bone,base:p.bone.quaternion.clone()});p.bone.rotateX(V.poseAngle(pose,p.role));status.movementPoseBones++;}
+ }
+'''+anchor,1)
+anchor='applyAppearance(player,st);if(player.mixer){player.mixer.update(view.paused?0:dt);applyAppearancePose(player,st);'
+assert anchor in s
+s=s.replace(anchor,'applyAppearance(player,st);updateGear(player,st);restoreActionPose(player);if(player.mixer){player.mixer.update(view.paused?0:dt);applyAppearancePose(player,st);movementPose(player,st,n*.001);',1)
+p.write_text(s)
+p=r/'index.html'
+edit(p,'<script src="render.js"></script>','<script src="visual-gear.js"></script><script src="render.js"></script>')
+(r/'visual-gear.js').write_text((Path('worlds-completion')/'visual-gear.js').read_text())
