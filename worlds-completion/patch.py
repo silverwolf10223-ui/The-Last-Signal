@@ -757,7 +757,7 @@ p.write_text(s)
 # Deform actual existing hair meshes, preserve skinning and isolate the borrowed source geometry.
 p=Path('project/tools/visual-runtime.mjs')
 s=p.read_text()
-anchor='function applyFacialMorphs(player,st){'
+anchor='function applySkinMarks(model,selected,previous,facial=\'original\'){'
 assert anchor in s
 s=s.replace(anchor,"function reshapeHair(model,style){const A=window.WorldAppearance;let count=0,changed=0;model.traverse(o=>{if(!o.isMesh||A.variantGroup(o.name)!=='hair'||!o.geometry?.attributes?.position)return;count++;const previous=o.userData.nfHairGeometry;if(previous){if(o.geometry!==previous)o.geometry.dispose();o.geometry=previous;delete o.userData.nfHairGeometry;delete o.userData.nfOwnedGeometry;}if(style==='original'||!A.hairShapes.includes(style))return;const base=o.geometry;const geo=base.clone();geo.computeBoundingBox();const p=geo.attributes.position;for(let i=0;i<p.count;i++){const v=A.hairVertex(p.getX(i),p.getY(i),p.getZ(i),geo.boundingBox,style);p.setXYZ(i,...v);}p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();o.userData.nfHairGeometry=base;o.userData.nfOwnedGeometry=true;o.geometry=geo;changed++;});return {style,count,changed};}"+anchor,1)
 anchor='const selected=A.variants(st,avatar),variantKey=JSON.stringify(selected);'
