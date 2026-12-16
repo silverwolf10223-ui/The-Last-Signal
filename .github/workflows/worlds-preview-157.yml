@@ -72,7 +72,8 @@ jobs:
           npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
       - name: Capture actual game screens from the verified source
         run: |
-          cp worlds-completion/preview-capture.cjs project/
+          git fetch --depth=1 origin 092fbe79eadc616c0848cf1ce1eeb14dc0481fe5
+          git show FETCH_HEAD:worlds-completion/preview-capture.cjs > project/preview-capture.cjs
           cd project
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
