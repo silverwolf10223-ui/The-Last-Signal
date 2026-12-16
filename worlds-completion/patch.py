@@ -739,3 +739,17 @@ p.write_text(s)
 # Compact visual treatment preserving existing control IDs and touch targets.
 p=r/'index.html'
 edit(p,'</style>','''#quick button,#actions button,#combat-controls button{background:rgba(19,27,28,.77);border-color:rgba(220,225,208,.32);color:#f0eee4;box-shadow:0 2px 5px #0004;font-weight:600;text-shadow:0 1px 2px #0009}#quick button{font-size:10px}#actions button:active,#combat-controls button:active,#quick button:active{background:#777d5f;border-color:#e1cc99}#objective{background:linear-gradient(90deg,#131d20dc,#131d2077,transparent);border-left:2px solid #d1ad68;padding:7px 9px;color:#ead8b0;font-weight:500;text-shadow:0 1px 2px #000a}#minimap{border:1px solid #c7ccb08a;box-shadow:0 3px 12px #0005}#nf-vehicle-status{background:#162124e8;border:1px solid #c0b08b66}#panel{background:linear-gradient(135deg,#1c2629f5,#11191cf7);border-color:#9ca58d50}#panel button{border-color:#8a95834d}#panel button.primary{background:#566647;color:#fff5db}</style>''')
+
+# Distinct building finishes on actual exterior meshes, with shared materials and a small offline brick texture.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function survivalVehicleModels(st,open,L){'
+assert anchor in s
+s=s.replace(anchor,"function dressBuildingFinishes(L,genre){const P=window.WorldScenery;if(!materials.nfWallBrick){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const ctx=canvas.getContext('2d');ctx.fillStyle='#71675c';ctx.fillRect(0,0,256,256);for(let row=0;row<8;row++)for(let col=-1;col<5;col++){const x=col*64+(row%2)*32,y=row*32;ctx.fillStyle=['#9a6e59','#865e4e','#aa8067','#79584b'][(row*7+col+20)%4];ctx.fillRect(x+2,y+2,60,28);ctx.fillStyle='#ffffff12';ctx.fillRect(x+3,y+3,58,2);}const brick=new T.CanvasTexture(canvas);brick.colorSpace=T.SRGBColorSpace;brick.wrapS=brick.wrapT=T.RepeatWrapping;brick.repeat.set(2,2);const mk=(color,map)=>new T.MeshStandardMaterial({color,map,roughness:.92});materials.nfWallBrick=mk(0xb8a89a,brick);materials.nfWallPlaster=mk(0xb2afa0,null);materials.nfWallStone=mk(0x8e9082,materials.stone.map||null);materials.nfWallTimber=mk(0x99836d,materials.wall.map||null);}const result=new Set(),pos=new T.Vector3();world.updateMatrixWorld(true);world.traverse(o=>{if(!o.isMesh||o.material!==materials.wall)return;o.getWorldPosition(pos);const b=L.buildings.find(q=>Math.abs(pos.x-q.x)<=q.w/2+.25&&Math.abs(pos.z-q.z)<=q.d/2+.25&&pos.y>.1&&pos.y<=q.h+.2);if(!b)return;const f=P.buildingFinish(b,genre,L.theme),m={brick:materials.nfWallBrick,plaster:materials.nfWallPlaster,stone:materials.nfWallStone,timber:materials.nfWallTimber}[f.wall];if(m){o.material=m;result.add(f.wall);}});world.userData.nfBuildingFinishes=[...result];}"+anchor,1)
+anchor='batchStatic(world);world.userData.nfVegetation=0;'
+assert anchor in s
+s=s.replace(anchor,"world.userData.nfBuildingFinishes=[];if(!open)dressBuildingFinishes(L,state.world.genre);world.userData.nfPlantGeometry=false;"+anchor,1)
+anchor='status.detailedPlants=!!world.userData.nfPlantGeometry;'
+assert anchor in s
+s=s.replace(anchor,anchor+'status.buildingFinishes=world.userData.nfBuildingFinishes||[];',1)
+p.write_text(s)
