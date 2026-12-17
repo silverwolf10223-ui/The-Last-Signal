@@ -1321,3 +1321,91 @@ edit(p,"s.world=Worlds.newWorld(genre,(Math.random()*4294967296)>>>0);s.world.ch
 p=r/'index.html'
 edit(p,'</body>','<script src="sandbox-ui.js"></script></body>')
 (r/'sandbox-ui.js').write_text("'use strict';\n(function(){\n  const originalTravel=Expansion.canTravel;\n  const isSandbox=w=>w?.genre==='apocalypse'&&w.sandbox===true;\n  // New sandboxes have no story chapter gate. Keep legacy campaign saves unchanged.\n  Expansion.canTravel=function(w,sim,zone,...rest){\n    if(!isSandbox(w))return originalTravel.call(this,w,sim,zone,...rest);\n    const towns=Worlds.genres.apocalypse.towns;\n    return Number.isInteger(zone)&&zone>=0&&zone<towns.length;\n  };\n  const oldHub=hub,oldJournal=questJournal;\n  const available=()=>[\n    ['Regional side missions',window.NFAdventures],\n    ['Relationships & personal stories',window.NFRelationships],\n    ['Faction disputes',window.NFFactions],\n    ['Survivor rescue',window.NFRescue],\n    ['Safehouse network',window.NFShelters],\n    ['Map markers & legend',window.NFMapNotes]\n  ].filter(([,fn])=>typeof fn==='function');\n  questJournal=function(){\n    if(!isSandbox(s.world))return oldJournal();\n    const p=panel('Survivor journal');\n    const note=document.createElement('p');\n    note.textContent='No mandatory campaign. Explore, build a home, meet survivors or accept optional missions.';\n    p.append(note);\n    for(const [label,fn] of available())p.append(btn(label,fn));\n    p.append(btn('Return to world',closePanel));\n  };\n  $('journal').onclick=()=>questJournal();\n  function hideCampaignCards(grid){\n    for(const item of grid.children){\n      const heading=item.querySelector('strong,h2,h3')?.textContent?.trim()||item.textContent.trim();\n      if(/^(campaign introduction|main campaign|main story|your continuing story|magic|spells)(?:\\\\b|$)/i.test(heading))item.remove();\n    }\n  }\n  hub=function(main=false){\n    oldHub(main);\n    if(!isSandbox(s.world))return;\n    const p=$('panel'),g=p.querySelector('.hub-grid');if(!g)return;\n    hideCampaignCards(g);\n    g.prepend(cardButton('Survivor journal','Optional missions, relationships and exploration',()=>questJournal()));\n  };\n  $('pauseMenu').onclick=()=>hub();\n  window.NFSandbox={active:()=>isSandbox(s.world)};\n  hub(true);\n})();\n")
+
+
+# Art pass: original repeatable surface textures and a single batched road-weathering layer.
+# All changes are cosmetic; collisions, simulation and persisted settings remain unchanged.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='function resetWorld(state,L,open){'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function nfWeatheredSurfaces(){
+  if(materials.nfSurfaceArt)return;
+  const make=(kind)=>{
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d');let seed=kind==='roof'?8123:kind==='road'?3271:7439;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const data=g.createImageData(256,256);
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+      const i=(y*256+x)*4,grain=(rand()-.5)*(kind==='road'?44:23);
+      const cloud=8*Math.sin(x*.049)*Math.cos(y*.073)+4*Math.sin((x+y)*.12);
+      let v=kind==='roof'?178:kind==='road'?157:208;
+      v=Math.max(0,Math.min(255,v+grain+cloud));
+      data.data[i]=v;data.data[i+1]=v;data.data[i+2]=v;data.data[i+3]=255;
+    }
+    g.putImageData(data,0,0);
+    if(kind==='roof'){
+      for(let y=0;y<256;y+=16){
+        g.fillStyle='rgba(24,22,20,.46)';g.fillRect(0,y,256,2);
+        g.fillStyle='rgba(245,242,230,.22)';g.fillRect(0,y+2,256,1);
+        for(let x=-32+(y%32?16:0);x<256;x+=32){g.fillStyle='rgba(20,20,20,.24)';g.fillRect(x,y,1,16);}
+      }
+    }else if(kind==='road'){
+      for(let j=0;j<90;j++){const x=rand()*256,y=rand()*256;g.fillStyle=rand()<.5?'rgba(25,25,25,.19)':'rgba(244,241,220,.15)';g.fillRect(x,y,1+rand()*3,1+rand()*3);}
+      g.strokeStyle='rgba(25,25,25,.28)';g.lineWidth=1;
+      for(let j=0;j<7;j++){let x=rand()*256,y=rand()*256;g.beginPath();g.moveTo(x,y);for(let k=0;k<5;k++){x+=(rand()-.5)*16;y+=(rand()-.5)*16;g.lineTo(x,y);}g.stroke();}
+    }else{
+      for(let j=0;j<22;j++){const x=rand()*256,y=rand()*256;const stain=g.createRadialGradient(x,y,0,x,y,5+rand()*25);stain.addColorStop(0,'rgba(38,36,32,.18)');stain.addColorStop(1,'rgba(38,36,32,0)');g.fillStyle=stain;g.fillRect(0,0,256,256);}
+    }
+    const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;return map;
+  };
+  const roof=make('roof'),road=make('road'),plaster=make('plaster');
+  roof.repeat.set(2,2);plaster.repeat.set(2,2);
+  if(materials.roof){materials.roof.map=roof;materials.roof.roughness=.94;materials.roof.needsUpdate=true;}
+  for(const [name,u,v] of [['road',1,14],['roadEW',14,1]]){
+    if(!materials[name])continue;
+    const tex=road.clone();tex.repeat.set(u,v);tex.needsUpdate=true;
+    materials[name].map=tex;materials[name].roughness=.97;materials[name].needsUpdate=true;
+  }
+  materials.nfSurfaceArt={roof,road,plaster};
+}
+function nfRoadWear(world,materials,state){
+  if(state.world.genre!=='apocalypse')return;
+  if(!materials.nfRoadWear){
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d');const a=g.createRadialGradient(32,32,1,32,32,30);
+    a.addColorStop(0,'rgba(31,28,23,.48)');a.addColorStop(.55,'rgba(40,38,32,.18)');a.addColorStop(1,'rgba(40,38,32,0)');
+    g.fillStyle=a;g.fillRect(0,0,64,64);
+    const tex=new T.CanvasTexture(c);
+    materials.nfRoadWear=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  }
+  const geom=new T.PlaneGeometry(1,1);geom.rotateX(-Math.PI/2);
+  const mesh=new T.InstancedMesh(geom,materials.nfRoadWear,64),dummy=new T.Object3D();
+  let n=state.world.seed>>>0;const rand=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+  for(let i=0;i<64;i++){
+    const p=-43+rand()*86,q=(rand()-.5)*1.8;
+    dummy.position.set(i%2?p:q,.049,i%2?-4+q:p);
+    dummy.rotation.set(0,rand()*Math.PI,0);dummy.scale.set(.22+rand()*.55,1,.3+rand()*1.1);
+    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.renderOrder=2;
+  mesh.name='Batched weathered asphalt';world.add(mesh);
+  world.userData.nfRoadWearCount=64;
+}
+'''+anchor,1)
+anchor='function resetWorld(state,L,open){'
+s=s.replace(anchor,anchor+'nfWeatheredSurfaces();',1)
+anchor="world.userData.nfBuildingFinishes=[];if(!open)dressBuildingFinishes(L,state.world.genre);"
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""
+if(materials.nfWallPlaster&&!materials.nfWallPlaster.map){materials.nfWallPlaster.map=materials.nfSurfaceArt.plaster;materials.nfWallPlaster.needsUpdate=true;}
+""",1)
+# Add the decals after static batching so the mesh stays a single instanced draw.
+anchor="world.userData.nfVegetation=0;"
+assert s.count(anchor)==1
+s=s.replace(anchor,"if(!open)nfRoadWear(world,materials,state);"+anchor,1)
+anchor="status.buildingFinishes=world.userData.nfBuildingFinishes||[];"
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"status.weatheredSurfaceArt=!!materials.nfSurfaceArt;status.roadWearInstances=world.userData.nfRoadWearCount||0;",1)
+p.write_text(s)
