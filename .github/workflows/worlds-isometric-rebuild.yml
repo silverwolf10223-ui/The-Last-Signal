@@ -5,7 +5,8 @@ on:
     paths: ['.github/workflows/worlds-isometric-rebuild.yml','worlds-completion/patch.py']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: write
 concurrency:
   group: worlds-isometric-rebuild
   cancel-in-progress: false
@@ -94,6 +95,49 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
           node preview-capture.cjs
+      - name: Clean superseded preview artifacts only
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[] | {id,name,created_at,expired,size_in_bytes}' > /tmp/worlds-artifacts.jsonl
+          python - <<'PY'
+          import json,collections
+          rows=[json.loads(l) for l in open('/tmp/worlds-artifacts.jsonl') if l.strip()]
+          groups=collections.defaultdict(list)
+          for a in rows:
+              # Only duplicate, explicitly named internal screenshot/diagnostic artifacts.
+              # Do not touch APKs, update ZIPs, releases, source or saved games.
+              if a['name'] in ('NightFall-Worlds-Isometric-Preview','NightFall-Worlds-startup-diagnostics') and not a['expired']:
+                  groups[a['name']].append(a)
+          with open('/tmp/worlds-prune.txt','w') as out:
+              for name, items in groups.items():
+                  items.sort(key=lambda a:(a['created_at'],a['id']),reverse=True)
+                  for a in items[1:]:
+                      print(a['id'],a['size_in_bytes'],file=out)
+                      print('Superseded preview:',name,a['id'],a['size_in_bytes'])
+          print('Repository artifacts:',len(rows))
+          PY
+          while read -r id bytes; do
+            if gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; then echo "Deleted superseded preview $id ($bytes bytes)"; fi
+          done < /tmp/worlds-prune.txt
+      - name: Save real screenshots on isolated review branch
+        if: success()
+        run: |
+          test -s output/preview/01-world.png
+          mkdir -p worlds-rebuild-preview
+          cp output/preview/*.png worlds-rebuild-preview/
+          printf '%s\n' '# Actual NightFall Worlds rebuild screenshots' "Source commit: $GITHUB_SHA" 'Captured from the running game in Chromium at 987 x 443. Not concept art or Android performance proof.' > worlds-rebuild-preview/README.md
+          for f in worlds-rebuild-preview/*.png; do
+            name="$(basename "$f")"
+            printf '\n## %s\n\n![Actual gameplay](%s)\n' "$name" "$name" >> worlds-rebuild-preview/README.md
+          done
+          git config user.name 'NightFall preview'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "worlds-isometric-preview-${GITHUB_RUN_ID}"
+          git add -f worlds-rebuild-preview/
+          git commit -m "Actual graphics rebuild screenshots for review"
+          git push origin "HEAD:refs/heads/worlds-isometric-preview-${GITHUB_RUN_ID}"
       - name: Retain actual screenshots for review
         if: always()
         continue-on-error: true
