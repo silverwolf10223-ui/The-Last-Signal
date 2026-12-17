@@ -1409,3 +1409,49 @@ anchor="status.buildingFinishes=world.userData.nfBuildingFinishes||[];"
 assert s.count(anchor)==1
 s=s.replace(anchor,anchor+"status.weatheredSurfaceArt=!!materials.nfSurfaceArt;status.roadWearInstances=world.userData.nfRoadWearCount||0;",1)
 p.write_text(s)
+
+
+# Graphics-first architectural pass. Details are attached to existing walls and do not
+# add invisible barriers or change house IDs, interiors, loot or the save format.
+p=r/'scenery.js'
+s=p.read_text()
+anchor='const api={roofProfile,roofPanels,'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function apocalypseFacade(layout,genre){
+ if(genre!=='apocalypse')return [];
+ const out=[];
+ for(const b of layout.buildings.filter(q=>!q.remote&&!q.depths).slice(0,18)){
+   const {x,z,w,d,h}=b;
+   if(![x,z,w,d,h].every(Number.isFinite)||w<2||d<2||h<1.8)continue;
+   const back=z-d*.5-.035,side=x+w*.5+.035;
+   const add=(mat,x,y,z,w,h,d)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+   // Fascia, exterior foundation trim and rainwater drainage are flush to the walls.
+   add('dark',x,h-.08,back,w,.12,.07);
+   add('stone',x,.16,back,w,.22,.065);
+   add('metal',x+w*.40,h*.5,back-.04,.075,h-.23,.075);
+   add('metal',side,h*.5,z-d*.38,.075,h-.23,.075);
+   for(let k=0;k<2;k++){
+     const cx=x+(k?1:-1)*w*.24,cy=Math.min(1.45,h*.57),ww=Math.min(.62,w*.17);
+     add('dark',cx,cy,back-.02,ww+.12,.64,.06);
+     add('glass',cx,cy,back-.055,ww,.52,.025);
+     add('trim',cx,cy-.34,back-.07,ww+.16,.075,.11);
+     add('timber',cx,cy,back-.075,.045,.53,.03);
+     // Deterministic partial boarding, leaving other windows intact.
+     if((Math.floor(Math.abs(x*31+z*17))+k)%3===0){
+       add('timber',cx,cy+.14,back-.095,ww+.15,.11,.04);
+       add('timber',cx,cy-.14,back-.095,ww+.15,.11,.04);
+     }
+   }
+ }
+ return out;
+}
+'''+anchor.replace('roofProfile,','apocalypseFacade,roofProfile,'),1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='pieces=[...window.WorldScenery.pieces(L),...roads,...facades,...architecture,...landmarkDetails]'
+assert s.count(anchor)==1
+s=s.replace(anchor,'pieces=[...window.WorldScenery.pieces(L),...roads,...facades,...architecture,...landmarkDetails,...window.WorldScenery.apocalypseFacade(L,api.state().world.genre)]',1)
+# Avoid adding street decals to fantasy/modern maps, wet regions or rooms.
+s=s.replace("if(!open)nfRoadWear(world,materials,state);","if(!open&&!L.wet)nfRoadWear(world,materials,state);",1)
+p.write_text(s)
