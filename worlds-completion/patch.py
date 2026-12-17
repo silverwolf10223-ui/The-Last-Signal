@@ -1753,3 +1753,68 @@ anchor="status.interiorTrim=world.userData.nfInteriorTrim||0;"
 assert s.count(anchor)==1
 s=s.replace(anchor,anchor+"status.detailedFloor=world.userData.nfDetailedFloor||null;",1)
 p.write_text(s)
+
+
+# Lighting pass: directional sunlight follows the in-game day, not a permanently fixed noon angle.
+# Quantize shadow coverage to reduce shimmering, and use cheap baked ground contact shadows on all presets.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='status.indirectLighting=indirect;'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""
+if(st.world.genre==='apocalypse'){
+ const hour=Number.isFinite(st.clock)?((st.clock%24)+24)%24:12;
+ const angle=(hour-6)*Math.PI/12;
+ const elevation=Math.max(.18,Math.sin(angle));
+ const cx=Math.round(st.x/2)*2,cz=Math.round(st.z/2)*2;
+ const direction=new T.Vector3(Math.cos(angle)*.85,elevation,Math.sin(angle*.5)*.50+.30).normalize();
+ if(!sun.target.parent)scene.add(sun.target);
+ sun.target.position.set(cx,0,cz);
+ if(open){
+   sun.position.set(cx-5,9,cz-4);
+ }else{
+   sun.position.copy(sun.target.position).addScaledVector(direction,35);
+ }
+ sun.target.updateMatrixWorld(true);
+ const shadowCamera=sun.shadow.camera,span=g.preset==='ultra'?24:g.preset==='high'?20:16;
+ if(shadowCamera.left!==-span){
+   shadowCamera.left=shadowCamera.bottom=-span;shadowCamera.right=shadowCamera.top=span;
+   shadowCamera.near=.5;shadowCamera.far=90;shadowCamera.updateProjectionMatrix();
+   sun.shadow.needsUpdate=true;
+ }
+ // Lower fill slightly in bright weather for stronger three-dimensional surfaces,
+ // retaining legibility at night and inside buildings.
+ if(!open){
+   const daylight=sky.day;
+   hemi.intensity=sky.hemi*(1-.13*daylight);
+   ambient.intensity=(sky.ambient+indirect.fill)*(1-.14*daylight);
+ }
+ status.sunDirection=direction.toArray();
+ status.shadowCoverage=span*2;
+}
+""",1)
+# Improve material surface lighting with subtle texture-derived relief. Reuse already-loaded textures.
+anchor='materials.nfSurfaceArt={roof,road,plaster};'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""
+ for(const [m,t,scale] of [[materials.roof,roof,.036],[materials.road,road,.012],[materials.roadEW,road,.012]]){
+  if(m?.isMeshStandardMaterial){m.bumpMap=t;m.bumpScale=scale;m.roughness=.94;m.needsUpdate=true;}
+ }
+""",1)
+# Shadow footprint remains visible even when GPU shadow maps are disabled.
+anchor="world.userData.nfRoofStyles=[...new Set(world.children.map(o=>o.userData.nfRoofStyle).filter(Boolean))];"
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""
+if(!open&&state.world.genre==='apocalypse'){
+ const time=Number.isFinite(state.clock)?state.clock:12;
+ const day=window.WorldAtmosphere.lighting(time,window.Simulation.init(state.world).weather).day;
+ if(day>.25){
+   const angle=(time-6)*Math.PI/12;
+   for(const b of L.buildings.filter(q=>!q.remote&&!q.depths).slice(0,18)){
+     const dx=-Math.cos(angle)*b.h*.25,dz=-(Math.sin(angle*.5)*.50+.30)*b.h*.25;
+     contactShadow(world,materials,b.x+dx,b.z+dz,b.w*1.12,b.d*1.12,.019);
+   }
+ }
+}
+""",1)
+p.write_text(s)
