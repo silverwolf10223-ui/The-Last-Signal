@@ -1260,3 +1260,56 @@ anchor='hemi.intensity=sky.hemi;ambient.intensity=sky.ambient;'
 assert anchor in s,anchor
 s=s.replace(anchor,'const indirect=window.WorldAtmosphere.indirect(st.clock,window.Simulation.init(st.world).weather,!!open);hemi.color.setRGB(...indirect.sky);hemi.groundColor.setRGB(...indirect.ground);hemi.intensity=sky.hemi;ambient.intensity=sky.ambient+indirect.fill;status.indirectLighting=indirect;',1)
 p.write_text(s)
+
+
+# Isometric rebuild foundation: preserve simulation, character rigs, menus and native bridge.
+# Change only the main world view, leaving studio previews, recovery and first person intact.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='try{renderer.render(scene,camera);}finally{gt.end();}'
+assert s.count(anchor)==1, 'Main gameplay render hook changed'
+s=s.replace(anchor,'''try{
+  // Retain the existing yaw and zoom controls; orthographic projection keeps distant
+  // structures and actors in a consistent scale rather than stretching the edges.
+  const iso=renderer.userDataNFIsometric??=(new T.OrthographicCamera(-10,10,10,-10,.1,160));
+  if(!fp){
+    const aspect=Math.max(.1,api.canvas.clientWidth/Math.max(1,api.canvas.clientHeight));
+    const zoom=Number.isFinite(view.zoom)?Math.max(.45,Math.min(3,view.zoom)):1;
+    const halfHeight=(open?6.4:10.8)/zoom;
+    const dx=cx-st.x,dz=cz-st.z,len=Math.hypot(dx,dz);
+    const ux=len>.001?dx/len:Math.SQRT1_2,uz=len>.001?dz/len:Math.SQRT1_2;
+    const reach=24;
+    iso.position.set(st.x+ux*reach,1+reach*.98,st.z+uz*reach);
+    iso.lookAt(st.x,.85,st.z);
+    iso.left=-halfHeight*aspect;iso.right=halfHeight*aspect;
+    iso.top=halfHeight;iso.bottom=-halfHeight;
+    iso.near=.1;iso.far=Math.max(64,camera.far+reach);
+    iso.updateProjectionMatrix();iso.updateMatrixWorld();
+    renderer.render(scene,iso);
+    status.projection='orthographic';status.isometricWorldHeight=halfHeight*2;
+  }else{
+    renderer.render(scene,camera);status.projection='perspective';
+    status.isometricWorldHeight=null;
+  }
+}finally{gt.end();}''',1)
+# Non-colliding road surface detail is attached to the existing road grid, not a new map.
+# The existing road widths and crossing position are kept; fantasy tracks remain unmarked.
+anchor="world.userData.nfRoofStyles=[...new Set(world.children.map(o=>o.userData.nfRoofStyle).filter(Boolean))];"
+assert s.count(anchor)==1,'World decoration hook changed'
+s=s.replace(anchor,anchor+'''
+if(!open&&state.world.genre!=='fantasy'){
+  const marking=materials.nfIsoRoadMark??=new T.MeshStandardMaterial({color:0xb1aa8e,roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
+  const edge=materials.nfIsoRoadEdge??=new T.MeshStandardMaterial({color:0x79796b,roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
+  // Thin surface paint; no additional collision geometry or save-state objects.
+  for(let j=-44;j<=44;j+=4){
+    if(Math.abs(j+4)>3)box(world,marking,0,.042,j,.045,.005,1.65);
+    if(Math.abs(j)>3)box(world,marking,j,.042,-4,1.65,.005,.045);
+  }
+  for(const sign of [-1,1]){
+    for(const z of [-26,19])box(world,edge,sign*1.48,.038,z,.045,.006,34);
+    for(const x of [-25,25])box(world,edge,x,.038,-4+sign*1.42,43,.006,.045);
+  }
+  world.userData.nfIsometricRoads=true;
+}
+''',1)
+p.write_text(s)
