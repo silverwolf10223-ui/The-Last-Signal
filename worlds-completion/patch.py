@@ -2122,3 +2122,140 @@ test('extended movement crosses many chunk boundaries with a bounded collision c
  assert.equal(c.transfer(5),false);
 });
 """)
+
+
+# Live wilderness expedition adapter. Keep the original region available as a safe return point.
+# This is an explicit opt-in walking mode; full settlement, vehicle and NPC migration follows separately.
+p=r/'map-expedition.js'
+p.write_text("""(function(root){'use strict';
+const node=typeof module!=='undefined',J=node?require('./map-journey.js'):root.WorldMapJourney,M=node?require('./map-scenery.js'):root.WorldMapScenery;
+const runtime=new WeakMap();
+const local=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=48&&Math.abs(p.z)<=48;
+const outside=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.max(Math.abs(p.x),Math.abs(p.z))>=96;
+function active(s){return s?.world?.mapExpedition?.active===true&&valid(s);}
+function valid(s){
+ const e=s?.world?.mapExpedition;
+ if(e==null)return true;
+ return e.active===true&&s.world.genre==='apocalypse'&&s.world.sandbox===true&&local(e.home)&&Number.isInteger(e.home.zone)&&e.home.zone===s.world.zone&&J.valid(s.world.mapJourney)&&outside(J.current(s.world.mapJourney));
+}
+function control(s){
+ let c=runtime.get(s);
+ if(!c){c=J.controller(s.world.mapJourney);runtime.set(s,c);}
+ return c;
+}
+function begin(s,map){
+ if(!s?.world||s.dead||s.world.genre!=='apocalypse'||s.world.sandbox!==true||!Number.isInteger(map)||map<0||map>2)return false;
+ if(active(s)){
+  const c=control(s);if(c.map()===map)return true;
+  const old=c.snapshot(),target=old.positions[map]&&outside(old.positions[map])?old.positions[map]:{x:192,z:192};
+  if(!c.transfer(map,target))return false;
+  s.world.mapJourney=c.snapshot();Object.assign(s,c.position());return true;
+ }
+ if(!local(s))return false;
+ let q=J.decode(s.world.mapJourney,s.world.seed);
+ if(!q)q=J.fresh(s.world.seed);
+ const target=J.arrival(map,q.seed,outside(q.positions[map])?q.positions[map]:{x:192,z:192});
+ if(!target||!outside(target))return false;
+ q.map=map;q.positions[map]=target;
+ s.world.mapExpedition={active:true,home:{x:s.x,z:s.z,zone:s.world.zone}};
+ s.world.mapJourney=q;runtime.delete(s);Object.assign(s,target);return true;
+}
+function back(s){
+ if(!active(s))return false;
+ s.world.mapJourney=control(s).snapshot();
+ const home=s.world.mapExpedition.home;delete s.world.mapExpedition;runtime.delete(s);
+ s.x=home.x;s.z=home.z;return true;
+}
+function move(s,x,z,dt){
+ if(!active(s))return false;
+ const c=control(s),before=c.snapshot(),prior=c.position(),q=c.advance(x,z,dt,4);
+ if(!outside(q)){runtime.set(s,J.controller(before));Object.assign(s,prior);return true;}
+ s.world.mapJourney=c.snapshot();Object.assign(s,q);return true;
+}
+function prepare(s){
+ if(!active(s))return false;
+ Object.assign(s,control(s).position());return true;
+}
+function blocked(s,x,z){if(!outside({x,z}))return true;return M.collision(s.world.mapJourney.map,s.world.mapJourney.seed,16).blocked({x,z},.35);}
+const api={active,valid,begin,back,move,prepare,blocked};if(node)module.exports=api;else root.WorldExpedition=api;
+})(globalThis);
+""")
+# Route walking through the new collision controller only during an expedition.
+p=r/'immersion.js'
+s=p.read_text()
+for a,b in [
+ ('function move(s,x,z,dt){','function move(s,x,z,dt){if(root.WorldExpedition?.move(s,x,z,dt))return;'),
+ ('function prepare(s){','function prepare(s){if(root.WorldExpedition?.prepare(s))return;'),
+ ('function blocked(s,x,z){','function blocked(s,x,z){if(root.WorldExpedition?.active(s))return root.WorldExpedition.blocked(s,x,z);')]:
+ assert s.count(a)==1,a
+ s=s.replace(a,b,1)
+p.write_text(s)
+p=r/'render.js'
+s=p.read_text()
+a='Math.abs(v.x)>48||Math.abs(v.z)>48'
+assert s.count(a)==1
+s=s.replace(a,"(Math.abs(v.x)>48||Math.abs(v.z)>48)&&!window.WorldExpedition?.active(v)",1)
+a='function travel(i){'
+assert s.count(a)==1
+s=s.replace(a,'function travel(i){if(window.WorldExpedition?.active(s)){toast("Return to your town first.");return false;}',1)
+p.write_text(s)
+p=r/'expansion.js'
+s=p.read_text()
+a="if(root.WorldVehicles&&!root.WorldVehicles.valid(x))throw Error('Invalid survival vehicles.');"
+assert s.count(a)==1
+s=s.replace(a,a+"if(root.WorldExpedition&&!root.WorldExpedition.valid(x))throw Error('Invalid wilderness checkpoint.');",1)
+p.write_text(s)
+p=r/'index.html'
+s=p.read_text()
+a='<script src="map-journey.js"></script>'
+assert s.count(a)==1
+s=s.replace(a,a+'<script src="map-expedition.js"></script>',1)
+s=s.replace('</body>','<script src="map-expedition-ui.js"></script></body>',1)
+p.write_text(s)
+(r/'map-expedition-ui.js').write_text("""'use strict';(()=>{
+ function expedition(){
+  const p=panel('Wilderness expedition');
+  const intro=document.createElement('p');intro.textContent='Experimental walking exploration. Your town checkpoint is preserved. Vehicles and new wilderness interiors are not yet supported.';p.append(intro);
+  if(WorldExpedition.active(s)){
+   const q=s.world.mapJourney;const line=document.createElement('p');line.textContent='Map '+(q.map+1)+' · '+Math.round(q.positions[q.map].x)+', '+Math.round(q.positions[q.map].z);p.append(line);
+   p.append(btn('Return to town',()=>{if(WorldExpedition.back(s)){persist();closePanel();}}));
+  }
+  for(let i=0;i<3;i++)p.append(btn(['Explore rural forest','Explore northern hills','Explore farming districts'][i],()=>{
+   if(s.dead||Immersion.room(s)||window.WorldVehicles?.driver(s)){toast('Leave the room or vehicle first.');return;}
+   if(WorldExpedition.begin(s,i)){persist();closePanel();}else toast('Unable to enter wilderness.');
+  }));
+  p.append(btn('Close',closePanel));
+ }
+ const original=hub;
+ hub=function(...args){original(...args);if(s.world.sandbox!==true||s.world.genre!=='apocalypse')return;const p=$('panel'),grid=p?.querySelector('.hub-grid');if(grid)grid.append(btn('Wilderness expedition',expedition));};
+ const pause=$('pauseMenu');if(pause)pause.onclick=()=>hub();
+ window.NFExpedition=expedition;
+})();""")
+# Keep streamed chunk layout, collision seed and world rebuild key synchronized.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='const cells=world.userData.nfChunks??=new Map(),plan=W.plan(st.x,st.z,distance);'
+assert s.count(a)==1
+s=s.replace(a,"const expedition=window.WorldExpedition?.active(st);const cells=world.userData.nfChunks??=new Map(),plan=expedition?W.mapPlan(st.world.mapJourney.map,st.x,st.z,distance):W.plan(st.x,st.z,distance);",1)
+a="const extended=beyond&&!L.wet&&st.world.genre==='apocalypse'?window.WorldMapScenery.generate(window.WorldMapJourney.valid(st.world.mapJourney)?st.world.mapJourney.map:0,c.i,c.j,st.world.seed+st.world.zone):null;"
+assert s.count(a)==1
+s=s.replace(a,"const extended=(expedition||beyond&&!L.wet)&&st.world.genre==='apocalypse'?window.WorldMapScenery.generate(expedition?st.world.mapJourney.map:0,c.i,c.j,expedition?st.world.mapJourney.seed:st.world.seed+st.world.zone):null;",1)
+a="(window.WorldDepths?.key(st)||'surface');if(key!==worldKey)"
+assert s.count(a)==1
+s=s.replace(a,"(window.WorldDepths?.key(st)||'surface')+':'+(window.WorldExpedition?.active(st)?'expedition-'+st.world.mapJourney.map:'town');if(key!==worldKey)",1)
+a='const terrainY=window.WorldTerrain.surface(st,L,open,st.x,st.z);'
+assert s.count(a)==1
+s=s.replace(a,"const terrainY=window.WorldTerrain.surface(st,L,open,st.x,st.z)+(window.WorldExpedition?.active(st)?Math.min(1,(Math.max(Math.abs(st.x),Math.abs(st.z))-48)/12)*window.WorldScenery.distantElevation(L,st.x,st.z):0);",1)
+p.write_text(s)
+Path('project/tests/worlds-map-expedition.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const E=require('../android/app/src/main/assets/map-expedition.js');
+test('live expedition adapter preserves town checkpoint and independent wilderness positions',()=>{
+ const s={x:4,z:-3,world:{genre:'apocalypse',sandbox:true,zone:2,seed:42}};
+ assert(E.begin(s,0));assert(E.active(s));assert(s.x>=96);
+ for(let i=0;i<500;i++)E.move(s,1,0,.1);
+ const p={x:s.x,z:s.z};assert(p.x>300);
+ assert(E.begin(s,1));assert(E.begin(s,0));assert.deepEqual({x:s.x,z:s.z},p);
+ const loaded=JSON.parse(JSON.stringify(s));assert(E.prepare(loaded));assert(E.back(loaded));
+ assert.deepEqual({x:loaded.x,z:loaded.z},{x:4,z:-3});assert(!E.active(loaded));assert(E.valid(loaded));
+});
+""")
