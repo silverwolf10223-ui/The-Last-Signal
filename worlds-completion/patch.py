@@ -1862,3 +1862,73 @@ test('far-world chunk residency remains bounded and deterministic',()=>{
  assert(diff.add.length<=2&&diff.remove.length===a.length);
 });
 """)
+
+
+# Sparse collision/navigation foundation for the future expanded maps.
+# Do not switch live movement to this index until the renderer and save migration share its coordinates.
+p=r/'sparse-map.js'
+p.write_text("""(function(root){'use strict';
+const W=typeof module!=='undefined'?require('./world-chunks.js'):root.WorldChunks;
+const SIZE=W.SIZE,HALF=W.DESIGN_HALF;
+const finite=Number.isFinite;
+function validPoint(p,r=0){return !!p&&finite(p.x)&&finite(p.z)&&finite(r)&&r>=0&&Math.abs(p.x)+r<=HALF&&Math.abs(p.z)+r<=HALF;}
+function create(map,provider,maxCells=96){
+ if(!Number.isInteger(map)||map<0||map>2||typeof provider!=='function')throw Error('Invalid sparse map');
+ const cache=new Map(),limit=Math.max(9,Math.min(128,Math.floor(maxCells)||96));
+ function chunk(i,j){
+  const k=map+':'+i+':'+j;
+  if(cache.has(k)){const v=cache.get(k);cache.delete(k);cache.set(k,v);return v;}
+  const result=provider(map,i,j),raw=Array.isArray(result)?result:[];
+  const value=raw.filter(b=>b&&[b.x,b.z,b.w,b.d].every(finite)&&b.w>0&&b.d>0).slice(0,256);
+  cache.set(k,value);while(cache.size>limit)cache.delete(cache.keys().next().value);return value;
+ }
+ // Providers must return every obstacle intersecting their requested chunk, including border overlaps.
+ function blocked(p,r=.3){
+  if(!validPoint(p,r)||r>SIZE)return true;
+  for(let j=Math.floor((p.z-r)/SIZE);j<=Math.floor((p.z+r)/SIZE);j++)
+   for(let i=Math.floor((p.x-r)/SIZE);i<=Math.floor((p.x+r)/SIZE);i++)
+    for(const b of chunk(i,j))if(Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)return true;
+  return false;
+ }
+ function segment(a,b,r=.3){
+  if(!validPoint(a,r)||!validPoint(b,r))return false;
+  const distance=Math.hypot(b.x-a.x,b.z-a.z);if(distance>SIZE*2)return false;
+  const count=Math.max(1,Math.ceil(distance/.2));
+  for(let k=0;k<=count;k++){const t=k/count;if(blocked({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t},r))return false;}
+  return true;
+ }
+ function step(a,b,r=.3){
+  if(segment(a,b,r))return {x:b.x,z:b.z};
+  const x={x:b.x,z:a.z},z={x:a.x,z:b.z};
+  if(segment(a,x,r))return x;if(segment(a,z,r))return z;return {x:a.x,z:a.z};
+ }
+ function retain(p,distance=57){const plan=W.mapPlan(map,p.x,p.z,distance),keep=new Set(plan.map(c=>c.key));for(const k of cache.keys())if(!keep.has(k))cache.delete(k);return cache.size;}
+ return {blocked,segment,step,retain,stats:()=>({map,resident:cache.size,limit}),clear:()=>cache.clear()};
+}
+const api={validPoint,create};if(typeof module!=='undefined')module.exports=api;else root.WorldSparseMap=api;
+})(globalThis);
+""")
+p=r/'index.html'
+s=p.read_text()
+anchor='<script src="world-chunks.js"></script>'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+'<script src="sparse-map.js"></script>',1)
+p.write_text(s)
+Path('project/tests/worlds-sparse-map.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const M=require('../android/app/src/main/assets/sparse-map.js');
+test('collision and wall sliding work across a distant chunk boundary',()=>{
+ const wall={x:2400,z:-3600,w:1,d:8};
+ const m=M.create(0,(map,i,j)=>Math.abs((i+.5)*24-wall.x)<13&&Math.abs((j+.5)*24-wall.z)<17?[wall]:[]);
+ assert(m.blocked({x:2400,z:-3600}));
+ assert(!m.segment({x:2398,z:-3600},{x:2402,z:-3600}));
+ assert.deepEqual(m.step({x:2399,z:-3602},{x:2400,z:-3601}),{x:2399,z:-3601});
+ assert(m.blocked({x:5000,z:0}));
+ assert(!m.blocked({x:-4990,z:-4990}));
+});
+test('exploring distant points never allocates an entire map or mixes map IDs',()=>{
+ const seen=[];const m=M.create(2,(map,i,j)=>{seen.push(map);return [];},16);
+ for(let x=-4800;x<4800;x+=24)m.blocked({x,z:100});
+ assert(m.stats().resident<=16);assert(seen.every(x=>x===2));
+ assert.equal(m.retain({x:-4000,z:-4000}),0);
+});
+""")
