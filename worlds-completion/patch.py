@@ -2029,3 +2029,96 @@ test('generated buildings and tree trunks share the sparse collision layout',()=
  assert(sites>0&&trees>0);assert(C.stats().resident<=16);
 });
 """)
+
+
+# Save-safe three-map journey state. Kept separate from legacy region coordinates
+# until the local movement, minimap, NPC and inventory travel adapters are migrated.
+p=r/'map-journey.js'
+p.write_text("""(function(root){'use strict';
+const node=typeof module!=='undefined',W=node?require('./world-chunks.js'):root.WorldChunks,M=node?require('./map-scenery.js'):root.WorldMapScenery;
+const VERSION=1,HALF=W.DESIGN_HALF,MAPS=3;
+const validMap=m=>Number.isInteger(m)&&m>=0&&m<MAPS;
+const point=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=HALF-.4&&Math.abs(p.z)<=HALF-.4;
+const copy=p=>({x:p.x,z:p.z});
+function fresh(seed=0){return {version:VERSION,seed:seed|0,map:0,positions:[{x:0,z:0},null,null],distance:0};}
+function valid(q){return !!q&&q.version===VERSION&&Number.isInteger(q.seed)&&validMap(q.map)&&Array.isArray(q.positions)&&q.positions.length===MAPS&&q.positions.every(p=>p===null||point(p))&&point(q.positions[q.map])&&Number.isFinite(q.distance)&&q.distance>=0;}
+function decode(raw,seed=0){if(raw==null)return fresh(seed);if(!valid(raw))return null;return {version:VERSION,seed:raw.seed,map:raw.map,positions:raw.positions.map(p=>p&&copy(p)),distance:raw.distance};}
+function current(q){return valid(q)?copy(q.positions[q.map]):null;}
+function arrival(map,seed,desired={x:0,z:0}){
+ if(!validMap(map)||!point(desired))return null;
+ const collision=M.collision(map,seed,16);
+ for(let ring=0;ring<=12;ring++){
+   const count=ring?16:1;
+   for(let k=0;k<count;k++){
+     const a=k*Math.PI*2/count,p={x:desired.x+ring*.75*Math.cos(a),z:desired.z+ring*.75*Math.sin(a)};
+     if(point(p)&&!collision.blocked(p,.4))return p;
+   }
+ }
+ return null;
+}
+function travel(q,map,destination){
+ if(!valid(q)||!validMap(map)||map===q.map)return null;
+ const target=arrival(map,q.seed,destination||q.positions[map]||{x:0,z:0});
+ if(!target)return null;
+ const next=decode(q);next.map=map;next.positions[map]=target;return next;
+}
+function controller(raw){
+ let state=decode(raw);if(!state)throw Error('Invalid map checkpoint');
+ let collision=M.collision(state.map,state.seed,64);
+ function advance(dx,dz,dt,speed=2){
+   if(![dx,dz,dt,speed].every(Number.isFinite)||dt<0||speed<0)return current(state);
+   const from=current(state),len=Math.hypot(dx,dz),length=Math.min(1,len)*Math.min(.15,dt)*Math.min(speed,20);
+   if(len<.001||!length)return from;
+   const to={x:Math.max(-HALF+.4,Math.min(HALF-.4,from.x+dx/len*length)),z:Math.max(-HALF+.4,Math.min(HALF-.4,from.z+dz/len*length))};
+   const next=collision.step(from,to,.35);
+   state.positions[state.map]=next;state.distance+=Math.hypot(next.x-from.x,next.z-from.z);
+   return copy(next);
+ }
+ function transfer(map,target){const next=travel(state,map,target);if(!next)return false;state=next;collision=M.collision(state.map,state.seed,64);return true;}
+ return {advance,transfer,snapshot:()=>decode(state),position:()=>current(state),map:()=>state.map,stats:()=>collision.stats(),chunks:(distance=57)=>{const p=current(state);collision.retain(p,distance);return W.mapPlan(state.map,p.x,p.z,distance);}};
+}
+const api={VERSION,MAPS,fresh,valid,decode,current,arrival,travel,controller};if(node)module.exports=api;else root.WorldMapJourney=api;
+})(globalThis);
+""")
+p=r/'index.html'
+s=p.read_text()
+anchor='<script src="map-scenery.js"></script>'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+'<script src="map-journey.js"></script>',1)
+p.write_text(s)
+# The preview renderer now understands the map ID rather than hardcoding map zero.
+# A legacy save without a journey checkpoint keeps its old scenery exactly as before.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='window.WorldMapScenery.generate(0,c.i,c.j,st.world.seed+st.world.zone)'
+assert s.count(anchor)==1
+s=s.replace(anchor,"window.WorldMapScenery.generate(window.WorldMapJourney.valid(st.world.mapJourney)?st.world.mapJourney.map:0,c.i,c.j,st.world.seed+st.world.zone)",1)
+p.write_text(s)
+Path('project/tests/worlds-map-journey.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const J=require('../android/app/src/main/assets/map-journey.js');
+test('legacy checkpoint migration is non-destructive and malformed input is rejected',()=>{
+ const a=J.decode(undefined,17);assert(J.valid(a));assert.equal(a.seed,17);
+ assert.equal(J.decode({...a,map:4}),null);
+ assert.equal(J.decode({...a,positions:[{x:5001,z:0},null,null]}),null);
+ const b=J.decode(a);b.positions[0].x=1;assert.equal(a.positions[0].x,0);
+});
+test('independent map checkpoints survive repeated transfers and serialization',()=>{
+ const a=J.fresh(91);a.positions[0]={x:20,z:30};
+ const b=J.travel(a,1,{x:1920,z:1920});assert(b);assert.equal(b.map,1);
+ assert.deepEqual(a.positions[1],null);
+ const c=J.travel(b,2,{x:-1920,z:1920});assert(c);
+ const d=J.travel(JSON.parse(JSON.stringify(c)),0);assert(d);
+ assert.deepEqual(d.positions[1],b.positions[1]);assert.deepEqual(d.positions[2],c.positions[2]);
+ assert.equal(d.map,0);assert(J.valid(d));
+});
+test('extended movement crosses many chunk boundaries with a bounded collision cache',()=>{
+ const a=J.fresh(42);const c=J.controller(a);
+ assert(c.transfer(2,{x:1920,z:1920}));
+ const before=c.position();
+ for(let i=0;i<600;i++)c.advance(1,0,.1,4);
+ assert(c.position().x>before.x+100);
+ assert(c.stats().resident<=64);assert(c.chunks(80).length<=81);
+ const q=c.snapshot();assert(q.distance>100);assert(J.valid(JSON.parse(JSON.stringify(q))));
+ assert.equal(c.transfer(5),false);
+});
+""")
