@@ -1608,3 +1608,87 @@ anchor='...window.WorldScenery.apocalypseFacade(L,api.state().world.genre)]'
 assert s.count(anchor)==1
 s=s.replace(anchor,'...window.WorldScenery.apocalypseFacade(L,api.state().world.genre),...window.WorldScenery.apocalypseStreet(L,api.state().world.genre)]',1)
 p.write_text(s)
+
+
+# Rebuild vehicle surfaces and silhouettes using shared authored profiles; keep driving physics unchanged.
+p=r/'scenery.js'
+s=p.read_text()
+anchor="function vehicleProfile(type){"
+assert s.count(anchor)==1
+a=s.index(anchor);b=s.index("function loftRings",a)
+s=s[:a]+'''function vehicleProfile(type){
+ const truck=type==='truck',van=type==='van';
+ const body=truck?[[-1.48,.63,.48,.69,.10],[-1.36,.76,.38,.82,.08],[-.73,.77,.36,.84,.08],[.64,.76,.36,.88,.08],[1.24,.73,.39,.77,.12],[1.48,.60,.45,.67,.10]]:
+ van?[[-1.48,.66,.45,.77,.10],[-1.37,.76,.36,.89,.08],[-.70,.77,.36,.90,.08],[.62,.76,.36,.85,.09],[1.24,.71,.40,.74,.12],[1.48,.58,.46,.65,.12]]:
+ [[-1.48,.54,.47,.65,.12],[-1.32,.70,.36,.77,.12],[-.72,.74,.34,.80,.10],[.68,.74,.34,.81,.10],[1.27,.69,.38,.74,.12],[1.48,.55,.46,.63,.13]];
+ const cabin=van?[[-1.22,.65,.82,1.28,.11],[-1.06,.68,.82,1.48,.13],[.40,.68,.82,1.48,.13],[.73,.62,.82,1.38,.12],[1.03,.54,.81,1.13,.12]]:
+ truck?[[-.39,.65,.81,1.01,.08],[-.17,.62,.81,1.36,.12],[.37,.62,.83,1.39,.12],[.61,.59,.83,1.24,.10],[1.04,.61,.81,.94,.10]]:
+ [[-.96,.65,.79,.87,.10],[-.60,.62,.81,1.14,.12],[-.32,.58,.81,1.28,.12],[.30,.57,.82,1.28,.12],[.58,.59,.82,1.12,.10],[.95,.65,.81,.88,.09]];
+ return {body,cabin,truck,van,wheelRadius:truck?.36:.33,paint:truck?0x52634b:van?0x9b9583:0x526b78};
+}
+'''+s[b:]
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="part(.30,.11,.035,0,.52,-1.55,steel);g.userData.nfVehicleMesh='beveled';"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""part(.30,.11,.035,0,.52,-1.55,steel);
+ // Hood seam, rocker trim, rear reflectors, wheel-arch strips and glass dividers.
+ for(const side of [-1,1]){
+   part(.025,.045,1.47,side*.749,.52,0,trim);
+   part(.022,.015,.49,side*.43,.805,1.00,trim);
+   part(.028,.25,.044,side*.637,1.07,.24,trim);
+   part(.022,.10,.16,side*.62,.75,-1.42,steel);
+   for(const wheelZ of [-.99,1]){
+     for(let k=0;k<6;k++){const a=(k+.5)*Math.PI/6,r=profile.wheelRadius+.035;const q=part(.045,.065,.13,side*.746,profile.wheelRadius+Math.sin(a)*r,wheelZ+Math.cos(a)*r,trim);q.rotation.x=a-Math.PI/2;}
+   }
+ }
+ part(.80,.016,.022,0,.816,.80,trim);
+ if(profile.van){part(.022,.43,.025,0,1.05,-1.225,trim);}
+ if(profile.truck){part(1.15,.038,.98,0,.837,-.80,trim);}
+ // Different cars carry subtly different faded paint; no new external textures.
+ let seed=0;for(const ch of String(v.id))seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+ const hues=[0xb3ac97,0x899a86,0xa28b7d,0x92a1aa,0xbdbdb1];
+ paint.color.multiply(new T.Color(hues[seed%hues.length]));paint.roughness=.77;
+ g.userData.nfVehicleMesh='beveled';""",1)
+p.write_text(s)
+
+# Architectural silhouettes: roof fascia, rain gutters and small rooftop ventilation.
+p=r/'scenery.js'
+s=p.read_text()
+anchor='const api={apocalypseStreet,apocalypseInterior,apocalypseFacade,roofProfile,roofPanels,'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function apocalypseRoofline(layout,genre){
+ if(genre!=='apocalypse')return [];
+ const out=[];
+ const add=(mat,x,y,z,w,h,d)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+ for(const b of layout.buildings.filter(b=>!b.remote&&!b.depths).slice(0,18)){
+  const {x,z,w,d,h}=b;if(![x,z,w,d,h].every(Number.isFinite)||w<2||d<2||h<1.8)continue;
+  const style=roofProfile({...b,theme:layout.theme},genre);
+  for(const side of [-1,1]){
+    add('timber',x+side*(w/2+.09),h+.015,z,.14,.13,d+.34);
+    add('metal',x+side*(w/2+.16),h-.055,z,.08,.09,d+.32);
+  }
+  if(style==='flat'){
+   for(const side of [-1,1])add('stone',x,h+.14,z+side*(d/2-.05),w,.20,.12);
+   for(const side of [-1,1])add('stone',x+side*(w/2-.05),h+.14,z,.12,.20,d);
+   if(w>3&&d>3){add('metal',x-w*.21,h+.22,z+d*.18,.42,.38,.48);add('dark',x-w*.21,h+.43,z+d*.18,.51,.06,.56);}
+  }else{
+   add('timber',x,h+.015,z-d/2-.08,w+.15,.11,.12);
+   add('timber',x,h+.015,z+d/2+.08,w+.15,.11,.12);
+   if(style==='gable'&&w>3&&d>3&&Math.floor(Math.abs(x+z))%3===0){
+     add('stone',x+w*.22,h+.75,z-d*.22,.29,1.26,.30);
+     add('dark',x+w*.22,h+1.41,z-d*.22,.37,.08,.38);
+   }
+  }
+ }
+ return out;
+}
+'''+anchor.replace('apocalypseStreet,','apocalypseRoofline,apocalypseStreet,'),1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="...window.WorldScenery.apocalypseStreet(L,api.state().world.genre)]"
+assert s.count(anchor)==1
+s=s.replace(anchor,"...window.WorldScenery.apocalypseStreet(L,api.state().world.genre),...window.WorldScenery.apocalypseRoofline(L,api.state().world.genre)]",1)
+p.write_text(s)
