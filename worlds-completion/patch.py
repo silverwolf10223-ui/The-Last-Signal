@@ -2986,3 +2986,88 @@ test('weather particles use bounded quality budgets and disappear indoors',()=>{
  assert(A.precipitation('Snow','high').speed<A.precipitation('Rain','high').speed);
 });
 """)
+
+
+# More substantial settlements along the deterministic road network.
+# Preserve prior building IDs and footprints; additional buildings use distinct IDs.
+p=r/'map-scenery.js'
+s=p.read_text()
+a="const count=kind==='forest'||kind==='grove'?15:kind==='farm'?5:8;"
+assert s.count(a)==1
+s=s.replace(a,"""// Every fourth road junction hosts a compact settlement, not a uniform grid of houses.
+ const rx=Math.round(cx/192)*192,rz=Math.round(cz/192)*192;
+ const junction=W.hash(Math.round(rx/192),Math.round(rz/192),key+911);
+ const settlement=(junction>.60||rx===192&&rz===192)&&Math.abs(cx-rx)<=36&&Math.abs(cz-rz)<=36;
+ if(settlement&&inside(cx,cz,9)&&Math.max(Math.abs(cx),Math.abs(cz))>96){
+   const offsets=[[-6,0],[6,0],[0,-6],[0,6]];
+   for(let k=0;k<offsets.length;k++){
+     if(h(i,j,920+k)<.34)continue;
+     const x=cx+offsets[k][0],z=cz+offsets[k][1],w=3.6+h(i,j,930+k)*1.5,d=3.7+h(i,j,940+k)*1.8;
+     if(!inside(x,z,7)||road(x,z)<Math.max(w,d)/2+3.0||buildings.some(b=>Math.abs(x-b.x)<(w+b.w)/2+1.65&&Math.abs(z-b.z)<(d+b.d)/2+1.65))continue;
+     const variant=(k+map)%3;
+     const names=map===0?['Cabin','General store','Workshop']:map===1?['Ranger lodge','Stone storehouse','Mountain workshop']:['Farmhouse','Equipment shed','Grain store'];
+     buildings.push({id:'map'+map+'_'+i+'_'+j+'_s'+k,x,z,w,d,h:2.55+h(i,j,950+k)*.8,kind:'home',name:names[variant],theme:kind,artMap:map,artVariant:variant,remote:true,door:{x,z:z+d/2+.65}});
+     if(buildings.length>=3)break;
+   }
+ }
+ const count=settlement?5:kind==='forest'||kind==='grove'?15:kind==='farm'?5:8;""",1)
+p.write_text(s)
+# Generate high-resolution, offline siding and stone textures once, and reuse
+# them across the nine existing architecture profiles.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='wall.roughness=.94;roof.roughness=.91;'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+ if(!materials.nfRuralSurfaceTextures){
+   const create=(type)=>{
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const ctx=canvas.getContext('2d');
+     let state=type==='stone'?721:519;const rnd=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+     ctx.fillStyle=type==='stone'?'#92918a':'#b0a798';ctx.fillRect(0,0,256,256);
+     if(type==='stone'){
+       for(let j=0;j<8;j++)for(let k=-1;k<6;k++){
+         const x=k*52+(j%2)*26,y=j*32,v=Math.floor(124+rnd()*48);
+         ctx.fillStyle='rgb('+v+','+(v-3)+','+(v-7)+')';ctx.fillRect(x+1,y+1,50,30);
+         ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(x+2,y+2,47,1);
+         ctx.fillStyle='rgba(26,24,20,.24)';ctx.fillRect(x+2,y+29,47,1);
+       }
+     }else{
+       for(let y=0;y<256;y+=16){
+         const v=Math.floor(155+rnd()*38);
+         ctx.fillStyle='rgb('+v+','+(v-5)+','+(v-12)+')';ctx.fillRect(0,y,256,15);
+         ctx.fillStyle='#524b4166';ctx.fillRect(0,y+14,256,2);
+         ctx.fillStyle='#ffffff24';ctx.fillRect(0,y+1,256,1);
+       }
+       for(let k=0;k<180;k++){ctx.fillStyle='#493f3224';ctx.fillRect(rnd()*256,rnd()*256,3+rnd()*27,.55);}
+     }
+     for(let k=0;k<900;k++){
+       ctx.fillStyle=rnd()<.5?'#26231e16':'#ffffff15';ctx.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);
+     }
+     const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(2,2);texture.anisotropy=2;return texture;
+   };
+   materials.nfRuralSurfaceTextures={siding:create('siding'),stone:create('stone')};
+ }
+""",1)
+a="if(profile.map===1&&materials.stone.map)wall.map=materials.stone.map;\n               else if(profile.variant===1&&materials.nfSurfaceArt?.plaster)wall.map=materials.nfSurfaceArt.plaster;"
+assert s.count(a)==1
+s=s.replace(a,"""if(profile.map===1)wall.map=materials.nfRuralSurfaceTextures.stone;
+               else if(profile.variant===1&&materials.nfSurfaceArt?.plaster)wall.map=materials.nfSurfaceArt.plaster;
+               else wall.map=materials.nfRuralSurfaceTextures.siding;
+               if(wall.map){wall.bumpMap=wall.map;wall.bumpScale=.025;}""",1)
+p.write_text(s)
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('settlements contain denser non-overlapping buildings and preserve clear roads',()=>{
+ let dense=0;const ids=new Set(),c=M.collision(0,42,16);
+ for(let i=6;i<=9;i++)for(let j=6;j<=9;j++){
+  const q=M.generate(0,i,j,42);if(q.buildings.length>=2)dense++;
+  for(const b of q.buildings){
+   assert(!ids.has(b.id));ids.add(b.id);assert(c.blocked({x:b.x,z:b.z}));
+   assert(M.road(b.x,b.z)>Math.max(b.w,b.d)/2+2.5);
+   for(const other of q.buildings.filter(x=>x!==b))
+    assert(Math.abs(b.x-other.x)>=(b.w+other.w)/2||Math.abs(b.z-other.z)>=(b.d+other.d)/2);
+  }
+ }
+ assert(dense>0);
+});
+""")
