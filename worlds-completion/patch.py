@@ -2779,3 +2779,133 @@ test('roadside dressing remains deterministic, bounded and outside road lanes',(
  assert(total>0);
 });
 """)
+
+
+# Abandoned vehicles in the wilderness. Their visible meshes and collision
+# footprints share deterministic generation; keep the road lane open.
+p=r/'map-scenery.js'
+s=p.read_text()
+a='const api={generate,theme,road,collision,elevation,surface,cover,architecture,roadside};'
+assert s.count(a)==1
+s=s.replace(a,'''function wrecks(map,i,j,seed){
+ const q=generate(map,i,j,seed),key=seedFor(map,seed);
+ if(W.hash(i,j,key+801)<.72)return [];
+ const out=[],x0=i*SIZE,z0=j*SIZE;
+ for(let k=0;k<8;k++){
+  const u=W.hash(i*17+k,j,key+802),v=W.hash(i,j*19+k,key+803);
+  const x=x0+3+u*(SIZE-6),z=z0+3+v*(SIZE-6),dist=road(x,z);
+  if(!inside(x,z,4)||dist<4.2||dist>8||q.buildings.some(b=>Math.abs(x-b.x)<b.w/2+2.1&&Math.abs(z-b.z)<b.d/2+2.1)||q.trees.some(t=>Math.hypot(x-t[0],z-t[1])<2.2))continue;
+  const vertical=Math.abs(x-Math.round(x/192)*192)<Math.abs(z-Math.round(z/192)*192);
+  const yaw=vertical?0:Math.PI/2;
+  out.push({x,z,yaw,w:vertical?1.65:3.15,d:vertical?3.15:1.65,type:map===2?'truck':'car',color:[0x5b686a,0x817b66,0x795b50][map]});
+  break;
+ }
+ return out;
+}
+const api={generate,theme,road,collision,elevation,surface,cover,architecture,roadside,wrecks};''',1)
+a='for(const q of c.buildings)if(q.x+q.w/2>=i*SIZE'
+assert s.count(a)==1
+s=s.replace(a,"for(const v of wrecks(m,a,b,seed))if(v.x+v.w/2>=i*SIZE&&v.x-v.w/2<=(i+1)*SIZE&&v.z+v.d/2>=j*SIZE&&v.z-v.d/2<=(j+1)*SIZE)result.push(v);\n   "+a,1)
+p.write_text(s)
+# Recover saved expedition positions if newly generated scenery obstructs them.
+p=r/'map-journey.js'
+s=p.read_text()
+a='let collision=M.collision(state.map,state.seed,64);'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+ const start=current(state);
+ if(collision.blocked(start,.35)){
+   const safe=arrival(state.map,state.seed,start);
+   if(safe)state.positions[state.map]=safe;
+ }
+""",1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='group.userData.nfRoadsideDebris=debris.length;'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+ const wrecks=art.wrecks(id,c.i,c.j,seed);
+ const palette=materials.nfWreckMaterials??=new Map();
+ for(const v of wrecks){
+   const wreck=new T.Group();wreck.position.set(v.x,art.surface(id,seed,v.x,v.z),v.z);wreck.rotation.y=v.yaw;
+   let paint=palette.get(v.color);
+   if(!paint){paint=new T.MeshStandardMaterial({color:v.color,roughness:.99,metalness:.08,side:T.DoubleSide});palette.set(v.color,paint);}
+   const rust=materials.nfWreckRust??=new T.MeshStandardMaterial({color:0x694a38,roughness:1});
+   const rubber=materials.nfWreckRubber??=new T.MeshStandardMaterial({color:0x292b28,roughness:1});
+   const glass=materials.nfWreckGlass??=new T.MeshStandardMaterial({color:0x394b4c,roughness:.85,side:T.DoubleSide});
+   const profile=window.WorldScenery.vehicleProfile(v.type);
+   const loft=(sections,cab)=>{
+     const vertices=[[],[]],geo=new T.BufferGeometry();
+     for(const face of window.WorldScenery.loftRings(sections)){
+       const out=vertices[cab&&['side','end'].includes(face.panel)?1:0];
+       for(const k of (face.vertices.length===4?[0,2,1,0,3,2]:[0,2,1]))out.push(...face.vertices[k]);
+     }
+     geo.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));geo.computeVertexNormals();
+     geo.addGroup(0,vertices[0].length/3,0);geo.addGroup(vertices[0].length/3,vertices[1].length/3,1);
+     const mesh=new T.Mesh(geo,[paint,glass]);mesh.castShadow=mesh.receiveShadow=true;wreck.add(mesh);
+   };
+   loft(profile.body,false);loft(profile.cabin,true);
+   for(const side of [-1,1]){
+     for(const z of [-.99,1]){
+       const wheel=new T.Mesh(new T.CylinderGeometry(.30,.30,.20,12),rubber);
+       wheel.rotation.z=Math.PI/2;wheel.position.set(side*.71,.27,z);wreck.add(wheel);
+     }
+     box(wreck,rust,side*.73,.58,-.43,.035,.20,.58);
+     box(wreck,materials.dark,side*.73,.54,.65,.035,.16,.31);
+   }
+   box(wreck,rust,0,.49,1.49,1.32,.12,.11);
+   box(wreck,materials.dark,0,.48,-1.49,1.31,.13,.10);
+   box(wreck,materials.trim,.46,.68,-1.48,.20,.095,.065);
+   box(wreck,rust,-.30,.81,1.07,.39,.015,.27);
+   wreck.userData.nfWreck=true;group.add(wreck);
+ }
+ group.userData.nfWrecks=wrecks.length;
+""",1)
+a="status.roadsideDebris=[...cells.values()].reduce((n,q)=>n+(q.userData.nfRoadsideDebris||0),0);"
+assert s.count(a)==1
+s=s.replace(a,a+"status.abandonedVehicles=[...cells.values()].reduce((n,q)=>n+(q.userData.nfWrecks||0),0);",1)
+# Refine the actual existing cloth-topped furniture by detecting its mesh bounds.
+# No new furniture footprint is introduced or moved.
+a='const decor=open?[...window.WorldScenery.interiorTrim(open,state.world.genre),...window.WorldScenery.apocalypseInterior(open,state.world.genre),...window.WorldScenery.roomDetails(open,state.world.genre)]:[];'
+assert s.count(a)==1
+s=s.replace(a,"""if(open&&state.world.genre==='apocalypse'&&!open.depths){
+ const b=open,props=[];
+ world.updateMatrixWorld(true);
+ world.traverse(o=>{
+   if(!o.isMesh||o.material!==materials.cloth)return;
+   const bound=new T.Box3().setFromObject(o),size=bound.getSize(new T.Vector3()),center=bound.getCenter(new T.Vector3());
+   if(size.x<.45||size.z<.45||size.y>.45||center.y<.22||center.y>1.1||Math.abs(center.x-b.x)>b.w/2-.05||Math.abs(center.z-b.z)>b.d/2-.05)return;
+   props.push({center,size,top:bound.max.y});
+ });
+ const fabric=materials.nfFurnitureFabric??=new T.MeshStandardMaterial({color:0x8d8b7b,roughness:1});
+ const seam=materials.nfFurnitureSeam??=new T.MeshStandardMaterial({color:0x6f6c60,roughness:1});
+ for(const q of props.slice(0,6)){
+   const {x,z}=q.center,w=q.size.x,d=q.size.z;
+   for(const side of [-1,1]){
+     box(world,seam,x+side*(w*.5-.035),q.top+.008,z,.025,.015,d-.06);
+     box(world,seam,x,q.top+.008,z+side*(d*.5-.035),w-.06,.015,.025);
+   }
+   if(d>w*1.20){
+     box(world,fabric,x,q.top+.035,z-d*.30,w*.70,.07,d*.23);
+     box(world,materials.trim,x,q.top+.028,z+d*.18,w*.87,.055,d*.46);
+     for(let k=0;k<3;k++)box(world,seam,x,q.top+.057,z+d*(.03+k*.12),w*.82,.01,.018);
+   }else{
+     box(world,fabric,x,q.top+.035,z,w*.72,.07,d*.68);
+   }
+ }
+ world.userData.nfFurnitureDetails=props.length;
+}
+"""+a,1)
+p.write_text(s)
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('abandoned vehicles have matching collision and leave the road clear',()=>{
+ const c=M.collision(2,42,16);let count=0;
+ for(let i=8;i<33;i++)for(let j=8;j<33;j++)for(const v of M.wrecks(2,i,j,42)){
+  assert(M.road(v.x,v.z)>=4.2);assert(c.blocked({x:v.x,z:v.z}));
+  assert.deepEqual(M.wrecks(2,i,j,42),M.wrecks(2,i,j,42));count++;
+ }
+ assert(count>0);
+});
+""")
