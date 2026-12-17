@@ -2653,3 +2653,129 @@ test('wilderness architecture has nine authored material and roof combinations',
  assert(found.size>=2);
 });
 """)
+
+
+# Environmental storytelling: deterministic roadside debris, weathered driveways,
+# and details attached to existing furniture and building surfaces.
+p=r/'map-scenery.js'
+s=p.read_text()
+a='const api={generate,theme,road,collision,elevation,surface,cover,architecture};'
+assert s.count(a)==1
+s=s.replace(a,'''function roadside(map,i,j,seed){
+ const q=generate(map,i,j,seed),key=seedFor(map,seed),out=[];
+ for(let k=0;k<24;k++){
+   const u=W.hash(i*41+k,j,key+771),v=W.hash(i,j*47+k,key+773);
+   const x=i*SIZE+.3+u*(SIZE-.6),z=j*SIZE+.3+v*(SIZE-.6),dist=road(x,z);
+   if(!inside(x,z,1)||dist<1.8||dist>5.5||q.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8)||q.trees.some(t=>Math.hypot(x-t[0],z-t[1])<.65))continue;
+   const n=W.hash(i+k,j-k,key+779);
+   out.push({x,z,angle:u*6.283185,kind:n<.36?'paper':n<.60?'brick':n<.80?'board':'gravel',size:.10+n*.25});
+ }
+ return out;
+}
+const api={generate,theme,road,collision,elevation,surface,cover,architecture,roadside};''',1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='const leafCards=[];'
+assert s.count(a)==1
+s=s.replace(a,"""if(expedition){
+ const id=st.world.mapJourney.map,seed=st.world.mapJourney.seed,art=window.WorldMapScenery;
+ const debris=art.roadside(id,c.i,c.j,seed);
+ const shades=materials.nfDebris??={
+  paper:new T.MeshStandardMaterial({color:0xbdb9a4,roughness:1}),
+  brick:new T.MeshStandardMaterial({color:0x855c4c,roughness:1}),
+  board:new T.MeshStandardMaterial({color:0x6c604e,roughness:1}),
+  gravel:new T.MeshStandardMaterial({color:0x73756f,roughness:1})
+ };
+ for(const q of debris){
+  const y=art.surface(id,seed,q.x,q.z);
+  if(q.kind==='gravel')shape(group,sphereGeo,shades.gravel,q.x,y+.035,q.z,q.size*.7,.065,q.size*.5,q.angle);
+  else if(q.kind==='board')shape(group,boxGeo,shades.board,q.x,y+.036,q.z,q.size*1.7,.045,.095,q.angle);
+  else if(q.kind==='brick')shape(group,boxGeo,shades.brick,q.x,y+.042,q.z,q.size,.07,q.size*.45,q.angle);
+  else shape(group,boxGeo,shades.paper,q.x,y+.028,q.z,q.size,.018,q.size*.68,q.angle);
+ }
+ group.userData.nfRoadsideDebris=debris.length;
+}
+const leafCards=[];""",1)
+# Add shallow front steps, foundation trim, and weathered porch surfaces to actual
+# rural structures; no new solid collision volumes in doorways.
+a='g.userData.nfArchitecture=key;'
+assert s.count(a)==1
+s=s.replace(a,"""const front=z+d/2;
+ const concrete=materials.nfPorchConcrete??=new T.MeshStandardMaterial({color:0x969285,roughness:1});
+ box(g,concrete,x,.045,front+.24,1.15,.09,.48);
+ box(g,materials.stone,x,.025,front+.59,1.02,.05,.23);
+ box(g,materials.trim,x,1.99,front+.06,1.00,.095,.10);
+ for(const side of [-1,1]){
+   box(g,materials.trim,x+side*.49,.99,front+.055,.075,1.98,.10);
+   const xx=x+side*(w/2-.16);
+   box(g,materials.metal,xx,h*.48,front+.035,.075,h*.96,.065);
+ }
+ if(profile.variant===1){
+   box(g,materials.dark,x-w*.28,h-.37,front+.035,.42,.22,.04);
+   for(let k=0;k<4;k++)box(g,materials.trim,x-w*.28,h-.45+k*.055,front+.06,.37,.018,.025);
+ }
+ g.userData.nfArchitecture=key;""",1)
+a='status.extendedSites=[...cells.values()].reduce((n,q)=>n+(q.userData.nfExtendedSites||0),0);'
+assert s.count(a)==1
+s=s.replace(a,a+"status.roadsideDebris=[...cells.values()].reduce((n,q)=>n+(q.userData.nfRoadsideDebris||0),0);",1)
+p.write_text(s)
+
+# Interior art detail is attached to existing walls and existing storage furniture.
+p=r/'scenery.js'
+s=p.read_text()
+a='const api={apocalypseRoofline,apocalypseStreet,apocalypseInterior,apocalypseFacade,roofProfile,roofPanels,'
+assert s.count(a)==1
+s=s.replace(a,'''function roomDetails(b,genre){
+ if(genre!=='apocalypse'||!b||b.depths||b.w<2.5||b.d<2.5||b.h<1.8)return [];
+ const out=[],{x,z,w,d,h}=b,back=z-d/2+.18;
+ const add=(mat,x,y,z,w,h,d)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+ // Worn wall panels, exposed window casings, switches and shallow decorative shelving.
+ for(const side of [-1,1]){
+   const xx=x+side*w*.24;
+   add('trim',xx,.91,back+.04,.79,.085,.15);
+   for(const offset of [-.30,.30])add('timber',xx+offset,1.32,back+.035,.065,.77,.07);
+   add('trim',xx,1.72,back+.04,.76,.07,.095);
+   add('dark',x+side*(w/2-.11),.31,z+d*.16,.025,.085,.09);
+ }
+ if(b.kind==='home'){
+   const xx=x+w*.40;
+   add('timber',xx,1.48,back+.085,.35,.065,.17);
+   add('cloth',xx-.09,1.59,back+.075,.08,.16,.09);
+   add('dark',xx+.07,1.57,back+.075,.07,.12,.08);
+   add('trim',xx+.14,1.56,back+.075,.045,.10,.07);
+ }else{
+   const xx=x-w*.38;
+   add('metal',xx,1.64,back+.09,.35,.065,.19);
+   add('dark',xx,1.77,back+.08,.24,.19,.12);
+   add('trim',xx,1.77,back+.145,.18,.06,.02);
+ }
+ return out;
+}
+'''+a.replace('apocalypseRoofline,','roomDetails,apocalypseRoofline,'),1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='const decor=open?[...window.WorldScenery.interiorTrim(open,state.world.genre),...window.WorldScenery.apocalypseInterior(open,state.world.genre)]:[];'
+assert s.count(a)==1
+s=s.replace(a,a.replace('apocalypseInterior(open,state.world.genre)]','apocalypseInterior(open,state.world.genre),...window.WorldScenery.roomDetails(open,state.world.genre)]'),1)
+a='world.userData.nfCabinet=true;'
+assert s.count(a)==1
+s=s.replace(a,"""// Raised cabinet frame and chipped corners on the existing cabinet silhouette.
+ for(const side of [-1,1]){
+   box(world,materials.trim,q.x+q.w*.55,q.y+side*(q.h*.5-.04),q.z,.027,.032,q.d-.08);
+   box(world,materials.timber,q.x+q.w*.55,q.y,q.z+side*(q.d*.5-.04),.027,q.h-.09,.034);
+ }
+"""+a,1)
+p.write_text(s)
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('roadside dressing remains deterministic, bounded and outside road lanes',()=>{
+ let total=0;
+ for(let i=8;i<17;i++)for(let j=8;j<17;j++){
+  const q=M.roadside(0,i,j,42);assert(q.length<=24);assert.deepEqual(q,M.roadside(0,i,j,42));
+  for(const p of q){assert(M.road(p.x,p.z)>=1.8&&M.road(p.x,p.z)<=5.5);total++;}
+ }
+ assert(total>0);
+});
+""")
