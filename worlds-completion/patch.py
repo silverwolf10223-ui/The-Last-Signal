@@ -2481,3 +2481,82 @@ test('wilderness ground cover is repeatable, bounded and clear of roads',()=>{
  for(const p of a)assert(M.road(p.x,p.z)>=2.25);
 });
 """)
+
+
+# Distinct geographic art direction for each of the three maps.
+# Decorative ground features stay below ankle height and never change saved collision footprints.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a="const base=palettes[kind]||palettes.forest,blend=.90+.10*Math.sin(x*.12+z*.09)+.06*Math.cos(z*.23-x*.14);"
+assert s.count(a)==1
+s=s.replace(a,"""const source=palettes[kind]||palettes.forest;
+ const region=map===1?[.66,.71,.68]:map===2?[.73,.66,.42]:[.38,.54,.31];
+ const base=source.map((v,i)=>v*.38+region[i]*.62);
+ const blend=.90+.10*Math.sin(x*.12+z*.09)+.06*Math.cos(z*.23-x*.14);""",1)
+a='const pathColor=materials.nfExpeditionRoad;'
+assert s.count(a)==1
+s=s.replace(a,"""const mapId=st.world.mapJourney.map;
+ const roadMaterials=materials.nfExpeditionRoadVariants??=[
+   materials.nfExpeditionRoad,
+   materials.nfExpeditionRoad.clone(),
+   materials.nfExpeditionRoad.clone()
+ ];
+ roadMaterials[0].color.setHex(0xa5a49d);roadMaterials[1].color.setHex(0xbbb5aa);roadMaterials[2].color.setHex(0xb69a72);
+ const pathColor=roadMaterials[mapId];""",1)
+# Add parallel worn tracks in the road material without a second texture.
+a='roadUV.push(x/3,z/3);'
+assert s.count(a)==1
+# Keep UV mapping stable; new surfaces go on top in narrow strips.
+a='const ribbon=(vertical,axis)=>{'
+assert s.count(a)==1
+s=s.replace(a,"const ribbon=(vertical,axis,offset=0,halfWidth=1.6,material=pathColor,lift=.045)=>{axis+=offset;",1)
+a='const x=vertical?axis+side*1.6:x0+t,z=vertical?z0+t:axis+side*1.6;'
+assert s.count(a)==1
+s=s.replace(a,'const x=vertical?axis+side*halfWidth:x0+t,z=vertical?z0+t:axis+side*halfWidth;',1)
+a='v.push(x,groundHeight(x,z)+.045,z);'
+assert s.count(a)==1
+s=s.replace(a,'v.push(x,groundHeight(x,z)+lift,z);',1)
+a='const m=new T.Mesh(r,pathColor);'
+assert s.count(a)==1
+s=s.replace(a,'const m=new T.Mesh(r,material);',1)
+a='if(mapArt.road(vertical?edge:123.5,vertical?123.5:edge)<.001&&edge===start)ribbon(vertical,edge);'
+assert s.count(a)==1
+s=s.replace(a,"""if(mapArt.road(vertical?edge:123.5,vertical?123.5:edge)<.001&&edge===start){
+   ribbon(vertical,edge);
+   if(mapId!==0){
+     const rut=materials.nfExpeditionRut??=new T.MeshStandardMaterial({color:0x605c50,roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+     for(const offset of [-.82,.82])ribbon(vertical,edge,offset,.17,rut,.058);
+   }
+ }""",1)
+# Near farming areas receive patches of ploughed soil, stubble rows, and low stone
+# fragments; the northern map gets weathered rock patches and pale grass.
+a='const leafCards=[];'
+assert s.count(a)==1
+s=s.replace(a,"""if(expedition){
+ const id=st.world.mapJourney.map,seed=st.world.mapJourney.seed,art=window.WorldMapScenery;
+ const originX=c.i*W.SIZE,originZ=c.j*W.SIZE;
+ const pieces=art.generate(id,c.i,c.j,seed);
+ const free=(x,z)=>art.road(x,z)>3.5&&!pieces.buildings.some(b=>Math.abs(x-b.x)<b.w/2+1&&Math.abs(z-b.z)<b.d/2+1)&&!pieces.trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.2);
+ const height=(x,z)=>art.surface(id,seed,x,z);
+ if(id===2){
+   const soil=materials.nfFarmFurrow??=new T.MeshStandardMaterial({color:0x62513b,roughness:1});
+   const stubble=materials.nfFarmStubble??=new T.MeshStandardMaterial({color:0x9c9856,roughness:1});
+   // Broken rows follow the actual terrain rather than floating across slopes.
+   for(let j=0;j<8;j++)for(let k=0;k<6;k++){
+    const x=originX+3+j*2.3,z=originZ+3+k*3.25;
+    if(!free(x,z))continue;
+    box(group,soil,x,height(x,z)+.018,z,.30,.035,2.15);
+    if((j+k)%3===0)box(group,stubble,x,height(x,z)+.045,z,.12,.08,.55);
+   }
+ }else if(id===1){
+   const stone=materials.nfNorthernStone??=new T.MeshStandardMaterial({color:0x888e88,roughness:1});
+   for(let k=0;k<18;k++){
+     const u=W.hash(c.i*29+k,c.j,seed+761),v=W.hash(c.i,c.j*31+k,seed+765),x=originX+1+u*22,z=originZ+1+v*22;
+     if(!free(x,z))continue;
+     const r=.17+u*.29;
+     shape(group,sphereGeo,stone,x,height(x,z)+.04,z,r,.12+v*.09,r*.75,u*6.28);
+   }
+ }
+}
+const leafCards=[];""",1)
+p.write_text(s)
