@@ -89,6 +89,9 @@ jobs:
           anchor="await shot('01-world');"
           assert anchor in s
           s=s.replace(anchor,"await poll(()=>NFVisualStatus?.projection==='orthographic'&&NFVisualStatus.isometricWorldHeight>0);"+anchor,1)
+          old="await page.evaluate(()=>NFCreator());await shot('06-character-creator');"
+          assert old in s
+          s=s.replace(old,"await page.evaluate(()=>hub());await poll(()=>window.NFCleanHUD?.modal()&&getComputedStyle(document.getElementById('actions')).visibility==='hidden');await shot('06-clean-menu');await page.evaluate(()=>closePanel());await poll(()=>!window.NFCleanHUD?.modal());await page.locator('#nf-more-controls').click();await poll(()=>window.NFCleanHUD?.expanded());await shot('07-expanded-controls');await page.locator('#nf-more-controls').click();await poll(()=>!window.NFCleanHUD?.expanded());",1)
           p.write_text(s)
           PY
           cd project
