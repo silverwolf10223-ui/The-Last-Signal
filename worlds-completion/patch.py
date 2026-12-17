@@ -1528,3 +1528,83 @@ edit(p,'</body>','<script src="clean-hud.js"></script></body>')
 p=r/'index.html'
 edit(p,'</style>',"\n#nf-vitals{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:15;width:min(31vw,260px);display:grid;gap:6px;pointer-events:none}\n.nf-vital{display:grid;grid-template-columns:15px 1fr;align-items:center;gap:7px}\n.nf-vital svg{width:15px;height:15px;filter:drop-shadow(0 1px 2px #000)}\n.nf-vital-track{height:8px;border-radius:3px;background:#101719d9;border:1px solid #c2cbb65c;overflow:hidden;box-shadow:0 2px 5px #0007}\n.nf-vital-fill{height:100%;width:100%;transform-origin:left;transition:transform .16s linear;background:linear-gradient(90deg,#9e383a,#e57868)}\n.nf-vital.stamina .nf-vital-fill{background:linear-gradient(90deg,#728643,#c5df8f)}\n[data-nf-corner-text],#objective,[data-nf-old-heavy]{display:none!important}\n#pauseMenu{font-size:0!important;width:44px!important;min-height:44px!important;padding:0!important;display:grid;place-items:center;background:#1b2728e5;border:1px solid #9eaa8c88}\n#pauseMenu svg{width:22px;height:22px;pointer-events:none}\nbody.nf-modal-open :is(#nf-vitals,.actions,#actions,#quick,#combat-controls,#pauseMenu,#minimap,[data-nf-joystick]){visibility:hidden!important;pointer-events:none!important}\n#nf-more-controls{width:44px;height:44px;min-height:44px;min-width:44px;border-radius:12px;color:#eee8dc;background:#1b2629dc;border:1px solid #b9c2b34a;font-size:20px}\n#nf-more-controls svg{width:22px;height:22px;pointer-events:none}\n[data-nf-primary]{position:relative;isolation:isolate;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}\n[data-nf-primary]::before{content:'';position:absolute;inset:-4px;border-radius:inherit;background:conic-gradient(#ecc783 calc(var(--nf-charge,0)*1turn),transparent 0);z-index:-1;opacity:0;pointer-events:none;mask:radial-gradient(ellipse,transparent 58%,#000 65%)}\n[data-nf-primary].nf-charging::before{opacity:1}\n[data-nf-primary].nf-charge-ready{box-shadow:0 0 16px #efbe69!important}\n#panel.nf-compact-hub{background:linear-gradient(155deg,rgba(37,44,36,.97),rgba(12,18,20,.98));border:1px solid #b1a07775;box-shadow:0 18px 70px #000a}\n#panel.nf-compact-hub .nf-menu-banner{border-bottom:1px solid #b8a47955;border-radius:0;padding:10px 2px}\n#panel.nf-compact-hub .nf-menu-banner strong{font:800 clamp(17px,3vw,25px) system-ui,sans-serif;letter-spacing:3px;color:#e4d4ad}\n#panel.nf-compact-hub .nf-menu-avatar{width:50px;height:61px;border:1px solid #b5aa7b77;border-radius:6px}\n#panel.nf-compact-hub .nf-menu-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:#b9c4b8;border-radius:0}\n#panel.nf-compact-hub .nf-menu-tabs button[aria-pressed=true]{border-bottom-color:#c8ad71;color:#f2ddab;background:#b4a37514}\n#panel.nf-compact-hub .nf-menu-grid>*{border-radius:8px;background:linear-gradient(135deg,#354239,#24302e);border:1px solid #9dac9160;text-align:left;padding:10px 12px;min-height:54px}\n#panel.nf-compact-hub .nf-menu-grid>*:active{background:#596d51}\n#panel.nf-compact-hub .nf-menu-grid>*[data-nf-resume]{background:linear-gradient(135deg,#62734d,#45553d);border-color:#bdc68d}\n#panel.nf-compact-hub .nf-menu-grid>*[data-nf-system]{background:#222c2c}\n#panel.nf-compact-hub .nf-menu-grid p{font-size:11px;color:#c3c9b9}\n#panel.nf-compact-hub .nf-menu-grid{gap:7px}\n</style>")
 (r/'clean-hud.js').write_text("'use strict';\n(()=>{\n const body=document.body,p=document.getElementById('panel'),a=document.getElementById('actions')||document.querySelector('.actions');\n if(!p||!a)return;\n // Keep a stable alias for the existing browser verification, without replacing the original node.\n if(!a.id)a.id='actions';\n const sections=[document.getElementById('quick')||document.querySelector('.quick'),a,document.getElementById('combat-controls')].filter(Boolean);\n const buttons=[...new Set(sections.flatMap(n=>[...n.querySelectorAll('button')]))];\n const label=b=>[b.id,b.getAttribute('aria-label'),b.getAttribute('title'),b.textContent].filter(Boolean).join(' ').toLowerCase();\n const has=(b,re)=>re.test(label(b));\n const attack=buttons.find(b=>has(b,/attack/)&&!has(b,/heavy/));\n const heavy=buttons.find(b=>has(b,/heavy/));\n if(heavy){heavy.dataset.nfOldHeavy='1';heavy.tabIndex=-1;heavy.setAttribute('aria-hidden','true');}\n if(attack){attack.dataset.nfPrimary='1';attack.setAttribute('aria-label','Attack. Hold 1.5 seconds for heavy attack');}\n const icon=(paths)=>'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">'+paths+'</svg>';\n const menu=document.getElementById('pauseMenu');\n if(menu){menu.innerHTML=icon('<path d=\"M4 6h16M4 12h16M4 18h16\"/>');menu.setAttribute('aria-label','Open menu');}\n const vital=document.createElement('div');vital.id='nf-vitals';\n function bar(name,cls,colour,path){const row=document.createElement('div');row.className='nf-vital '+cls;row.setAttribute('role','progressbar');row.setAttribute('aria-label',name);row.setAttribute('aria-valuemin','0');row.setAttribute('aria-valuemax','100');row.style.color=colour;row.innerHTML=icon(path)+'<div class=\"nf-vital-track\"><div class=\"nf-vital-fill\"></div></div>';vital.append(row);return row;}\n const hp=bar('Health','health','#e37e73','<path d=\"M20.8 8.6c0 4.1-8.8 9.7-8.8 9.7S3.2 12.7 3.2 8.6a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2z\"/>'),stam=bar('Stamina','stamina','#c1d98f','<path d=\"m13 2-8 12h6l-1 8 9-12h-7z\"/>');body.append(vital);\n function setBar(node,value){const n=Math.max(0,Math.min(100,Number(value)||0));node.querySelector('.nf-vital-fill').style.transform='scaleX('+n/100+')';node.setAttribute('aria-valuenow',String(Math.round(n)));}\n const oldHUD=updateHUD;updateHUD=function(now){oldHUD(now);setBar(hp,s.hp);setBar(stam,Immersion.data(s).stamina);};\n // Hide the old title/status text, not its containing interactive elements.\n const markCorner=()=>{\n  for(const id of ['title','game-title','gameTitle','hudTitle','stats','status','hudStats','objective']){\n   const n=document.getElementById(id);if(n&&!n.querySelector('button,canvas,input,select,textarea')&&!n.contains(vital)&&!p.contains(n))n.dataset.nfCornerText='1';\n  }\n  for(const n of document.querySelectorAll('header *,#hud *, .hud *,#topbar *, .topbar *')){\n   if(p.contains(n)||n===menu||n.contains(menu)||n.closest('button')||n.querySelector('button,canvas,input,select,textarea')||n.children.length>2)continue;\n   const t=n.textContent.trim();if(/^NIGHTFALL\\s*[:·]?\\s*WORLDS$/i.test(t)||/^HP\\s*\\d+.*(?:Food|Water)/i.test(t))n.dataset.nfCornerText='1';\n  }\n };\n markCorner();\n let expanded=false;\n const more=document.createElement('button');more.id='nf-more-controls';more.type='button';\n const sync=()=>{body.classList.toggle('nf-expanded-controls',expanded);more.innerHTML=icon(expanded?'<path d=\"M5 12h14\"/>':'<path d=\"M5 12h14M12 5v14\"/>');more.setAttribute('aria-expanded',String(expanded));more.setAttribute('aria-label',expanded?'Hide extra controls':'Show extra controls');};\n for(const b of buttons){if(b!==attack&&b!==heavy&&has(b,/\\b(cam|sprint|guard|sneak|jump|scout|dodge)\\b/))b.dataset.nfExtra='1';}\n more.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();expanded=!expanded;sync();});\n a.append(more);sync();\n for(const id of ['joystick','joy','stick','movePad','move-pad','move']){const n=document.getElementById(id);if(n)n.dataset.nfJoystick='1';}\n let press=null,raf=0,timer=0,ignoreClickUntil=0;\n function clear(){if(timer)clearTimeout(timer);if(raf)cancelAnimationFrame(raf);timer=raf=0;press=null;attack?.classList.remove('nf-charging','nf-charge-ready');attack?.style.removeProperty('--nf-charge');}\n function allowed(){return !paused&&!s.dead&&!Immersion.room(s)&&!document.hidden;}\n function animate(){if(!press)return;attack.style.setProperty('--nf-charge',String(Math.min(1,(performance.now()-press.start)/1500)));if(!press.fired)raf=requestAnimationFrame(animate);}\n if(attack){\n  const onAttack=e=>e.target instanceof Element&&e.target.closest('button')===attack;\n  document.addEventListener('pointerdown',e=>{if(!onAttack(e)||e.button!==0||!allowed())return;e.preventDefault();e.stopImmediatePropagation();if(press)return;press={id:e.pointerId,start:performance.now(),fired:false};try{attack.setPointerCapture(e.pointerId)}catch{}attack.classList.add('nf-charging');animate();timer=setTimeout(()=>{if(!press||!allowed()){clear();return;}press.fired=true;attack.classList.add('nf-charge-ready');attack.style.setProperty('--nf-charge','1');attackNow(!CombatV2.status(s).ranged);},1500);},true);\n  document.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;e.preventDefault();e.stopImmediatePropagation();const fire=!press.fired&&allowed(),charged=performance.now()-press.start>=1500;ignoreClickUntil=performance.now()+450;clear();if(fire)attackNow(charged&&!CombatV2.status(s).ranged);},true);\n  document.addEventListener('pointercancel',e=>{if(press&&e.pointerId===press.id){ignoreClickUntil=performance.now()+450;clear();}},true);\n  attack.addEventListener('lostpointercapture',()=>{if(press){ignoreClickUntil=performance.now()+450;clear();}});\n  document.addEventListener('click',e=>{if(!onAttack(e))return;e.preventDefault();e.stopImmediatePropagation();if(!press&&performance.now()>=ignoreClickUntil&&e.detail===0&&allowed())attackNow(false);},true);\n  window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});\n }\n function panelState(){\n   const style=getComputedStyle(p),visible=!p.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&p.getClientRects().length>0;\n   body.classList.toggle('nf-modal-open',visible);\n   if(visible){clear();if(expanded){expanded=false;sync();}const grid=p.querySelector('.hub-grid');if(grid){const title=p.querySelector('.nf-menu-banner strong');if(title)title.textContent='NIGHTFALL  /  WORLDS';for(const item of grid.children){const t=item.textContent.trim();if(/^(continue|resume)/i.test(t))item.dataset.nfResume='1';else if(/^(settings|admin|save|load|diagnostic|update)/i.test(t))item.dataset.nfSystem='1';}}}\n }\n const observer=new MutationObserver(panelState);observer.observe(p,{attributes:true,attributeFilter:['class','style','hidden'],childList:true,subtree:false});\n panelState();\n window.NFCleanHUD={expanded:()=>expanded,extras:()=>document.querySelectorAll('[data-nf-extra]').length,modal:()=>body.classList.contains('nf-modal-open'),attackReady:()=>!!attack,heavyRemoved:()=>!!heavy,health:()=>Number(hp.getAttribute('aria-valuenow')),stamina:()=>Number(stam.getAttribute('aria-valuenow'))};\n})();")
+
+
+# Environment rebuild: varied detailed terrain and natural vegetation in existing streamed cells.
+# Avoid expanding simulation bounds or introducing non-colliding solid obstacles.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const geo=new T.PlaneGeometry(W.SIZE,W.SIZE,12,12);geo.rotateX(-Math.PI/2);"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""const near=c.distance<18;
+     const detail=near?24:c.distance<38?16:12;
+     const geo=new T.PlaneGeometry(W.SIZE,W.SIZE,detail,detail);geo.rotateX(-Math.PI/2);""",1)
+anchor="pos.setXYZ(i,x,height,z);uv.setXY(i,x/150+.5,z/150+.5);colors.push(...S.groundColor(L,x,z,st.world.genre));"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""pos.setXYZ(i,x,height,z);uv.setXY(i,x/150+.5,z/150+.5);
+       const rgb=S.groundColor(L,x,z,st.world.genre);
+       const patch=.94+.06*Math.sin(x*.79+Math.sin(z*.43)*2)*Math.cos(z*.67)+.035*Math.sin(x*2.23+z*1.79);
+       const t=st.world.genre==='apocalypse'?patch:1;
+       colors.push(...rgb.map(k=>Math.max(0,Math.min(1,k*t))));""",1)
+anchor="for(const [x,z,h,y] of trees){const base=S.sample(L,x,z);cylinder(group,materials.timber,x,base+h*.32,z,.12+h*.012,h*.64,.12+h*.012);for(let k=0;k<3;k++){const a=y+k*2.09;shape(group,leafGeo,k%2?materials.leafLight:materials.leafDark,x+Math.sin(a)*h*.15,base+h*(.64+k*.09),z+Math.cos(a)*h*.15,h*.25,h*.21,h*.24,a);}}"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""for(const [x,z,h,y] of trees){
+         const base=S.sample(L,x,z),fir=['forest','grove','snow','ridge'].includes(L.theme)&&Math.sin(y*7)>-.25;
+         const tone=Math.sin(y*13+x*.47)>0?materials.leafLight:materials.leafDark;
+         cylinder(group,materials.timber,x,base+h*.43,z,.12+h*.012,h*.86,.12+h*.012);
+         const levels=fir?5:4;
+         for(let k=0;k<levels;k++){
+           const a=y+k*2.399963,scale=fir?1-k*.13:1-k*.07;
+           shape(group,leafGeo,k%3===1?materials.leafLight:tone,x+Math.sin(a)*h*(fir?.045:.16),base+h*(.48+k*.10),z+Math.cos(a)*h*(fir?.045:.16),h*.33*scale,h*.24,h*.31*scale,a);
+         }
+         if(near&&!fir)for(let k=0;k<3;k++){const a=y+k*2.094;shape(group,leafGeo,tone,x+Math.sin(a)*h*.22,base+h*.72,z+Math.cos(a)*h*.22,h*.18,h*.19,h*.20,a);}
+       }""",1)
+anchor="else for(let k=0;k<2;k++){const a=q.rotation+k*1.571;shape(group,leafGeo,m,q.x,y+q.height*.43,q.z,q.width*.55,q.height,q.width*.55,a);}"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""else{
+           const blades=near?3:2;
+           for(let k=0;k<blades;k++){const a=q.rotation+k*2.399963;shape(group,leafGeo,m,q.x+Math.cos(a)*q.width*.12,y+q.height*.40,q.z+Math.sin(a)*q.width*.12,q.width*.26,q.height*(.75+k*.14),q.width*.36,a);}
+         }""",1)
+p.write_text(s)
+
+# Town surfaces: cracked sidewalks, grass growing through edges, curb cuts and street stains.
+# Keep all additions below ankle height, except details mounted on existing building faces.
+p=r/'scenery.js'
+s=p.read_text()
+anchor='const api={apocalypseInterior,apocalypseFacade,roofProfile,roofPanels,'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function apocalypseStreet(layout,genre){
+ if(genre!=='apocalypse'||layout.wet)return [];
+ const out=[],urban=!!layout.urban;
+ const add=(mat,x,y,z,w,h,d)=>out.push({shape:'box',mat,x,y,z,w,h,d});
+ const clear=(x,z)=>!layout.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.55&&Math.abs(z-b.z)<b.d/2+.55);
+ if(urban){
+  for(const side of [-1,1])for(let j=-18;j<=18;j+=2.4){
+   if(Math.abs(j+4)>3.7&&clear(side*2.34,j)){
+    add('stone',side*2.34,.048,j,1.08,.06,2.32);
+    add('trim',side*1.83,.079,j,.095,.09,2.32);
+    add('dark',side*2.34,.082,j+1.14,1.04,.008,.027);
+   }
+   if(Math.abs(j)>3.7&&clear(j,-4+side*2.34)){
+    add('stone',j,.048,-4+side*2.34,2.32,.06,1.08);
+    add('trim',j,.079,-4+side*1.83,2.32,.09,.095);
+    add('dark',j+1.14,.082,-4+side*2.34,.027,.008,1.04);
+   }
+  }
+ }
+ for(let i=0;i<28;i++){
+  const angle=i*2.399963,x=(i%2?1:-1)*(urban?3.15:2.35)+Math.sin(angle)*.22,z=-17+i*1.21;
+  if(Math.abs(z+4)<3||!clear(x,z))continue;
+  for(let k=0;k<2;k++)add(k?'leafLight':'grass',x+k*.08,.045,z+k*.07,.075,.075+k*.035,.12);
+  if(i%4===0)add('dark',x*.78,.052,z,.18,.01,.36);
+ }
+ return out.slice(0,240);
+}
+'''+anchor.replace('apocalypseInterior,','apocalypseStreet,apocalypseInterior,'),1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='...window.WorldScenery.apocalypseFacade(L,api.state().world.genre)]'
+assert s.count(anchor)==1
+s=s.replace(anchor,'...window.WorldScenery.apocalypseFacade(L,api.state().world.genre),...window.WorldScenery.apocalypseStreet(L,api.state().world.genre)]',1)
+p.write_text(s)
