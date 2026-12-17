@@ -2075,7 +2075,7 @@ function controller(raw){
    return copy(next);
  }
  function transfer(map,target){const next=travel(state,map,target);if(!next)return false;state=next;collision=M.collision(state.map,state.seed,64);return true;}
- return {advance,transfer,snapshot:()=>decode(state),position:()=>current(state),map:()=>state.map,stats:()=>collision.stats(),chunks:(distance=57)=>{const p=current(state);collision.retain(p,distance);return W.mapPlan(state.map,p.x,p.z,distance);}};
+ return {advance,transfer,snapshot:()=>decode(state),position:()=>current(state),map:()=>state.map,stats:()=>collision.stats(),blocked:(p,r=.35)=>collision.blocked(p,r),chunks:(distance=57)=>{const p=current(state);collision.retain(p,distance);return W.mapPlan(state.map,p.x,p.z,distance);}};
 }
 const api={VERSION,MAPS,fresh,valid,decode,current,arrival,travel,controller};if(node)module.exports=api;else root.WorldMapJourney=api;
 })(globalThis);
@@ -2176,7 +2176,7 @@ function prepare(s){
  if(!active(s))return false;
  Object.assign(s,control(s).position());return true;
 }
-function blocked(s,x,z){if(!outside({x,z}))return true;return M.collision(s.world.mapJourney.map,s.world.mapJourney.seed,16).blocked({x,z},.35);}
+function blocked(s,x,z){if(!outside({x,z}))return true;const c=control(s);return c.blocked({x,z},.35);}
 const api={active,valid,begin,back,move,prepare,blocked};if(node)module.exports=api;else root.WorldExpedition=api;
 })(globalThis);
 """)
@@ -2259,3 +2259,38 @@ test('live expedition adapter preserves town checkpoint and independent wilderne
  assert.deepEqual({x:loaded.x,z:loaded.z},{x:4,z:-3});assert(!E.active(loaded));assert(E.valid(loaded));
 });
 """)
+
+
+# Make wilderness road corridors visible in the same generated chunk layout used by collisions.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const ground=new T.Mesh(geo,materials.soil);ground.receiveShadow=true;group.add(ground);'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""
+     if(expedition){
+       const mapArt=window.WorldMapScenery;
+       const groundHeight=(x,z)=>S.height(L,x,z)+Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z);
+       const pathColor=materials.nfExpeditionRoad??=new T.MeshStandardMaterial({color:0x827e70,roughness:.98,polygonOffset:true,polygonOffsetFactor:-1});
+       // Tile a narrow road ribbon only where the deterministic road grid intersects the cell.
+       const ribbon=(vertical,axis)=>{
+         const x0=c.i*W.SIZE,z0=c.j*W.SIZE,v=[],indices=[];
+         for(let k=0;k<=12;k++){
+           const t=k*W.SIZE/12;
+           for(const side of [-1,1]){
+             const x=vertical?axis+side*1.6:x0+t,z=vertical?z0+t:axis+side*1.6;
+             v.push(x,groundHeight(x,z)+.045,z);
+           }
+           if(k<12){const a=k*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+         }
+         const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(v,3));r.setIndex(indices);r.computeVertexNormals();
+         const m=new T.Mesh(r,pathColor);m.material.side=T.DoubleSide;m.receiveShadow=true;group.add(m);
+       };
+       for(const vertical of [true,false]){
+         const start=(vertical?c.i:c.j)*W.SIZE;
+         for(const edge of [start,start+W.SIZE]){
+           if(mapArt.road(vertical?edge:123.5,vertical?123.5:edge)<.001&&edge===start)ribbon(vertical,edge);
+         }
+       }
+     }
+""",1)
+p.write_text(s)
