@@ -1776,7 +1776,8 @@ if(st.world.genre==='apocalypse'){
    sun.position.copy(sun.target.position).addScaledVector(direction,35);
  }
  sun.target.updateMatrixWorld(true);
- const shadowCamera=sun.shadow.camera,span=g.preset==='ultra'?24:g.preset==='high'?20:16;
+ const shadowPreset=window.NFOptions?.graphics()?.preset||'balanced';
+ const shadowCamera=sun.shadow.camera,span=shadowPreset==='ultra'?24:shadowPreset==='high'?20:16;
  if(shadowCamera.left!==-span){
    shadowCamera.left=shadowCamera.bottom=-span;shadowCamera.right=shadowCamera.top=span;
    shadowCamera.near=.5;shadowCamera.far=90;shadowCamera.updateProjectionMatrix();
@@ -1818,3 +1819,46 @@ if(!open&&state.world.genre==='apocalypse'){
 }
 """,1)
 p.write_text(s)
+
+
+# Large-map groundwork: stream outer scenery deterministically, with strictly bounded residency.
+# The walkable boundary remains unchanged until collision, travel and save migration are ready.
+p=r/'world-chunks.js'
+s=p.read_text()
+anchor='const SIZE=24,HALF=48;'
+assert s.count(anchor)==1
+s=s.replace(anchor,'const SIZE=24,HALF=48,DESIGN_HALF=5000;',1)
+anchor='const api={SIZE,HALF,range,cell,key,plan,changes,hash,remoteSites,trees,groundCover};'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''// Stable map addresses; each map owns its own seed and coordinates.
+// Do not allocate a 10,000 by 10,000 grid.
+function mapCell(map,x,z){
+ if(!Number.isInteger(map)||map<0||map>2||![x,z].every(Number.isFinite)||Math.abs(x)>DESIGN_HALF||Math.abs(z)>DESIGN_HALF)return null;
+ const c=cell(x,z);return {...c,map,key:map+':'+key(c.i,c.j)};
+}
+function mapPlan(map,x,z,distance){
+ if(!mapCell(map,x,z)||!Number.isFinite(distance))return [];
+ return plan(x,z,clamp(distance,0,80)).filter(c=>c.i*SIZE<DESIGN_HALF&&(c.i+1)*SIZE>-DESIGN_HALF&&c.j*SIZE<DESIGN_HALF&&(c.j+1)*SIZE>-DESIGN_HALF).map(c=>({...c,map,key:map+':'+c.key}));
+}
+const api={SIZE,HALF,DESIGN_HALF,mapCell,mapPlan,range,cell,key,plan,changes,hash,remoteSites,trees,groundCover};''',1)
+p.write_text(s)
+# Test the addressing and memory bound separately from current local gameplay.
+t=Path('project/tests/worlds-map-foundation.test.cjs')
+t.write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const W=require('../android/app/src/main/assets/world-chunks.js');
+test('three large map namespaces use stable signed coordinates without a dense grid',()=>{
+ assert.equal(W.DESIGN_HALF,5000);assert.equal(W.mapCell(0,-.1,0).i,-1);
+ assert.notEqual(W.mapCell(0,1200,3600).key,W.mapCell(1,1200,3600).key);
+ assert.equal(W.mapCell(3,0,0),null);assert.equal(W.mapCell(1,5001,0),null);
+});
+test('far-world chunk residency remains bounded and deterministic',()=>{
+ for(const [x,z] of [[0,0],[1999,-2431],[-4999,4999],[5000,5000]]){
+  const a=W.mapPlan(2,x,z,80),b=W.mapPlan(2,x,z,1e6);
+  assert(a.length>0&&a.length<=81);assert.deepEqual(a,b);
+  assert.equal(new Set(a.map(c=>c.key)).size,a.length);
+ }
+ const a=W.mapPlan(1,0,0,57),active=new Map(a.map(c=>[c.key,true]));
+ const diff=W.changes(active,W.mapPlan(1,3000,3000,57),2);
+ assert(diff.add.length<=2&&diff.remove.length===a.length);
+});
+""")
