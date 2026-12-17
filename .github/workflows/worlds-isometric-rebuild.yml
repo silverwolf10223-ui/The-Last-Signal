@@ -81,6 +81,10 @@ jobs:
           from pathlib import Path
           p=Path('project/preview-capture.cjs')
           s=p.read_text()
+          start="await page.getByRole('button',{name:'Continue adventure',exact:true}).click();"
+          assert start in s
+          s=s.replace(start,start+"const apply=page.getByRole('button',{name:'Apply and enter world',exact:true});if(await apply.waitFor({state:'visible',timeout:10000}).then(()=>true,()=>false))await apply.click();",1)
+          s=s.replace('timeout=45000','timeout=150000')
           anchor="await shot('01-world');"
           assert anchor in s
           s=s.replace(anchor,"await poll(()=>NFVisualStatus?.projection==='orthographic'&&NFVisualStatus.isometricWorldHeight>0);"+anchor,1)
@@ -92,6 +96,7 @@ jobs:
           node preview-capture.cjs
       - name: Retain actual screenshots for review
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: NightFall-Worlds-Isometric-Preview
