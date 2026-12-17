@@ -2909,3 +2909,80 @@ test('abandoned vehicles have matching collision and leave the road clear',()=>{
  assert(count>0);
 });
 """)
+
+
+# Weather graphics: bounded camera-local precipitation, wet surfaces, and weather-specific fog.
+# All particles are visual only and use one draw call per active precipitation type.
+p=r/'atmosphere.js'
+s=p.read_text()
+a='const api={lighting,indirect,water,shadowProfile,reflectionBudget};'
+assert s.count(a)==1
+s=s.replace(a,'''function precipitation(weather,preset,load=1,indoors=false){
+ const snow=weather==='Snow',storm=weather==='Storm',rain=weather==='Rain'||storm;
+ const budget=preset==='low'?72:preset==='balanced'?132:preset==='high'?200:256;
+ const scale=Math.max(.35,Math.min(1,Number.isFinite(load)?load:1));
+ if(indoors||!snow&&!rain)return {kind:'none',count:0,speed:0,wind:0,opacity:0,wet:0};
+ return {kind:snow?'snow':'rain',count:Math.max(24,Math.floor(budget*scale*(storm?1:snow?.60:.78))),speed:snow?1.5:storm?15:11,wind:snow?.7:storm?4:1.7,opacity:snow?.68:storm?.43:.32,wet:rain?(storm?.85:.58):0};
+}
+const api={lighting,indirect,water,shadowProfile,reflectionBudget,precipitation};''',1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='function resetWorld(state,L,open){'
+assert s.count(a)==1
+s=s.replace(a,'''function updateWeatherArt(st,open,n,preset,load){
+ const weather=window.Simulation.init(st.world).weather;
+ const profile=window.WorldAtmosphere.precipitation(weather,preset,load,!!open);
+ let fx=scene.userData.nfPrecipitation;
+ if(!fx&&profile.count){
+   const count=256, rainGeo=new T.BufferGeometry(),snowGeo=new T.BufferGeometry();
+   const rainPositions=new Float32Array(count*6),snowPositions=new Float32Array(count*3);
+   rainGeo.setAttribute('position',new T.BufferAttribute(rainPositions,3).setUsage(T.DynamicDrawUsage));
+   snowGeo.setAttribute('position',new T.BufferAttribute(snowPositions,3).setUsage(T.DynamicDrawUsage));
+   const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xb9c9d3,transparent:true,opacity:.32,depthWrite:false}));
+   const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xf1f3ed,size:.065,transparent:true,opacity:.68,depthWrite:false,sizeAttenuation:true}));
+   rain.frustumCulled=snow.frustumCulled=false;
+   rain.visible=snow.visible=false;scene.add(rain,snow);
+   const seeds=Array.from({length:count},(_,i)=>[window.WorldChunks.hash(i,1,812),window.WorldChunks.hash(i,2,813),window.WorldChunks.hash(i,3,814)]);
+   fx={rain,snow,rainPositions,snowPositions,seeds};scene.userData.nfPrecipitation=fx;
+ }
+ if(fx){
+   fx.rain.visible=profile.kind==='rain';fx.snow.visible=profile.kind==='snow';
+   const snow=profile.kind==='snow',obj=snow?fx.snow:fx.rain,arr=snow?fx.snowPositions:fx.rainPositions;
+   if(profile.count){
+     const time=(n*.001)%3600,span=26,height=14;
+     const mod=(x,m)=>((x%m)+m)%m;
+     for(let i=0;i<profile.count;i++){
+       const q=fx.seeds[i],x=mod(q[0]*span+time*profile.wind,span)-span/2,z=mod(q[1]*span+time*profile.wind*.22,span)-span/2,y=mod(q[2]*height-time*profile.speed,height);
+       if(snow){arr[i*3]=x+Math.sin(time*2+q[2]*6)*.16;arr[i*3+1]=y;arr[i*3+2]=z;}
+       else{const j=i*6;arr[j]=x;arr[j+1]=y;arr[j+2]=z;arr[j+3]=x-profile.wind*.04;arr[j+4]=y+.38;arr[j+5]=z-profile.wind*.009;}
+     }
+     obj.position.set(st.x,-.05,st.z);obj.geometry.attributes.position.needsUpdate=true;obj.geometry.setDrawRange(0,profile.count*(snow?1:2));obj.material.opacity=profile.opacity;
+   }
+ }
+ // Update existing materials only on weather changes; restore their original roughness in dry weather.
+ for(const m of [materials.road,materials.roadEW,materials.roof,...(materials.nfExpeditionRoadVariants||[])]){
+   if(!m?.isMeshStandardMaterial)continue;
+   m.userData.nfDryRoughness??=m.roughness;
+   const wet=profile.wet;
+   m.roughness=m.userData.nfDryRoughness*(1-wet*.42);
+ }
+ status.precipitation={kind:profile.kind,count:profile.count,wet:profile.wet};
+}
+'''+a,1)
+a='const gt=renderer.userDataNFTime??=(window.WorldDiagnostics.gpuTimer(renderer.getContext()));'
+assert s.count(a)==1
+s=s.replace(a,"updateWeatherArt(st,open,n,window.NFOptions?.graphics()?.preset||'balanced',loadFactor);"+a,1)
+p.write_text(s)
+Path('project/tests/worlds-weather-art.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const A=require('../android/app/src/main/assets/atmosphere.js');
+test('weather particles use bounded quality budgets and disappear indoors',()=>{
+ for(const p of ['low','balanced','high','ultra'])for(const w of ['Rain','Storm','Snow','Fog','Clear']){
+  const a=A.precipitation(w,p,1),b=A.precipitation(w,p,.4);
+  assert(a.count<=256&&b.count<=a.count);assert(A.precipitation(w,p,1,true).count===0);
+  if(w==='Fog'||w==='Clear')assert(a.count===0);
+  if(w==='Rain'||w==='Storm')assert(a.wet>0);
+ }
+ assert(A.precipitation('Snow','high').speed<A.precipitation('Rain','high').speed);
+});
+""")
