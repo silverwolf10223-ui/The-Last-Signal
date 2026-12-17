@@ -2560,3 +2560,96 @@ s=s.replace(a,"""if(expedition){
 }
 const leafCards=[];""",1)
 p.write_text(s)
+
+
+# Architectural variety for real streamed wilderness structures, with stable footprints.
+p=r/'map-scenery.js'
+s=p.read_text()
+a="const style=kind==='village'?'Roadside home':kind==='farm'?'Abandoned farmhouse':'Wilderness shelter';"
+assert s.count(a)==1
+s=s.replace(a,"""const variant=Math.floor(h(i,j,95)*3);
+    const styles=map===0?['Forest cabin','Abandoned cottage','Roadside workshop']:map===1?['Stone lodge','Mountain shelter','Ranger outpost']:['Farmhouse','Equipment shed','Rural storehouse'];
+    const style=styles[variant];""",1)
+a="kind:'home',name:style,theme:kind,remote:true,door:"
+assert s.count(a)==1
+s=s.replace(a,"kind:'home',name:style,theme:kind,artMap:map,artVariant:variant,remote:true,door:",1)
+a='const api={generate,theme,road,collision,elevation,surface,cover};'
+assert s.count(a)==1
+s=s.replace(a,'''function architecture(b){
+ const map=b.artMap,variant=b.artVariant;
+ if(!Number.isInteger(map)||map<0||map>2||!Number.isInteger(variant)||variant<0||variant>2)return null;
+ const styles=[
+  [{wall:0x806b50,roof:0x514c40,form:'gable'},{wall:0xb4ad99,roof:0x65504b,form:'hip'},{wall:0x7d8179,roof:0x555d59,form:'shed'}],
+  [{wall:0x96968d,roof:0x5a6062,form:'gable'},{wall:0x85867f,roof:0x4a5356,form:'shed'},{wall:0xa7a99b,roof:0x555d65,form:'hip'}],
+  [{wall:0xc0b299,roof:0x746454,form:'hip'},{wall:0x9b7665,roof:0x636c6b,form:'shed'},{wall:0x8e8171,roof:0x65564a,form:'gable'}]
+ ];
+ return {...styles[map][variant],map,variant};
+}
+const api={generate,theme,road,collision,elevation,surface,cover,architecture};''',1)
+p.write_text(s)
+p=r/'scenery.js'
+s=p.read_text()
+a="function roofProfile(b,genre){const t=b.theme||'',f=buildingFinish(b,genre,t);"
+assert s.count(a)==1
+s=s.replace(a,a+"if(genre==='apocalypse'&&['gable','hip','shed','flat'].includes(b.artRoof))return b.artRoof;",1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='makeHouse(g,b,materials,false,st.world.genre);group.add(g);'
+assert s.count(a)==1
+s=s.replace(a,"""const profile=window.WorldMapScenery.architecture(b);
+           if(profile){
+             const key=profile.map+':'+profile.variant;
+             const cache=materials.nfRuralBuildings??=new Map();
+             let m=cache.get(key);
+             if(!m){
+               const wall=materials.wall.clone(),roof=materials.roof.clone();
+               wall.color.setHex(profile.wall);roof.color.setHex(profile.roof);
+               wall.roughness=.94;roof.roughness=.91;
+               if(profile.map===1&&materials.stone.map)wall.map=materials.stone.map;
+               else if(profile.variant===1&&materials.nfSurfaceArt?.plaster)wall.map=materials.nfSurfaceArt.plaster;
+               wall.needsUpdate=true;roof.needsUpdate=true;
+               m={...materials,wall,roof};cache.set(key,m);
+             }
+             makeHouse(g,{...b,artRoof:profile.form},m,false,st.world.genre);
+             // Trim remains attached to the building, not in the walkable paths.
+             const {x,z,w,d,h}=b;
+             for(const side of [-1,1]){
+               box(g,materials.stone,x+side*(w/2-.035),.14,z,.13,.28,d);
+               box(g,materials.trim,x+side*(w/2-.035),h-.11,z,.10,.13,d+.06);
+               for(const end of [-1,1]){
+                 box(g,materials.timber,x+side*(w/2-.045),h*.48,z+end*(d/2-.045),.12,h*.96,.12);
+               }
+               const xx=x+side*(w/2+.008),zz=z-d*.17,wy=Math.min(1.55,h*.55);
+               box(g,materials.dark,xx,wy,zz,.04,.75,.83);
+               box(g,materials.glass,xx+side*.025,wy,zz,.025,.61,.69);
+               box(g,materials.trim,xx+side*.044,wy-.39,zz,.12,.075,.94);
+               box(g,materials.trim,xx+side*.044,wy,zz,.04,.65,.055);
+               if(profile.variant!==0){
+                 box(g,materials.timber,xx+side*.067,wy+.10,zz,.055,.115,.94);
+                 box(g,materials.timber,xx+side*.067,wy-.17,zz,.055,.115,.94);
+               }
+             }
+             if(profile.form==='gable')box(g,materials.trim,x,h+1.10,z,.11,.085,d+.39);
+             if(profile.form==='shed'){
+               box(g,materials.metal,x+w/2+.015,h+.035,z,.095,.095,d+.31);
+             }
+             g.userData.nfArchitecture=key;
+           }else makeHouse(g,b,materials,false,st.world.genre);
+           group.add(g);""",1)
+p.write_text(s)
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('wilderness architecture has nine authored material and roof combinations',()=>{
+ const profiles=[];
+ for(let map=0;map<3;map++)for(let variant=0;variant<3;variant++){
+   const p=M.architecture({artMap:map,artVariant:variant});
+   assert(Number.isInteger(p.wall)&&Number.isInteger(p.roof));
+   assert(['gable','hip','shed'].includes(p.form));profiles.push(JSON.stringify(p));
+ }
+ assert.equal(new Set(profiles).size,9);assert.equal(M.architecture({}),null);
+ const found=new Set();
+ for(let i=8;i<22;i++)for(let j=8;j<22;j++)for(const b of M.generate(2,i,j,42).buildings){assert(M.architecture(b));found.add(b.artVariant);}
+ assert(found.size>=2);
+});
+""")
