@@ -2294,3 +2294,91 @@ s=s.replace(anchor,anchor+"""
      }
 """,1)
 p.write_text(s)
+
+
+# Correct visually inspected expedition terrain: the old horizon-only elevation
+# grows without bound at distant coordinates and can rise above the camera.
+# Use a bounded continuous surface shared by ground, roads, props and actors.
+p=r/'map-scenery.js'
+s=p.read_text()
+anchor='const api={generate,theme,road,collision};'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function elevation(map,seed,x,z){
+ if(![x,z].every(Number.isFinite))return 0;
+ const n=seedFor(map,seed),phase=(n>>>0)/4294967296*Math.PI*2;
+ const a=map===1?1.65:map===2?.62:.95;
+ const rolling=a*(.54*Math.sin(x*.037+phase)*Math.cos(z*.031-phase)+.30*Math.sin(x*.092+z*.071+phase)+.16*Math.cos(z*.153-x*.122));
+ const blend=Math.min(1,Math.max(0,(road(x,z)-1.8)/6));
+ return -.008+rolling*(.25+.75*blend);
+}
+// Match the triangulated ground surface at the base two-unit grid.
+function surface(map,seed,x,z){
+ const a=Math.floor(x/2)*2,b=Math.floor(z/2)*2,u=(x-a)/2,v=(z-b)/2;
+ const h00=elevation(map,seed,a,b),h10=elevation(map,seed,a+2,b),h01=elevation(map,seed,a,b+2),h11=elevation(map,seed,a+2,b+2);
+ return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);
+}
+const api={generate,theme,road,collision,elevation,surface};''',1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='const height=edge>W.HALF?S.height(L,x,z)+Math.min(1,(edge-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):S.height(L,x,z);'
+assert s.count(a)==1
+s=s.replace(a,"const height=expedition?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,x,z):edge>W.HALF?S.height(L,x,z)+Math.min(1,(edge-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):S.height(L,x,z);",1)
+a='const groundHeight=(x,z)=>S.height(L,x,z)+Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z);'
+assert s.count(a)==1
+s=s.replace(a,'const groundHeight=(x,z)=>mapArt.surface(st.world.mapJourney.map,st.world.mapJourney.seed,x,z);',1)
+a='g.position.y=S.height(L,b.x,b.z)+Math.min(1,(Math.max(Math.abs(b.x),Math.abs(b.z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,b.x,b.z);'
+assert s.count(a)==1
+s=s.replace(a,'g.position.y=expedition?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,b.x,b.z):S.height(L,b.x,b.z)+Math.min(1,(Math.max(Math.abs(b.x),Math.abs(b.z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,b.x,b.z);',1)
+a='const base=S.sample(L,x,z)+(extended?Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):0),fir='
+assert s.count(a)==1
+s=s.replace(a,'const base=expedition?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,x,z):S.sample(L,x,z)+(extended?Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):0),fir=',1)
+a='const terrainY=window.WorldTerrain.surface(st,L,open,st.x,st.z)+(window.WorldExpedition?.active(st)?Math.min(1,(Math.max(Math.abs(st.x),Math.abs(st.z))-48)/12)*window.WorldScenery.distantElevation(L,st.x,st.z):0);'
+assert s.count(a)==1
+s=s.replace(a,'const terrainY=window.WorldExpedition?.active(st)?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,st.x,st.z)+.008:window.WorldTerrain.surface(st,L,open,st.x,st.z);',1)
+a='iso.position.set(st.x+ux*reach,1+reach*.98,st.z+uz*reach);'
+assert s.count(a)==1
+s=s.replace(a,"const surfaceY=window.WorldExpedition?.active(st)?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,st.x,st.z):0;iso.position.set(st.x+ux*reach,1+reach*.98+surfaceY,st.z+uz*reach);",1)
+a='iso.lookAt(st.x,.85,st.z);'
+assert s.count(a)==1
+s=s.replace(a,'iso.lookAt(st.x,.85+surfaceY,st.z);',1)
+a='status.extendedSites=[...cells.values()].reduce((n,q)=>n+(q.userData.nfExtendedSites||0),0);'
+assert s.count(a)==1
+s=s.replace(a,a+"status.expeditionTerrain=expedition?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,st.x,st.z):null;",1)
+p.write_text(s)
+
+# Terrain tests across the entire world, not just at the starting junction.
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('expedition surface is bounded, continuous and independent of distance from town',()=>{
+ for(let m=0;m<3;m++)for(let x=-4990;x<4990;x+=127)for(let z=-4990;z<4990;z+=199){
+  const y=M.surface(m,42,x,z),next=M.surface(m,42,x+.1,z);
+  assert(Number.isFinite(y)&&Math.abs(y)<1.7);
+  assert(Math.abs(y-next)<.1);
+  assert.equal(y,M.surface(m,42,x,z));
+ }
+ for(let x=-4800;x<=4800;x+=192)assert(Math.abs(M.surface(1,42,x,192))<.5);
+});
+""")
+
+# Centered HUD is the sole health/stamina display. Hide the original bars by
+# inspecting their actual visual position, rather than assuming an undocumented ID.
+p=r/'clean-hud.js'
+s=p.read_text()
+a='markCorner();'
+assert s.count(a)==1
+s=s.replace(a,'''markCorner();
+ function removeLegacyBars(){
+   for(const el of document.querySelectorAll('progress,[role="progressbar"],.bar,.meter,[class*="bar"],[id*="bar"]')){
+     if(el.closest('#nf-vitals,#panel,button')||el.contains(vital)||p.contains(el))continue;
+     const b=el.getBoundingClientRect();
+     if(b.width>=36&&b.width<=Math.min(innerWidth*.30,260)&&b.height>0&&b.height<=28&&b.top>=0&&b.top<45&&b.right<=innerWidth*.34){
+       const style=getComputedStyle(el);
+       if(style.position!=='fixed'&&style.position!=='absolute'&&el.children.length>3)continue;
+       el.dataset.nfCornerText='1';
+     }
+   }
+ }
+ requestAnimationFrame(removeLegacyBars);
+ window.addEventListener('resize',removeLegacyBars);''',1)
+p.write_text(s)
