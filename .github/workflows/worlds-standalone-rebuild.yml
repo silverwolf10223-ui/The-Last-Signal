@@ -85,7 +85,10 @@ jobs:
           try {
             await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);
             await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
-            for(let i=0;i<150;i++){if(await page.evaluate(()=>window.NFVisualStatus?.projection==='orthographic'&&window.NFVisualStatus?.preloadComplete))break;await page.waitForTimeout(500);}
+            const apply=page.getByRole('button',{name:'Apply and enter world',exact:true});
+            if(await apply.isVisible({timeout:10000}))await apply.click();
+
+            for(let i=0;i<240;i++){if(await page.evaluate(()=>window.NFVisualStatus?.projection==='orthographic'&&window.NFVisualStatus?.preloadComplete))break;await page.waitForTimeout(500);}
             const status=await page.evaluate(()=>({visual:window.NFVisualStatus||null,body:document.body.innerText.slice(0,2000),sandbox:window.NFSandbox?.active?.()}));
             fs.writeFileSync('../output/browser/startup.json',JSON.stringify({status,errors,logs},null,2));
             await page.screenshot({path:'../output/browser/startup.png'});
@@ -93,6 +96,8 @@ jobs:
             assert.equal(errors.length,0,errors.join(';'));
             assert.equal(status.visual?.projection,'orthographic');
             assert.equal(status.visual?.preloadComplete,true);
+            assert.equal(status.visual?.weatheredSurfaceArt,true);
+            assert.ok(status.visual?.completedFrames>0,'No completed frame');
           }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
@@ -171,6 +176,7 @@ jobs:
           PY
       - name: Retain browser diagnostics
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: NightFall-Worlds-startup-diagnostics
@@ -178,6 +184,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Retain native candidate only if storage permits
+        if: steps.browser.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
