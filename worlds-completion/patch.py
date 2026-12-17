@@ -1932,3 +1932,100 @@ test('exploring distant points never allocates an entire map or mixes map IDs',(
  assert.equal(m.retain({x:-4000,z:-4000}),0);
 });
 """)
+
+
+# Shared deterministic large-map scenery generator. The same building footprints are
+# consumed by rendering and the sparse collision provider, never a dense global grid.
+p=r/'map-scenery.js'
+p.write_text("""(function(root){'use strict';
+const node=typeof module!=='undefined',W=node?require('./world-chunks.js'):root.WorldChunks,S=node?require('./sparse-map.js'):root.WorldSparseMap;
+const SIZE=W.SIZE,H=W.DESIGN_HALF;
+const themes=[['forest','farm','village','hill'],['ridge','forest','snow','grove'],['farm','village','forest','hill']];
+function seedFor(map,seed){return (Math.imul(map+1,0x1f123bb5)^(seed|0))|0;}
+function theme(map,i,j,seed){const a=themes[map]||themes[0],v=W.hash(Math.floor(i/8),Math.floor(j/8),seedFor(map,seed));return a[Math.floor(v*a.length)];}
+function road(x,z){const period=192;const d=t=>Math.abs(t-Math.round(t/period)*period);return Math.min(d(x),d(z));}
+function inside(x,z,pad=0){return Math.abs(x)+pad<=H&&Math.abs(z)+pad<=H;}
+function generate(map,i,j,seed=0){
+ if(!Number.isInteger(map)||map<0||map>2||!Number.isInteger(i)||!Number.isInteger(j))return {theme:'forest',buildings:[],trees:[]};
+ const key=seedFor(map,seed),kind=theme(map,i,j,seed),buildings=[],trees=[];
+ const x0=i*SIZE,z0=j*SIZE;
+ const h=(a,b,k)=>W.hash(a,b,key+k);
+ // Small roadside sites and isolated structures, deterministic across visits.
+ const cx=x0+SIZE/2,cz=z0+SIZE/2;
+ if(inside(cx,cz,8)&&Math.max(Math.abs(cx),Math.abs(cz))>60&&h(i,j,91)>(road(cx,cz)<25?.72:.94)){
+   const w=4+h(i,j,92)*2,d=3.8+h(i,j,93)*2;
+   if(road(cx,cz)>Math.max(w,d)/2+2.5){
+    const style=kind==='village'?'Roadside home':kind==='farm'?'Abandoned farmhouse':'Wilderness shelter';
+    buildings.push({id:'map'+map+'_'+i+'_'+j,x:cx,z:cz,w,d,h:2.6+h(i,j,94)*.7,kind:'home',name:style,theme:kind,remote:true,door:{x:cx,z:cz+d/2+.65}});
+   }
+ }
+ const count=kind==='forest'||kind==='grove'?15:kind==='farm'?5:8;
+ for(let k=0;k<count;k++){
+  const u=h(i*31+k,j,17),v=h(i,j*37+k,29),x=x0+1+u*(SIZE-2),z=z0+1+v*(SIZE-2);
+  if(!inside(x,z,1)||road(x,z)<3.4||buildings.some(b=>Math.abs(x-b.x)<b.w/2+1.4&&Math.abs(z-b.z)<b.d/2+1.4)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<2.2))continue;
+  trees.push([x,z,2.7+h(i+k,j-k,43)*2.8,u*Math.PI*2]);
+ }
+ return {theme:kind,buildings,trees};
+}
+function collision(map,seed=0,maxCells=96){
+ return S.create(map,(m,i,j)=>{
+  const result=[];
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+   const c=generate(m,a,b,seed);
+   for(const q of c.buildings)if(q.x+q.w/2>=i*SIZE&&q.x-q.w/2<=(i+1)*SIZE&&q.z+q.d/2>=j*SIZE&&q.z-q.d/2<=(j+1)*SIZE)result.push(q);
+   for(const [x,z,height] of c.trees){const w=.24+height*.025;if(x+w/2>=i*SIZE&&x-w/2<=(i+1)*SIZE&&z+w/2>=j*SIZE&&z-w/2<=(j+1)*SIZE)result.push({x,z,w,d:w});}
+  }
+  return result;
+ },maxCells);
+}
+const api={generate,theme,road,collision};if(node)module.exports=api;else root.WorldMapScenery=api;
+})(globalThis);
+""")
+p=r/'index.html'
+s=p.read_text()
+anchor='<script src="sparse-map.js"></script>'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+'<script src="map-scenery.js"></script>',1)
+p.write_text(s)
+# Show the future outer scenery beyond the existing walkable boundary in dry apocalypse regions.
+# Preserve all existing local buildings, roads, water, travel gates and legacy saves.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const trees=W.trees(L,c.i,c.j,st.world.seed+st.world.zone);'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''const beyond=Math.abs(c.i*W.SIZE+W.SIZE/2)>W.HALF+W.SIZE/2||Math.abs(c.j*W.SIZE+W.SIZE/2)>W.HALF+W.SIZE/2;
+       const extended=beyond&&!L.wet&&st.world.genre==='apocalypse'?window.WorldMapScenery.generate(0,c.i,c.j,st.world.seed+st.world.zone):null;
+       const trees=extended?extended.trees:W.trees(L,c.i,c.j,st.world.seed+st.world.zone);
+       if(extended){
+         for(const b of extended.buildings){
+           const g=new T.Group();g.position.y=S.height(L,b.x,b.z)+Math.min(1,(Math.max(Math.abs(b.x),Math.abs(b.z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,b.x,b.z);
+           makeHouse(g,b,materials,false,st.world.genre);group.add(g);
+         }
+         group.userData.nfExtendedSites=extended.buildings.length;
+       }''',1)
+anchor='const base=S.sample(L,x,z),fir='
+assert s.count(anchor)==1
+s=s.replace(anchor,'const base=S.sample(L,x,z)+(extended?Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-W.HALF)/12)*window.WorldScenery.distantElevation(L,x,z):0),fir=',1)
+anchor='status.remoteGroundCover=[...cells.values()].reduce((n,q)=>n+(q.userData.nfGroundCover||0),0);'
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+'status.extendedSites=[...cells.values()].reduce((n,q)=>n+(q.userData.nfExtendedSites||0),0);',1)
+p.write_text(s)
+Path('project/tests/worlds-map-scenery.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const M=require('../android/app/src/main/assets/map-scenery.js');
+test('deterministic map scenery differs by map and respects world bounds',()=>{
+ const a=M.generate(0,70,-40,123);
+ assert.deepEqual(a,M.generate(0,70,-40,123));
+ assert.notDeepEqual(a,M.generate(1,70,-40,123));
+ const edge=M.generate(2,208,208,123);
+ for(const t of edge.trees)assert(Math.abs(t[0])<5000&&Math.abs(t[1])<5000);
+});
+test('generated buildings and tree trunks share the sparse collision layout',()=>{
+ const C=M.collision(1,99,16);let sites=0,trees=0;
+ for(let i=10;i<35;i++)for(let j=10;j<35;j++){
+  const q=M.generate(1,i,j,99);
+  for(const b of q.buildings){assert(C.blocked({x:b.x,z:b.z}));sites++;}
+  for(const [x,z] of q.trees){assert(C.blocked({x,z}));trees++;}
+ }
+ assert(sites>0&&trees>0);assert(C.stats().resident<=16);
+});
+""")
