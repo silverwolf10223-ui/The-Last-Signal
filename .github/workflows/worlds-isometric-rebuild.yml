@@ -1,0 +1,100 @@
+name: NightFall Worlds isometric rebuild verification
+on:
+  push:
+    branches: [worlds-isometric-rebuild]
+    paths: ['.github/workflows/worlds-isometric-rebuild.yml','worlds-completion/patch.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: worlds-isometric-rebuild
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-isometric-rebuild'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Compile the isolated rebuild source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Run existing gameplay regressions
+        run: |
+          cd project
+          node --test tests/*.test.cjs
+      - name: Capture real gameplay and verify orthographic projection
+        run: |
+          cp worlds-completion/preview-capture.cjs project/preview-capture.cjs
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/preview-capture.cjs')
+          s=p.read_text()
+          anchor="await shot('01-world');"
+          assert anchor in s
+          s=s.replace(anchor,"await poll(()=>NFVisualStatus?.projection==='orthographic'&&NFVisualStatus.isometricWorldHeight>0);"+anchor,1)
+          p.write_text(s)
+          PY
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node preview-capture.cjs
+      - name: Retain actual screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-Isometric-Preview
+          path: output/preview/
+          if-no-files-found: warn
+          retention-days: 7
