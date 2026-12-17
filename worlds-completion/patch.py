@@ -1455,3 +1455,52 @@ s=s.replace(anchor,'pieces=[...window.WorldScenery.pieces(L),...roads,...facades
 # Avoid adding street decals to fantasy/modern maps, wet regions or rooms.
 s=s.replace("if(!open)nfRoadWear(world,materials,state);","if(!open&&!L.wet)nfRoadWear(world,materials,state);",1)
 p.write_text(s)
+
+
+# Interior art pass: details remain wall-mounted, clear of navigation and loot.
+p=r/'scenery.js'
+s=p.read_text()
+anchor='const api={apocalypseFacade,roofProfile,roofPanels,'
+assert s.count(anchor)==1
+s=s.replace(anchor,'''function apocalypseInterior(b,genre){
+ if(genre!=='apocalypse'||!b||b.depths||![b.x,b.z,b.w,b.d,b.h].every(Number.isFinite)||b.w<2.5||b.d<2.5||b.h<1.8)return [];
+ const out=[],{x,z,w,d,h}=b;
+ const wall=z-d/2+.15,top=Math.min(h-.25,2.15);
+ const add=(mat,dx,y,dz,w,h,d)=>out.push({shape:'box',mat,x:x+dx,y,z:z+dz,w,h,d});
+ // Door casing, electrical plates, dado trim and a wall-mounted clock or notice board.
+ add('trim',0,top-.06,wall-z,w-.28,.065,.045);
+ for(const sign of [-1,1]){
+   add('timber',sign*(w/2-.12),.22,0,.06,.12,d-.22);
+   add('trim',sign*(w/2-.10),1.0,d*.22,.03,.13,.09);
+   add('dark',sign*(w/2-.08),1.0,d*.22,.014,.055,.035);
+ }
+ const cx=0,cy=Math.min(1.86,top-.2);
+ if(b.kind==='home'){
+   add('timber',cx,cy,wall-z+.035,.44,.34,.045);
+   add('cloth',cx,cy,wall-z+.065,.35,.25,.014);
+   add('dark',cx+.06,cy-.04,wall-z+.078,.12,.055,.008);
+   add('metal',-w*.37,top-.20,wall-z+.09,.13,.24,.11);
+   // Small curtain rods and folded fabric above the existing rear windows.
+   for(const side of [-1,1]){
+     const px=side*w*.24;
+     add('metal',px,1.79,wall-z+.12,.78,.045,.045);
+     add('cloth',px-side*.25,1.40,wall-z+.12,.15,.68,.06);
+   }
+ }else{
+   add('timber',0,cy,wall-z+.04,.72,.48,.05);
+   for(let i=0;i<3;i++)add('trim',(i-1)*.19,cy+(i%2)*.08-.05,wall-z+.07,.13,.18,.018);
+   for(const side of [-1,1]){
+     add('metal',side*w*.35,top-.25,wall-z+.09,.23,.14,.16);
+     add('dark',side*w*.35,top-.25,wall-z+.18,.17,.06,.025);
+   }
+ }
+ return out;
+}
+'''+anchor.replace('apocalypseFacade,','apocalypseInterior,apocalypseFacade,'),1)
+p.write_text(s)
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor='const decor=open?window.WorldScenery.interiorTrim(open,state.world.genre):[];'
+assert s.count(anchor)==1
+s=s.replace(anchor,"const decor=open?[...window.WorldScenery.interiorTrim(open,state.world.genre),...window.WorldScenery.apocalypseInterior(open,state.world.genre)]:[];",1)
+p.write_text(s)
