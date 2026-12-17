@@ -1,0 +1,193 @@
+name: NightFall Worlds standalone apocalypse rebuild (internal APK)
+on:
+  push:
+    branches: [worlds-isometric-rebuild]
+    paths: ['.github/workflows/worlds-standalone-rebuild.yml','worlds-completion/patch.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/worlds-isometric-rebuild'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Compile real game renderer
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd project
+          npm install --no-save --no-package-lock three@0.160.1 esbuild@0.24.2 playwright@1.51.1
+          npx --no-install esbuild tools/visual-runtime.mjs --bundle --minify --format=iife --target=es2020 --outfile=android/app/src/main/assets/visual/runtime.js
+      - name: Run current gameplay regressions
+        run: |
+          cd project
+          node --test tests/*.test.cjs
+      - name: Inspect live game startup and renderer
+        id: browser
+        continue-on-error: true
+        run: |
+          mkdir -p output/browser
+          cat > project/rebuild-smoke.cjs <<'JS'
+          const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('url');
+          (async()=>{
+          const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          const page=await browser.newPage({viewport:{width:987,height:443}}),errors=[],logs=[];
+          page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')logs.push(m.text());});
+          try {
+            await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);
+            await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
+            for(let i=0;i<150;i++){if(await page.evaluate(()=>window.NFVisualStatus?.projection==='orthographic'&&window.NFVisualStatus?.preloadComplete))break;await page.waitForTimeout(500);}
+            const status=await page.evaluate(()=>({visual:window.NFVisualStatus||null,body:document.body.innerText.slice(0,2000),sandbox:window.NFSandbox?.active?.()}));
+            fs.writeFileSync('../output/browser/startup.json',JSON.stringify({status,errors,logs},null,2));
+            await page.screenshot({path:'../output/browser/startup.png'});
+            console.log(JSON.stringify({status,errors,logs}).slice(0,18000));
+            assert.equal(errors.length,0,errors.join(';'));
+            assert.equal(status.visual?.projection,'orthographic');
+            assert.equal(status.visual?.preloadComplete,true);
+          }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          cd project
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium; unset CHROME_BIN; fi
+          node rebuild-smoke.cjs
+      - name: Obtain verified baseline and create internal bundled candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download worlds-v0.18-update --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.18-Update.zip' --dir input
+          echo '9f80d5fa02fd4803b2b5add13b8d46906ba3340f1dd99470f5a218147730c7c4  input/NightFall-Worlds-v0.18-Update.zip' | sha256sum -c
+          mkdir -p input/v018
+          unzip -q input/NightFall-Worlds-v0.18-Update.zip -d input/v018
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('worlds-completion/package-candidate.py')
+          s=p.read_text()
+          assert s.count("'version':old['version']+1")==1
+          p.write_text(s.replace("'version':old['version']+1","'version':25"))
+          PY
+          python worlds-completion/package-candidate.py
+          python - <<'PY'
+          from pathlib import Path
+          import json,shutil,zipfile,re
+          r=Path('project/android/app/src/main/assets')
+          z=Path('output/candidate/NightFall-Worlds-Test-Candidate.zip')
+          with zipfile.ZipFile(z) as f:
+              assert f.testzip() is None
+              m=json.loads(f.read('manifest.json'))
+              assert m['game']=='nightfall-worlds' and m['version']==25
+          java=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
+          s=java.read_text()
+          s,n=re.subn(r'BUNDLED_CONTENT\s*=\s*\d+\b','BUNDLED_CONTENT=25',s)
+          assert n==1
+          assert 'gpuUtilizationSource' in s and 'wall-lastWall>=500' in s
+          java.write_text(s)
+          gradle=Path('project/android/app/build.gradle')
+          s=gradle.read_text()
+          s,n=re.subn(r'versionCode\s+\d+\b','versionCode 25',s)
+          assert n==1
+          s,n=re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '0.25.0-rebuild-dev'",s)
+          assert n==1,'Expected one Android versionName'
+          gradle.write_text(s)
+          shutil.rmtree(r)
+          r.mkdir()
+          shutil.copyfile(z,r/'bundled-content.zip')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile and verify native Android APK without releasing
+        run: |
+          gradle -p project/android assembleDebug
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-v0.25-rebuild-internal.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-v0.25-rebuild-internal.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-v0.25-rebuild-internal.apk
+          python - <<'PY'
+          import zipfile,hashlib,pathlib
+          p=pathlib.Path('output/NightFall-Worlds-v0.25-rebuild-internal.apk')
+          with zipfile.ZipFile(p) as z:
+              assert hashlib.sha256(z.read('assets/bundled-content.zip')).hexdigest()==hashlib.sha256(pathlib.Path('output/candidate/NightFall-Worlds-Test-Candidate.zip').read_bytes()).hexdigest()
+          print('PASS embedded content is byte-identical to verified internal bundle')
+          PY
+      - name: Retain browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-startup-diagnostics
+          path: output/browser/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Retain native candidate only if storage permits
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightFall-Worlds-standalone-rebuild-internal
+          path: output/NightFall-Worlds-v0.25-rebuild-internal.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Prevent internal build from being mistaken for a verified release
+        if: steps.browser.outcome != 'success'
+        run: |
+          echo 'Browser startup failed. APK, if present, is internal only; do not distribute as a completed game.'
+          exit 1
