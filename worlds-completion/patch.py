@@ -1692,3 +1692,64 @@ anchor="...window.WorldScenery.apocalypseStreet(L,api.state().world.genre)]"
 assert s.count(anchor)==1
 s=s.replace(anchor,"...window.WorldScenery.apocalypseStreet(L,api.state().world.genre),...window.WorldScenery.apocalypseRoofline(L,api.state().world.genre)]",1)
 p.write_text(s)
+
+
+# Indoor art pass: original tiled/wood floor textures, cabinet faces and daylight from windows.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+anchor="const decor=open?[...window.WorldScenery.interiorTrim(open,state.world.genre),...window.WorldScenery.apocalypseInterior(open,state.world.genre)]:[];"
+assert s.count(anchor)==1
+s=s.replace(anchor,'''if(open&&state.world.genre==='apocalypse'&&!open.depths){
+  const b=open,home=b.kind==='home';
+  if(!materials.nfIndoorArt){
+    function floorTexture(wood){
+      const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+      let n=wood?829:917;const rand=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+      g.fillStyle=wood?'#88745c':'#9d9c8b';g.fillRect(0,0,256,256);
+      for(let y=0;y<256;y+=wood?32:64){
+        for(let x=wood&&y%64?-64:0;x<256;x+=64){
+          const v=Math.floor(rand()*22);g.fillStyle=wood?'rgb('+(112+v)+','+(91+v)+','+(66+v)+')':'rgb('+(137+v)+','+(139+v)+','+(128+v)+')';
+          g.fillRect(x+1,y+1,62,wood?30:62);
+        }
+      }
+      for(let i=0;i<2200;i++){
+        g.fillStyle=rand()<.5?'rgba(20,18,15,.10)':'rgba(240,230,205,.09)';
+        g.fillRect(rand()*256,rand()*256,wood?2+rand()*10:1+rand()*3,wood?1:1+rand()*3);
+      }
+      const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=2;return t;
+    }
+    const wood=new T.MeshStandardMaterial({map:floorTexture(true),roughness:.96,polygonOffset:true,polygonOffsetFactor:-1});
+    const tile=new T.MeshStandardMaterial({map:floorTexture(false),roughness:.89,polygonOffset:true,polygonOffsetFactor:-1});
+    materials.nfIndoorArt={wood,tile};
+  }
+  // An overlay below existing furniture, with no new collision or saved state.
+  const floor=new T.Mesh(new T.PlaneGeometry(Math.max(.1,b.w-.23),Math.max(.1,b.d-.23)),home?materials.nfIndoorArt.wood:materials.nfIndoorArt.tile);
+  floor.rotation.x=-Math.PI/2;floor.position.set(b.x,.017,b.z);floor.receiveShadow=true;world.add(floor);
+  world.userData.nfDetailedFloor=home?'wood':'tile';
+  if(!materials.nfWindowGlow){
+    const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+    const a=g.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'rgba(255,237,186,.35)');a.addColorStop(1,'rgba(255,237,186,0)');g.fillStyle=a;g.fillRect(0,0,64,64);
+    materials.nfWindowGlow=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  }
+  const sunlight=window.WorldAtmosphere.lighting(state.clock,window.Simulation.init(state.world).weather,true).day;
+  if(sunlight>.28){
+    for(const side of [-1,1]){
+      const glow=new T.Mesh(new T.PlaneGeometry(Math.min(1.0,b.w*.30),Math.min(1.5,b.d*.44)),materials.nfWindowGlow);
+      glow.rotation.x=-Math.PI/2;glow.position.set(b.x+side*b.w*.24,.021,b.z-b.d*.22);glow.renderOrder=2;world.add(glow);
+    }
+  }
+}
+'''+anchor,1)
+anchor="world.userData.nfCabinet=true;"
+assert s.count(anchor)==1
+s=s.replace(anchor,"""for(const side of [-1,1]){
+ box(world,materials.dark,q.x+q.w*.56,q.y-.18,q.z+side*q.d*.25,.018,.026,q.d*.39);
+ box(world,materials.metal,q.x+q.w*.65,q.y+.08,q.z+side*q.d*.20,.04,.12,.035);
+}
+box(world,materials.trim,q.x,q.y+q.h*.5+.024,q.z,q.w+.045,.048,q.d+.035);
+box(world,materials.dark,q.x,q.y-q.h*.5+.015,q.z,q.w+.028,.03,q.d+.02);
+"""+anchor,1)
+anchor="status.interiorTrim=world.userData.nfInteriorTrim||0;"
+assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"status.detailedFloor=world.userData.nfDetailedFloor||null;",1)
+p.write_text(s)
