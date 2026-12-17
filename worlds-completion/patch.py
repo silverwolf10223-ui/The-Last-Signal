@@ -2382,3 +2382,102 @@ s=s.replace(a,'''markCorner();
  requestAnimationFrame(removeLegacyBars);
  window.addEventListener('resize',removeLegacyBars);''',1)
 p.write_text(s)
+
+
+# Wilderness art pass: different regional palettes, textured roads and layered
+# foliage using one instanced leaf-card mesh per streamed chunk.
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+a='const rgb=S.groundColor(L,x,z,st.world.genre);'
+assert s.count(a)==1
+s=s.replace(a,"""const rgb=expedition?(()=>{
+ const map=st.world.mapJourney.map,seed=st.world.mapJourney.seed;
+ const kind=window.WorldMapScenery.theme(map,Math.floor(x/W.SIZE),Math.floor(z/W.SIZE),seed);
+ const palettes={forest:[.39,.56,.33],grove:[.47,.60,.37],ridge:[.57,.60,.51],snow:[.74,.79,.79],farm:[.65,.58,.37],village:[.54,.57,.40],hill:[.52,.59,.40]};
+ const base=palettes[kind]||palettes.forest,blend=.90+.10*Math.sin(x*.12+z*.09)+.06*Math.cos(z*.23-x*.14);
+ return base.map(v=>Math.max(0,Math.min(1,v*blend)));
+})():S.groundColor(L,x,z,st.world.genre);""",1)
+a="const pathColor=materials.nfExpeditionRoad??=new T.MeshStandardMaterial({color:0x827e70,roughness:.98,polygonOffset:true,polygonOffsetFactor:-1});"
+assert s.count(a)==1
+s=s.replace(a,"""if(!materials.nfExpeditionRoad){
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#969084';ctx.fillRect(0,0,128,128);
+ let seed=381;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let k=0;k<4200;k++){ctx.fillStyle=rnd()<.5?'rgba(42,41,38,.15)':'rgba(231,224,202,.12)';ctx.fillRect(rnd()*128,rnd()*128,1+rnd()*3,1+rnd()*2);}
+ for(let k=0;k<9;k++){let x=rnd()*128,y=rnd()*128;ctx.strokeStyle='#4c4b4455';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x,y);for(let q=0;q<4;q++){x+=(rnd()-.5)*19;y+=(rnd()-.5)*19;ctx.lineTo(x,y);}ctx.stroke();}
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ materials.nfExpeditionRoad=new T.MeshStandardMaterial({color:0xb0a99a,map:tex,roughness:.98,polygonOffset:true,polygonOffsetFactor:-1,side:T.DoubleSide});
+}
+const pathColor=materials.nfExpeditionRoad;""",1)
+a='const x0=c.i*W.SIZE,z0=c.j*W.SIZE,v=[],indices=[];'
+assert s.count(a)==1
+s=s.replace(a,'const x0=c.i*W.SIZE,z0=c.j*W.SIZE,v=[],roadUV=[],indices=[];',1)
+a='v.push(x,groundHeight(x,z)+.045,z);'
+assert s.count(a)==1
+s=s.replace(a,a+'roadUV.push(x/3,z/3);',1)
+a="r.setAttribute('position',new T.Float32BufferAttribute(v,3));r.setIndex(indices);"
+assert s.count(a)==1
+s=s.replace(a,"r.setAttribute('position',new T.Float32BufferAttribute(v,3));r.setAttribute('uv',new T.Float32BufferAttribute(roadUV,2));r.setIndex(indices);",1)
+a='for(const [x,z,h,y] of trees){\n         const base=expedition?'
+assert s.count(a)==1
+s=s.replace(a,'const leafCards=[];\n       '+a,1)
+a='const tone=Math.sin(y*13+x*.47)>0?materials.leafLight:materials.leafDark;'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+         if(expedition){
+           const conifer=st.world.mapJourney.map===1||extended?.theme==='grove';
+           const q=window.WorldScenery.treeShape(h,y,conifer);
+           cylinder(group,materials.timber,x,base+h*.43,z,.12+h*.012,h*.86,.12+h*.012);
+           for(const k of q.leaves)for(let j=0;j<(near?3:2);j++)leafCards.push({x:x+k.x,y:base+k.y,z:z+k.z,w:k.w,h:k.height,angle:k.angle+j*Math.PI/2,tilt:j===2?Math.PI/3:0});
+           continue;
+         }
+""",1)
+a='const cover=W.groundCover(L,c.i,c.j,st.world.seed+st.world.zone);'
+assert s.count(a)==1
+s=s.replace(a,"""const cover=expedition?window.WorldMapScenery.cover(st.world.mapJourney.map,c.i,c.j,st.world.mapJourney.seed):W.groundCover(L,c.i,c.j,st.world.seed+st.world.zone);""",1)
+a='const y=S.sample(L,q.x,q.z),m=q.shade===0?materials.grass:q.shade===1?materials.leafDark:materials.leafLight;'
+assert s.count(a)==1
+s=s.replace(a,'const y=expedition?window.WorldMapScenery.surface(st.world.mapJourney.map,st.world.mapJourney.seed,q.x,q.z):S.sample(L,q.x,q.z),m=q.shade===0?materials.grass:q.shade===1?materials.leafDark:materials.leafLight;',1)
+a='group.userData.nfGroundCover=cover.length;batchStatic(group);'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+       if(leafCards.length){
+         if(!materials.nfWildernessLeaves){
+           const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');let seed=319;
+           const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+           for(let k=0;k<620;k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*53;ctx.fillStyle=['#34492d','#526737','#70824b','#415632','#82905b'][Math.floor(rnd()*5)];ctx.save();ctx.translate(64+Math.cos(a)*r,64+Math.sin(a)*r);ctx.rotate(a+rnd());ctx.beginPath();ctx.ellipse(0,0,1.7+rnd()*3.4,.8+rnd()*2.1,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+           const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+           materials.nfWildernessLeaves=new T.MeshStandardMaterial({map:tex,alphaTest:.35,side:T.DoubleSide,roughness:1});
+         }
+         const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),materials.nfWildernessLeaves,leafCards.length),d=new T.Object3D();
+         for(const [i,q] of leafCards.entries()){d.position.set(q.x,q.y,q.z);d.rotation.set(q.tilt,q.angle,0);d.scale.set(q.w,q.h,1);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}
+         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;group.add(mesh);
+         group.userData.nfLeafCards=leafCards.length;
+       }
+""",1)
+p.write_text(s)
+p=r/'map-scenery.js'
+s=p.read_text()
+a='const api={generate,theme,road,collision,elevation,surface};'
+assert s.count(a)==1
+s=s.replace(a,'''function cover(map,i,j,seed){
+ const q=generate(map,i,j,seed),key=seedFor(map,seed),out=[];
+ const density=q.theme==='farm'?40:q.theme==='forest'||q.theme==='grove'?32:22;
+ for(let k=0;k<density;k++){
+  const u=W.hash(i*53+k,j*7,key+12),v=W.hash(i*11,j*37+k,key+15),x=i*SIZE+.5+u*(SIZE-1),z=j*SIZE+.5+v*(SIZE-1);
+  if(!inside(x,z,1)||road(x,z)<2.25||q.buildings.some(b=>Math.abs(x-b.x)<b.w/2+.5&&Math.abs(z-b.z)<b.d/2+.5))continue;
+  const n=W.hash(i+k,j-k,key+19),kind=q.theme==='snow'||n>.88?'stone':n>.72?'brush':'grass';
+  const height=kind==='stone'?.08+n*.11:kind==='brush'?.22+n*.18:.10+n*.19;
+  out.push({x,z,kind,height,width:height*(kind==='stone'?1.8:1.3),rotation:u*Math.PI*2,shade:Math.floor(v*3)});
+ }
+ return out;
+}
+const api={generate,theme,road,collision,elevation,surface,cover};''',1)
+p.write_text(s)
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('wilderness ground cover is repeatable, bounded and clear of roads',()=>{
+ const a=M.cover(2,8,8,42);
+ assert(a.length>0&&a.length<=40);assert.deepEqual(a,M.cover(2,8,8,42));
+ for(const p of a)assert(M.road(p.x,p.z)>=2.25);
+});
+""")
