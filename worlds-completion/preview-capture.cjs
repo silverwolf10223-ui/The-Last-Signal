@@ -92,7 +92,22 @@ assert(foe,'Expected a real, reachable infected from the streamed map');
 await shot('16-live-infected');
 for(let k=0;k<6;k++){await poll(()=>attackCooldown<=.01);await page.locator('#attack').click();await page.waitForTimeout(400);if(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe))break;}
 assert(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe),'Real combat must kill the targeted wilderness enemy');
-await page.locator('#gather').click();assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.hp===0&&s.world.expeditionThreats.records[id]?.looted===true,foe),'Defeated enemy loot must persist');
+const nearby=await page.evaluate(id=>{
+ const e=s.enemies.find(q=>q.id===id);if(!e)return {ok:false,reason:'missing'};
+ // Walk to interaction range if a long-reach attack defeated the enemy a little too far away.
+ if(WorldExpeditionThreats.nearCorpse(s)?.id!==id){
+  const dx=e.x-s.x,dz=e.z-s.z,d=Math.hypot(dx,dz);
+  for(let k=0;k<8&&WorldExpeditionThreats.nearCorpse(s)?.id!==id&&d>.4;k++)Immersion.move(s,dx/d,dz/d,.08);
+ }
+ return {ok:WorldExpeditionThreats.nearCorpse(s)?.id===id,id,distance:Game.dist(s,e),near:WorldExpeditionThreats.nearCorpse(s)?.id,record:s.world.expeditionThreats.records[id],food:s.inventory.food||0,cloth:s.inventory.cloth||0};
+},foe);assert(nearby.ok,'Corpse must be physically reachable: '+JSON.stringify(nearby));
+await page.locator('#gather').click();
+const corpseSearch=await page.evaluate(id=>({ok:s.world.expeditionThreats.records[id]?.hp===0&&s.world.expeditionThreats.records[id]?.looted===true,food:s.inventory.food||0,cloth:s.inventory.cloth||0,message:document.querySelector('#message')?.textContent,saveBlocked,record:s.world.expeditionThreats.records[id]}),foe);
+assert(corpseSearch.ok&&corpseSearch.food===nearby.food+1&&corpseSearch.cloth===nearby.cloth+1,'Defeated enemy loot must persist: '+JSON.stringify(corpseSearch));
+const persisted=await page.evaluate(id=>{try{return Expansion.validate(localStorage.getItem(storage+slot),s.world.genre).world.expeditionThreats.records[id]?.looted===true}catch(e){return e.message}},foe);
+assert.equal(persisted,true,'Searched body must survive saved slot');
+console.log('PASS killed and searched '+foe+'; single reward saved');
+
 await shot('17-defeated-infected');
 await travelFacility(1);await travelFacility(2);
 assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.looted===true&&!s.enemies.some(e=>e.id===id&&e.hp>0),foe),'Traveling must not respawn a defeated enemy');
