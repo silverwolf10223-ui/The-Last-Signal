@@ -100,17 +100,18 @@ const foe=await page.evaluate(()=>{
    s=JSON.parse(JSON.stringify(s));Object.assign(s,p);s.world.mapJourney.positions[map]={...p};Immersion.prepare(s);
    const t=s.enemies.find(e=>e.id===enemy.id);if(!t||!CombatV2.los(s,t))continue;
    const nearest=s.enemies.filter(e=>e.hp>0&&Game.dist(s,e)<2.4&&CombatV2.los(s,e)).sort((a,b)=>Game.dist(s,a)-Game.dist(s,b))[0];if(nearest?.id!==t.id)continue;
-   Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);paused=true;return t.id;
+   Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);return t.id;
   }
  }return null;
 });
 assert(foe,'Expected a real, reachable infected from the streamed map');
 // Freeze simulation only while taking the review screenshot. The real UI taps below run live.
-// Simulation is paused in the same turn as encounter setup, not on a later frame.
+// Wait for a live rendered frame before pausing simulation for a review screenshot.
 const threatRender=()=>page.evaluate(id=>({enemy:s.enemies.find(e=>e.id===id),player:{x:s.x,z:s.z},room:Immersion.room(s)?.id,interior:WorldExpeditionInterior.active(s),expedition:WorldExpedition.active(s),paused,dead:s.dead,gate:!!window.NFAssetGate,renderer:NFVisualStatus?.state,rendererError:NFVisualStatus?.error,models:NFVisualStatus?.actorModels?.filter(m=>m.id==='enemy:'+id),frames:NFVisualStatus?.completedFrames,projection:NFVisualStatus?.projection}),foe);
 console.log('Encounter staged',JSON.stringify(await threatRender()));
 try{await poll(id=>NFVisualStatus?.actorModels?.some(m=>m.id==='enemy:'+id&&(m.visible||m.proxyVisible)),15000,foe);}
 catch(e){console.log('Encounter visual failure',JSON.stringify(await threatRender()),'page errors',JSON.stringify(errors));await shot('16b-combat-visual-failure');throw e;}
+await page.evaluate(()=>{paused=true;});
 await shot('16-live-infected');
 await page.evaluate(()=>{paused=false;});
 const combatState=()=>page.evaluate(id=>({paused,dead:s.dead,hp:s.hp,stamina:Immersion.data(s).stamina,gate:!!window.NFAssetGate,attackCooldown,stats:{...CombatV2.data(s).stats},equipped:Catalog.state(s).equipped.weapon,weaponDurability:Catalog.state(s).durability.axe,target:s.enemies.find(e=>e.id===id),hudVisible:getComputedStyle(document.getElementById('attack')).visibility,modal:window.NFCleanHUD?.modal()}),foe);
