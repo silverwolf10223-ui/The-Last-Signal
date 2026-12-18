@@ -36,7 +36,7 @@ async function enterFacility(map,kind,name){
  const site=await locateFacility(map,kind);
  await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
  await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
- assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2));
+ assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2&&NFVisualStatus.chunkKeys.length>0));
  await shot(name);console.log('Captured',name);return site;
 }
 async function walkInside(target){
@@ -56,8 +56,8 @@ async function travelFacility(map){
  console.log('Travel result',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,paused,driver:!!window.WorldVehicles?.driver(s),room:Immersion.room(s)?.id,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4),error:NFVisualStatus?.error,body:document.body.innerText.slice(-350)})));
  await poll(expected=>WorldExpedition.active(s)&&s.world.mapJourney.map===expected&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(expected+':')),30000,map);
 }
-const gas=await enterFacility(0,'gas','12-rural-gas-interior');await exitFacility();
-await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await exitFacility();
+const gas=await enterFacility(0,'gas','12-rural-gas-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>WorldVehicles.state(s).canFound&&WorldVehicles.state(s).fuelCan>0),'Actual fuel can receives gas station supplies');await exitFacility();
+await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>s.inventory.crossbow>0&&s.inventory.boltAmmo>=8&&s.inventory.hazmat>0),'Military loot includes working weapon, ammo, armor');await exitFacility();
 await travelFacility(2);const mall=await enterFacility(2,'mall','12c-mall-interior');await exitFacility();
 const site=await enterFacility(2,'hospital','12d-hospital-interior');
 await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
@@ -71,6 +71,32 @@ await poll(()=>WorldExpedition.active(s)&&WorldExpeditionInterior.active(s)&&NFV
 assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id)&&WorldExpeditionInterior.current(s)?.building.id===id.slice(2)&&WorldExpeditionInterior.valid(s),site.id),'Reloaded slot must retain interior and searched status');
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Recovered inventory must survive reopening the slot');await shot('14-restored-hospital-interior');
 await exitFacility();await shot('15-exited-hospital');
+const foe=await page.evaluate(()=>{
+ const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
+ // Arrange a real generated encounter, without fabricating an enemy or directly granting a kill.
+ for(let i=6;i<13;i++)for(let j=6;j<13;j++)for(const def of WorldExpeditionThreats.defs(map,i,j,seed)){
+  const setup=WorldMapJourney.arrival(map,seed,{x:def.x+13,z:def.z});if(!setup)continue;
+  s=JSON.parse(JSON.stringify(s));Object.assign(s,setup);s.world.mapJourney.positions[map]={...setup};Immersion.prepare(s);
+  const enemy=s.enemies.find(e=>e.id===def.id&&e.hp>0);if(!enemy)continue;
+  for(let k=0;k<12;k++){
+   const a=k*Math.PI/6,p=WorldMapJourney.arrival(map,seed,{x:enemy.x+Math.cos(a)*1.7,z:enemy.z+Math.sin(a)*1.7});
+   if(!p||Math.hypot(p.x-enemy.x,p.z-enemy.z)>2.2)continue;
+   s=JSON.parse(JSON.stringify(s));Object.assign(s,p);s.world.mapJourney.positions[map]={...p};Immersion.prepare(s);
+   const t=s.enemies.find(e=>e.id===enemy.id);if(!t||!CombatV2.los(s,t))continue;
+   const nearest=s.enemies.filter(e=>e.hp>0&&Game.dist(s,e)<2.4&&CombatV2.los(s,e)).sort((a,b)=>Game.dist(s,a)-Game.dist(s,b))[0];if(nearest?.id!==t.id)continue;
+   Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);return t.id;
+  }
+ }return null;
+});
+assert(foe,'Expected a real, reachable infected from the streamed map');
+await shot('16-live-infected');
+for(let k=0;k<6;k++){await poll(()=>attackCooldown<=.01);await page.locator('#attack').click();await page.waitForTimeout(400);if(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe))break;}
+assert(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe),'Real combat must kill the targeted wilderness enemy');
+await page.locator('#gather').click();assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.hp===0&&s.world.expeditionThreats.records[id]?.looted===true,foe),'Defeated enemy loot must persist');
+await shot('17-defeated-infected');
+await travelFacility(1);await travelFacility(2);
+assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.looted===true&&!s.enemies.some(e=>e.id===id&&e.hp>0),foe),'Traveling must not respawn a defeated enemy');
+
 console.log('PASS real facility interiors, walkable floor collision, storage grant, no duplicate loot, indoor save reload, exit');
 assert.equal(errors.length,0,errors.join(';'));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
