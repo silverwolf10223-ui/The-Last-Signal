@@ -3362,3 +3362,45 @@ edit(p,a,"""if(b.landmark&&map===2){
   const signs=materials.nfFacilitySigns""")
 # Distinct arid ground dressing avoids visibly bright grass-like rocks.
 edit(p,"const stone=materials.nfNorthernStone??=new T.MeshStandardMaterial({color:0xb58a59,roughness:1});","const stone=materials.nfNorthernStone??=new T.MeshStandardMaterial({color:0xb88c60,roughness:1});")
+from pathlib import Path
+r=Path('project/android/app/src/main/assets')
+p=r/'save-audit.js'
+a="function valid(s){const w=s.world;"
+assert p.read_text().count(a)==1
+edit(p,a,'''// Town saves retain the original strict bounds. Only verified expedition states
+// can use the larger coordinate domain, and their live position must agree
+// with the authoritative, seed-bound journey checkpoint.
+function playerPosition(s){
+ const w=s?.world;if(!w?.mapExpedition?.active)return number(s?.x,-48,48)&&number(s?.z,-48,48);
+ const E=typeof module!=='undefined'?require('./map-expedition.js'):root.WorldExpedition;
+ const J=typeof module!=='undefined'?require('./map-journey.js'):root.WorldMapJourney;
+ const q=w.mapJourney;
+ if(!E?.active(s)||!J?.valid(q)||q.seed!==(w.seed|0))return false;
+ const p=J.current(q);
+ return !!p&&Number.isFinite(s.x)&&Number.isFinite(s.z)&&Math.abs(s.x-p.x)<.001&&Math.abs(s.z-p.z)<.001;
+}
+function valid(s){const w=s.world;''')
+edit(p,'!number(s.x,-48,48)||!number(s.z,-48,48)','!playerPosition(s)')
+# Return the full error to the regression if any other validation gate fails,
+# rather than hiding the real reason behind a generic assertion.
+Path('project/tests/worlds-expedition-save.test.cjs').write_text("""const {test}=require('node:test'),assert=require('node:assert/strict');
+const G=require('../android/app/src/main/assets/game.js'),W=require('../android/app/src/main/assets/worlds.js'),S=require('../android/app/src/main/assets/save-audit.js'),E=require('../android/app/src/main/assets/map-expedition.js'),A=require('../android/app/src/main/assets/expedition-content.js'),M=require('../android/app/src/main/assets/map-scenery.js');
+const fresh=()=>{const s=G.initial();s.world=W.newWorld('apocalypse',42);s.world.sandbox=true;s.regions={};return s;};
+test('save audit admits genuine exploration coordinates without weakening town bounds',()=>{
+ const s=fresh();assert(S.valid(s));s.x=192;s.z=192;assert(!S.valid(s));s.x=0;s.z=0;
+ assert(E.begin(s,2));assert(S.valid(s));const q=JSON.parse(JSON.stringify(s));assert(S.valid(q));
+ q.x+=.25;assert(!S.valid(q));const raw=JSON.parse(JSON.stringify(s));raw.world.mapJourney.seed=43;assert(!S.valid(raw));
+ const bad=JSON.parse(JSON.stringify(s));bad.world.mapExpedition.home.x=100;assert(!S.valid(bad));
+ assert(E.back(s));assert(S.valid(s));assert.equal(s.x,0);
+});
+test('searching an actual medical facility survives full nested save audit and round trip',()=>{
+ const s=fresh();assert(E.begin(s,2));const b=M.landmarks(2).find(q=>q.kind==='hospital');
+ Object.assign(s,b.door);s.world.mapJourney.positions[2]={...b.door};
+ const r=A.scavenge(s,'b:'+b.id);assert(r.ok);assert(s.inventory.medkit&&s.inventory.bandage);assert(S.valid(s));assert(A.valid(s));
+ const loaded=JSON.parse(JSON.stringify(s));assert(S.valid(loaded));assert(A.valid(loaded));assert(E.prepare(loaded));
+ assert(!A.scavenge(loaded,'b:'+b.id).ok);assert.equal(loaded.inventory.medkit,s.inventory.medkit);
+});
+""")
+# Do not silently claim saved progress if local storage is unavailable.
+p=r/'expedition-content-ui.js'
+edit(p,"const result=A.scavenge(s,site.id);toast(result.text);\n  if(result.ok){Expansion.log(s.world,result.text);persist();}","const result=A.scavenge(s,site.id);\n  if(result.ok){Expansion.log(s.world,result.text);const saved=persist();toast(saved?result.text:result.text+' Local save failed. Use Save management before closing.');}else toast(result.text);")
