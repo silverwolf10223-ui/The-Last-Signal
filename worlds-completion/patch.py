@@ -3936,3 +3936,87 @@ p=r/'index.html'
 edit(p,"#nf-expedition-hint[hidden],body.nf-modal-open #nf-expedition-hint{display:none!important}","#nf-expedition-hint[hidden],body.nf-modal-open #nf-expedition-hint{display:none!important}\n#nf-expedition-hint.nf-feedback-active{visibility:hidden!important}")
 
 Path('project/tests/worlds-wreck-markers.test.cjs').write_text("const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');\nconst ui=fs.readFileSync(path.join(__dirname,'../android/app/src/main/assets/expedition-content-ui.js'),'utf8');\ntest('wrecks are not automatically marked but remain searchable with Interact',()=>{\n const wreck={id:'w:0:8:8',kind:'wreck',name:'Abandoned truck',distance:10,x:6,z:8};\n const hospital={id:'b:map0_8_8',kind:'building',facility:'hospital',name:'Clinic',distance:14,x:14,z:0,w:6,d:6};\n const state={world:{mapJourney:{map:0}},x:0,z:0},rects=[],messages=[];\n let nearby=null,sites=[wreck],hint,claimed=null;\n const ctx=new Proxy({}, {get(obj,key){if(key==='fillRect')return (...args)=>rects.push(args);return obj[key]??(()=>{});}});\n const message={textContent:''},classes=new Set();const el={message,gather:{},minimap:{getContext:()=>ctx,width:100,height:100},search:{}};\n const A={near:()=>nearby,sites:()=>sites,scavenge:(s,id)=>{claimed=id;return {ok:true,text:'Recovered supplies'};}};\n const context={window:{WorldExpeditionContent:A,WorldExpedition:{active:()=>true},WorldExpeditionInterior:{active:()=>false}},document:{createElement:()=>({hidden:true,textContent:'',classList:{toggle:(name,active)=>active?classes.add(name):classes.delete(name)}}),body:{append:x=>hint=x}},$:id=>el[id],paused:false,s:state,toast:x=>messages.push(x),persist:()=>true,Expansion:{log(){}},updateHUD(){},lastHUD:0,WorldMapScenery:{roadPeriod:()=>192},facing:{x:0,z:1}};\n vm.createContext(context);vm.runInContext(ui,context);\n context.updateHUD(1000);\n assert.equal(hint.hidden,true);assert.equal(hint.textContent,'');assert.equal(rects.length,1,'only background, no wreck marker');\n nearby=wreck;wreck.distance=1;context.updateHUD(1200);\n assert.equal(hint.hidden,true);\n el.gather.onclick();assert.equal(claimed,wreck.id);assert.equal(messages.at(-1),'Recovered supplies');\n nearby=null;sites=[wreck,hospital];rects.length=0;context.updateHUD(1400);\n assert.equal(rects.length,2,'only background and hospital');assert.equal(hint.hidden,false);assert.match(hint.textContent,/Clinic/);assert.doesNotMatch(hint.textContent,/Abandoned/);\n message.textContent='Recovered 1 × Bandage';context.updateHUD(1410);assert(classes.has('nf-feedback-active'));\n message.textContent='';context.updateHUD(1420);assert(!classes.has('nf-feedback-active'));\n});\n")
+
+# Graphics-only hotfix: the asset renderer is the sole playable renderer.
+# Keep the original view canvas for camera input and the independent minimap/HUD.
+p=r/'render.js'
+s=p.read_text()
+begin=s.index('let draw;\nif(gl){')
+end=s.index('let lastHUD=0;',begin)
+assert 'draw=function' in s[begin:end] and "cv.getContext('2d')" in s[begin:end]
+s=s[:begin]+"let draw=()=>{}; // installed by the single 3D bootstrap\n\n"+s[end:]
+s=s.replace(",gl=window.NFRealistic?null:cv.getContext('webgl',{antialias:true,alpha:false})","",1)
+assert "gl=window.NFRealistic" not in s
+s=s.replace("(gl?'WebGL':'Isometric fallback')","(window.NFVisualStatus?.state||'3D renderer waiting')")
+s=s.replace("renderer:gl?'WebGL':'Fallback'","renderer:window.NFVisualStatus?.state||'3D renderer waiting'")
+s=s.replace("'Canvas: '+cv.width+' × '+cv.height","'Canvas: '+(document.getElementById('realistic-view')?.width||0)+' × '+(document.getElementById('realistic-view')?.height||0)")
+p.write_text(s)
+p=r/'visual/bootstrap.js'
+p.write_text((Path('worlds-completion')/'graphics-bootstrap.js').read_text())
+# The bootstrap handles both initial and recovery loading; no legacy warning/reload overlay.
+p=r/'index.html'
+edit(p,'<script src="startup-gate.js"></script>','')
+(r/'startup-gate.js').unlink(missing_ok=True)
+p=r/'visual/creator.js'
+s=p.read_text()
+s=s.replace("window.NFNativeLowMemory=()=>{try{window.NFForceRecovery?.('Android memory warning')}catch{}};","window.NFNativeLowMemory??=()=>{};")
+s=s.replace("if(nativeSafe())try{localStorage.setItem('nightfall.worlds.graphics.safe.v14','1')}catch{}","")
+p.write_text(s)
+# Use bounded textures by default, even for the one-time character preview before world startup.
+p=r/'render-options.js'
+edit(p,"?s.world.modelTextureBudget:'original';","?s.world.modelTextureBudget:'512';")
+p=Path('project/tools/visual-runtime.mjs')
+s=p.read_text()
+# Reset decode budget when the previous renderer gives up its shared cache.
+anchor="const requested=window.NFModelTextureBudget?.()||'original';const mode=nfBudgetMode??=(window.NFPressureMode&&requested==='original'?'256':requested);"
+assert anchor in s
+s=s.replace(anchor,"const requested=window.NFSessionTextureBudget||window.NFModelTextureBudget?.()||'512';const mode=nfBudgetMode??=requested;",1)
+# Already-queued jobs from a retired renderer must not decode models before the new generation.
+anchor="const promise=assetQueue.request(id,()=>new Promise((resolve,reject)=>{"
+assert anchor in s
+s=s.replace(anchor,"const promise=assetQueue.request(id,()=>new Promise((resolve,reject)=>{if(assets.get(id)!==promise){reject(Error('Retired asset request'));return;}",1)
+anchor="window.WorldPerformance.retireCache(assets,assetQueue,g=>"
+assert anchor in s
+s=s.replace(anchor,"nfBudgetMode=null;Object.assign(nfBudgetStats,{mode:'512',resized:0,beforePixels:0,afterPixels:0,skipped:0,checked:0,maxSourceDimension:0,maxOutputDimension:0});window.WorldPerformance.retireCache(assets,assetQueue,g=>",1)
+# Avoid eagerly uploading all campaign rigs to the GPU on a memory-recovery launch.
+# The real player is required; other rigs stream through the existing asset queue.
+anchor="const generation=++preloadGeneration,ids=A.startupModels(st.world.genre,avatar);"
+assert anchor in s
+s=s.replace(anchor,"const generation=++preloadGeneration,ids=window.NFPressureMode?[avatar]:A.startupModels(st.world.genre,avatar);",1)
+p.write_text(s)
+# Regression tests run with the existing gameplay test suite.
+t=Path('project/tests/graphics-bootstrap.test.cjs')
+t.write_text((Path('worlds-completion')/'graphics-bootstrap.test.cjs').read_text())
+
+# One combined admin log, with explicit save errors and actual renderer details.
+p=r/'render.js'
+s=p.read_text()
+a=s.index("row('Export diagnostic report',")
+b=s.index("row('Reset entire game',",a)
+s=s[:a]+"row('Copy all diagnostics','All error codes, crash reports, save failures and live performance in one report',()=>window.NFAdminReport());"+s[b:]
+a=s.index('function persist(){')
+b=s.index('let saveBlocked=false;',a)
+assert 'Expansion.save' in s[a:b] and 'Save failed:' in s[a:b]
+s=s[:a]+'''function persist(){const attempt={at:new Date().toISOString(),slot,ok:false};window.NFLastSaveAttempt=attempt;try{if(saveBlocked){attempt.error='Save blocked: existing save could not be validated or restored';return false;}window.WorldExpeditionThreats?.capture(s);window.Survival?.sync(s);attempt.ok=Expansion.save(localStorage,storage+slot,JSON.stringify(s),genreKeys[slot-1])===true;if(!attempt.ok)attempt.error='Save returned false';return attempt.ok;}catch(e){attempt.error=String(e.message||e);try{Expansion.log(s.world,"Save failed: "+attempt.error)}catch{}try{window.WorldDiagnostics?.record(localStorage,'Save failed',attempt.error)}catch{}return false}}
+'''+s[b:]
+p.write_text(s)
+p=r/'index.html'
+edit(p,'</body>','<script src="admin-report.js"></script></body>')
+(r/'admin-report.js').write_text((Path('worlds-completion')/'admin-report.js').read_text())
+p=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
+s=p.read_text()
+anchor='        @JavascriptInterface public String lastCrash(){'
+assert anchor in s
+s=s.replace(anchor,'''        @JavascriptInterface public boolean copyDiagnosticReport(String text){
+            if(text==null || text.length()>200000)return false;
+            try{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                if(clipboard==null)return false;
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("NightFall Worlds diagnostics",text));
+                return true;
+            }catch(Exception e){return false;}
+        }
+'''+anchor,1)
+# This is now a same-engine optimized 3D launch, never the legacy graphics option.
+s=s.replace('Launch in recovery graphics','Launch optimized 3D graphics').replace('reload("Recovery graphics")','reload("Optimized 3D graphics")')
+p.write_text(s)

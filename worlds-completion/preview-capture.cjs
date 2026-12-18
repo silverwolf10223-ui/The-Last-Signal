@@ -165,5 +165,23 @@ await travelFacility(1);await travelFacility(2);
 assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.looted===true&&!s.enemies.some(e=>e.id===id&&e.hp>0),foe),'Traveling must not respawn a defeated enemy');
 
 console.log('PASS real facility interiors, walkable floor collision, storage grant, no duplicate loot, indoor save reload, exit');
+// Verify the consolidated report from the actual administrator UI.
+await page.evaluate(()=>admin());
+await page.getByRole('button',{name:/Copy all diagnostics/}).first().click();
+const adminReport=await page.locator('textarea[aria-label="Complete diagnostic report"]').inputValue();
+assert.equal(JSON.parse(adminReport).report,'NightFall: Worlds — combined admin diagnostics');
+await page.evaluate(()=>{closePanel();window.__nfBeforeRecovery=s;window.__nfSaveWasBlocked=saveBlocked;saveBlocked=true;NFForceRecovery('Verification: simulated graphics context loss');});
+await poll(()=>NFVisualStatus?.state==='3D renderer unavailable'&&NFAssetGate===true&&paused&&document.getElementById('view').style.opacity==='0');
+await shot('18-graphics-recovery');
+await page.getByRole('button',{name:'Copy all diagnostics',exact:true}).click();
+const recoveryReport=JSON.parse(await page.locator('#nf-graphics-report').inputValue());
+assert.equal(recoveryReport.save.blocked,true);
+assert.match(recoveryReport.graphics.status.error,/simulated graphics context loss/);
+await page.getByRole('button',{name:'Retry 3D graphics',exact:true}).click();
+await poll(()=>NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.preloadComplete===true&&NFVisualStatus.projection==='orthographic'&&!NFAssetGate&&!paused&&s===window.__nfBeforeRecovery,150000);
+assert.equal(await page.evaluate(()=>document.getElementById('view').style.opacity),'0');
+await page.evaluate(()=>{saveBlocked=window.__nfSaveWasBlocked;delete window.__nfBeforeRecovery;delete window.__nfSaveWasBlocked;});
+await shot('19-recovered-3d');
+console.log('PASS consolidated admin and recovery diagnostics; 3D retry preserves live state without a save or legacy fallback');
 assert.equal(errors.length,0,errors.join(';'));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
