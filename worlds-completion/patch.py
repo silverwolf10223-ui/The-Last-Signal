@@ -4029,3 +4029,6 @@ exec(compile(Path("worlds-completion/survival-polish.py").read_text(), "worlds-c
 
 # Additional survival systems, occupations, vehicle towing and farm care.
 exec(compile(Path("worlds-completion/survival-systems.py").read_text(), "worlds-completion/survival-systems.py", "exec"))
+
+# Persistent world-wide infected and building breach behavior.
+exec(compile(Path("worlds-completion/infected-world.py").read_text(), "worlds-completion/infected-world.py", "exec"))
