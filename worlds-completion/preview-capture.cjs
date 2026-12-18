@@ -37,7 +37,7 @@ async function enterFacility(map,kind,name){
  await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
  await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
  assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2&&NFVisualStatus.chunkKeys.length>0));
- await shot(name);console.log('Captured',name);return site;
+ await poll(()=>!WorldPlayability.readyForCombat(s)&&document.getElementById('attack').disabled&&WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior)?.mode==='interior');await shot(name);console.log('Captured',name);return site;
 }
 async function walkInside(target){
  assert(await page.evaluate(target=>{
@@ -55,6 +55,7 @@ async function travelFacility(map){
  await page.waitForTimeout(1000);
  console.log('Travel result',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,paused,driver:!!window.WorldVehicles?.driver(s),room:Immersion.room(s)?.id,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4),error:NFVisualStatus?.error,body:document.body.innerText.slice(-350)})));
  await poll(expected=>WorldExpedition.active(s)&&s.world.mapJourney.map===expected&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(expected+':')),30000,map);
+ assert(await page.evaluate(()=>{const r=WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior);return r?.mode==='expedition'&&r.x===s.x&&r.z===s.z&&r.map===s.world.mapJourney.map;}),'Radar follows real expedition coordinates');
 }
 const gas=await enterFacility(0,'gas','12-rural-gas-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>WorldVehicles.state(s).canFound&&WorldVehicles.state(s).fuelCan>0),'Actual fuel can receives gas station supplies');await exitFacility();
 await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>s.inventory.crossbow>0&&s.inventory.boltAmmo>=8&&s.inventory.hazmat>0),'Military loot includes working weapon, ammo, armor');await exitFacility();
@@ -89,8 +90,24 @@ const foe=await page.evaluate(()=>{
  }return null;
 });
 assert(foe,'Expected a real, reachable infected from the streamed map');
+// Freeze simulation only while taking the review screenshot. The real UI taps below run live.
+await page.evaluate(()=>{paused=true;});
+await poll(()=>NFVisualStatus?.actorModels?.some(m=>m.id==='enemy:'+s.enemies.find(e=>e.hp>0&&Game.dist(s,e)<2.5)?.id&&(m.visible||m.tier==='static'||m.tier==='marker')));
 await shot('16-live-infected');
-for(let k=0;k<6;k++){await poll(()=>attackCooldown<=.01);await page.locator('#attack').click();await page.waitForTimeout(400);if(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe))break;}
+await page.evaluate(()=>{paused=false;});
+const combatState=()=>page.evaluate(id=>({paused,dead:s.dead,hp:s.hp,stamina:Immersion.data(s).stamina,gate:!!window.NFAssetGate,attackCooldown,stats:{...CombatV2.data(s).stats},equipped:Catalog.state(s).equipped.weapon,weaponDurability:Catalog.state(s).durability.axe,target:s.enemies.find(e=>e.id===id),hudVisible:getComputedStyle(document.getElementById('attack')).visibility,modal:window.NFCleanHUD?.modal()}),foe);
+for(let k=0;k<6;k++){
+ if(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe))break;
+ try {
+  await poll(()=>attackCooldown<=.01&&!paused&&!s.dead&&!window.NFAssetGate&&WorldPlayability.readyForCombat(s),12000);
+  const before=await combatState();
+  await page.locator('#attack').click({timeout:3000});
+  await poll(n=>CombatV2.data(s).stats.light>n||s.dead,5000,before.stats.light);
+  const after=await combatState();
+  console.log('Real attack tap',k,JSON.stringify({before,after}));
+  assert.equal(after.stats.light,before.stats.light+1,'Attack tap must perform exactly one real action');
+ } catch(e){console.log('Attack state after failure',JSON.stringify(await combatState()));await shot('16b-combat-failure');throw e;}
+}
 assert(await page.evaluate(id=>s.enemies.some(e=>e.id===id&&e.hp===0),foe),'Real combat must kill the targeted wilderness enemy');
 const nearby=await page.evaluate(id=>{
  const e=s.enemies.find(q=>q.id===id);if(!e)return {ok:false,reason:'missing'};
