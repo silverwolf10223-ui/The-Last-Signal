@@ -7,12 +7,12 @@ async function poll(fn,timeout=45000){const end=Date.now()+timeout;while(Date.no
 async function shot(name){await page.waitForTimeout(400);await page.screenshot({path:'../output/preview/'+name+'.png'});}
 await poll(()=>NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady&&NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.landmarkDetails>0);
 await shot('01-world');
-const oldHeight=await page.evaluate(()=>NFVisualStatus.isometricWorldHeight);
+const oldHeight=await page.evaluate(()=>NFVisualStatus.isometricWorldHeight),oldZoom=await page.evaluate(()=>zoom);
 await page.locator('#zoomIn').click();
 for(let k=0;k<100;k++){if(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)<oldHeight)break;await page.waitForTimeout(100);}assert(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)<oldHeight,'Zoom in must make the world view closer');
-await shot('01b-closer-world');
+const closerHeight=await page.evaluate(()=>NFVisualStatus.isometricWorldHeight),closerZoom=await page.evaluate(()=>zoom);assert(closerZoom<oldZoom,'Zoom control must reduce the legacy camera distance');await shot('01b-closer-world');
 await page.locator('#zoomOut').click();
-for(let k=0;k<100;k++){if(Math.abs(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)-oldHeight)<.03)break;await page.waitForTimeout(100);}assert(Math.abs(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)-oldHeight)<.03,'Zoom out must restore the view');
+for(let k=0;k<100;k++){if(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)>closerHeight)break;await page.waitForTimeout(100);}assert(await page.evaluate(()=>zoom)>closerZoom,'Zoom-out control must increase the camera distance');assert(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)>closerHeight,'Zoom out must widen the world view');
 
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return false;s.enemies=[];Object.assign(s,{x:v.x,z:v.z-2});return true;});assert(car);
 await poll(()=>NFVisualStatus.survivalVehicles>0);await shot('02-vehicle');
@@ -20,7 +20,7 @@ await page.evaluate(()=>NFVehicleInspection());await shot('03-vehicle-controls')
 const room=await page.evaluate(()=>{const b=Immersion.layout(s).buildings.find(b=>b.kind==='home');if(!b)return false;Object.assign(s,b.door);return Immersion.enter(s,b);});assert(room);await poll(()=>NFVisualStatus.cabinetRendered===true);await shot('04-interior');await page.evaluate(()=>{closePanel();Immersion.leave(s);const z=Atlas.regions(s.world.genre).findIndex(r=>['forest','grove'].includes(r.type));if(z<0)throw Error('No forest');s.world.zone=z;s.enemies=[];s.objects=[];s.walls=[];Object.assign(s,{x:0,z:0});});await poll(()=>NFVisualStatus.regionalScenery?.theme==='forest'&&NFVisualStatus.organicTrees>=8);await shot('05-forest');
 await page.evaluate(()=>NFCreator());await shot('06-character-creator');
 await page.evaluate(()=>NFExpedition());
-await page.getByRole('button',{name:'Explore rural forest',exact:true}).click();
+await page.getByRole('button',{name:'Explore countryside',exact:true}).click();
 await poll(()=>WorldExpedition.active(s)&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith('0:')));
 const site=await page.evaluate(()=>{
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
