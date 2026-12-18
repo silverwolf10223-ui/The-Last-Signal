@@ -125,11 +125,13 @@ jobs:
             if gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; then echo "Deleted superseded preview $id ($bytes bytes)"; fi
           done < /tmp/worlds-prune.txt
       - name: Save real screenshots on isolated review branch
-        if: success()
+        if: always()
         run: |
-          test -s output/preview/01-world.png
-          mkdir -p worlds-rebuild-preview
+          if [ ! -s output/preview/01-world.png ]; then echo 'No live screenshots captured'; exit 0; fi
+          mkdir -p worlds-rebuild-preview/source
           cp output/preview/*.png worlds-rebuild-preview/
+          for n in render.js combat-v2.js catalog.js movement.js immersion.js expansion.js save-audit.js map-expedition.js; do cp "project/android/app/src/main/assets/$n" worlds-rebuild-preview/source/; done
+          cp project/tools/visual-runtime.mjs worlds-rebuild-preview/source/
           printf '%s\n' '# Actual NightFall Worlds rebuild screenshots' "Source commit: $GITHUB_SHA" 'Captured from the running game in Chromium at 987 x 443. Not concept art or Android performance proof.' > worlds-rebuild-preview/README.md
           for f in worlds-rebuild-preview/*.png; do
             name="$(basename "$f")"

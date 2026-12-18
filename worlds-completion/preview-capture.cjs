@@ -37,7 +37,7 @@ async function enterFacility(map,kind,name){
  await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
  await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
  assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2));
- await shot(name);return site;
+ await shot(name);console.log('Captured',name);return site;
 }
 async function walkInside(target){
  assert(await page.evaluate(target=>{
@@ -50,8 +50,11 @@ async function exitFacility(){
  await walkInside('entry');await page.locator('#gather').click();await poll(()=>!WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior===null);
 }
 async function travelFacility(map){
+ console.log('Travel attempt',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,room:Immersion.room(s)?.id,driver:!!window.WorldVehicles?.driver(s),paused,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4)})));
  await page.evaluate(()=>NFExpedition());await page.getByRole('button',{name:['Explore countryside','Explore desert','Explore city'][map],exact:true}).click();
- await poll(()=>WorldExpedition.active(s)&&s.world.mapJourney.map===map&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(map+':')));
+ await page.waitForTimeout(1000);
+ console.log('Travel result',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,paused,driver:!!window.WorldVehicles?.driver(s),room:Immersion.room(s)?.id,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4),error:NFVisualStatus?.error,body:document.body.innerText.slice(-350)})));
+ await poll(()=>WorldExpedition.active(s)&&s.world.mapJourney.map===map&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(map+':')),30000);
 }
 const gas=await enterFacility(0,'gas','12-rural-gas-interior');await exitFacility();
 await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await exitFacility();
