@@ -4020,3 +4020,6 @@ s=s.replace(anchor,'''        @JavascriptInterface public boolean copyDiagnostic
 # This is now a same-engine optimized 3D launch, never the legacy graphics option.
 s=s.replace('Launch in recovery graphics','Launch optimized 3D graphics').replace('reload("Recovery graphics")','reload("Optimized 3D graphics")')
 p.write_text(s)
+
+# Approved survival overhaul.
+exec(compile(Path("worlds-completion/overhaul-integration.py").read_text(), "worlds-completion/overhaul-integration.py", "exec"))
