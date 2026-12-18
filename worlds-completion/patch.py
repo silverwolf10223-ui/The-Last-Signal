@@ -4023,3 +4023,6 @@ p.write_text(s)
 
 # Approved survival overhaul.
 exec(compile(Path("worlds-completion/overhaul-integration.py").read_text(), "worlds-completion/overhaul-integration.py", "exec"))
+
+# Vertical interiors and survival detail pass.
+exec(compile(Path("worlds-completion/survival-polish.py").read_text(), "worlds-completion/survival-polish.py", "exec"))

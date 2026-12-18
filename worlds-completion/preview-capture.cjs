@@ -100,6 +100,13 @@ await shot('14c-hospital-clear-search-hint');
 await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
 await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplete&&WorldExpeditionContent.searched(s,id),30000,secondary.id);
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Secondary search persists through real slot reload');
+await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Go up to floor 1',exact:true}).click();
+await poll(()=>WorldExpeditionInterior.current(s)?.floor===1&&NFVisualStatus?.expeditionInterior?.floor===1&&NFVisualStatus?.lighting?.fog===0);
+await shot('14d-hospital-upper-floor');
+assert(await page.evaluate(()=>{try{return !!Expansion.validate(JSON.stringify(s),s.world.genre)&&!WorldExpeditionInterior.leave(s);}catch{return false;}}));
+await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
+await page.locator('#gather').click();await page.getByRole('button',{name:'Go down to basement',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===-1&&NFVisualStatus?.expeditionInterior?.floor===-1);await shot('14e-hospital-basement');
+await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
 await exitFacility();await shot('15-exited-hospital');
 const foe=await page.evaluate(()=>{
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
