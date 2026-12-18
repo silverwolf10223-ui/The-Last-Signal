@@ -3506,7 +3506,7 @@ edit(p,"function streamWorld(st,L,open,initial=false){\n   if(!world)return;","f
 edit(p,"(window.WorldExpedition?.active(st)?'expedition-'+st.world.mapJourney.map:'town');if(key!==worldKey)","(window.WorldExpedition?.active(st)?'expedition-'+st.world.mapJourney.map:'town')+':'+(window.WorldExpeditionInterior?.current(st)?.building.id||'outdoors');if(key!==worldKey)")
 edit(p,"const terrainY=window.WorldExpedition?.active(st)?","const terrainY=window.WorldExpeditionInterior?.active(st)?(window.WorldExpeditionInterior.current(st)?.ground||0)+.05:window.WorldExpedition?.active(st)?")
 edit(p,"const surfaceY=window.WorldExpedition?.active(st)?","const surfaceY=window.WorldExpeditionInterior?.active(st)?window.WorldExpeditionInterior.current(st)?.ground||0:window.WorldExpedition?.active(st)?")
-edit(p,"const halfHeight=(open?6.4:10.8)/zoom;","const halfHeight=(window.WorldExpeditionInterior?.active(st)?6.5:open?6.4:10.8)/zoom;")
+edit(p,"const halfHeight=(open?5.9:8.3)*zoom;","const halfHeight=(window.WorldExpeditionInterior?.active(st)?5.7:open?5.9:8.3)*zoom;")
 edit(p,"updateWeatherArt(st,open,n,window.NFOptions?.graphics()?.preset||'balanced',loadFactor);","updateWeatherArt(st,open||window.WorldExpeditionInterior?.active(st),n,window.NFOptions?.graphics()?.preset||'balanced',loadFactor);")
 edit(p,"const indirect=window.WorldAtmosphere.indirect(st.clock,window.Simulation.init(st.world).weather,!!open);","const indirect=window.WorldAtmosphere.indirect(st.clock,window.Simulation.init(st.world).weather,!!open||!!window.WorldExpeditionInterior?.active(st));")
 
