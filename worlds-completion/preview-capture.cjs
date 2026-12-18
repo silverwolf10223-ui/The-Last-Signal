@@ -93,11 +93,13 @@ const foe=await page.evaluate(()=>{
  for(let i=6;i<13;i++)for(let j=6;j<13;j++)for(const def of WorldExpeditionThreats.defs(map,i,j,seed)){
   const setup=WorldMapJourney.arrival(map,seed,{x:def.x+13,z:def.z});if(!setup)continue;
   s=JSON.parse(JSON.stringify(s));Object.assign(s,setup);s.world.mapJourney.positions[map]={...setup};Immersion.prepare(s);
+  if(!WorldExpedition.active(s))throw Error('Town repair invalidated wilderness checkpoint');
   const enemy=s.enemies.find(e=>e.id===def.id&&e.hp>0);if(!enemy)continue;
   for(let k=0;k<12;k++){
    const a=k*Math.PI/6,p=WorldMapJourney.arrival(map,seed,{x:enemy.x+Math.cos(a)*1.7,z:enemy.z+Math.sin(a)*1.7});
    if(!p||Math.hypot(p.x-enemy.x,p.z-enemy.z)>2.2)continue;
    s=JSON.parse(JSON.stringify(s));Object.assign(s,p);s.world.mapJourney.positions[map]={...p};Immersion.prepare(s);
+   if(!WorldExpedition.active(s)||Math.max(Math.abs(s.x),Math.abs(s.z))<96)throw Error('Wilderness encounter moved into town bounds');
    const t=s.enemies.find(e=>e.id===enemy.id);if(!t||!CombatV2.los(s,t))continue;
    const nearest=s.enemies.filter(e=>e.hp>0&&Game.dist(s,e)<2.4&&CombatV2.los(s,e)).sort((a,b)=>Game.dist(s,a)-Game.dist(s,b))[0];if(nearest?.id!==t.id)continue;
    Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);return t.id;
