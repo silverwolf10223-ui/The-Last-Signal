@@ -4026,3 +4026,6 @@ exec(compile(Path("worlds-completion/overhaul-integration.py").read_text(), "wor
 
 # Vertical interiors and survival detail pass.
 exec(compile(Path("worlds-completion/survival-polish.py").read_text(), "worlds-completion/survival-polish.py", "exec"))
+
+# Additional survival systems, occupations, vehicle towing and farm care.
+exec(compile(Path("worlds-completion/survival-systems.py").read_text(), "worlds-completion/survival-systems.py", "exec"))
