@@ -168,7 +168,7 @@ console.log('PASS real facility interiors, walkable floor collision, storage gra
 // Verify the consolidated report from the actual administrator UI.
 await page.evaluate(()=>admin());
 await page.getByRole('button',{name:/Copy all diagnostics/}).first().click();
-const adminReport=await page.locator('textarea[aria-label="Complete diagnostic report"]').inputValue();
+const adminReport=await page.locator('#panel textarea[aria-label="Complete diagnostic report"]').inputValue();
 assert.equal(JSON.parse(adminReport).report,'NightFall: Worlds — combined admin diagnostics');
 await page.evaluate(()=>{closePanel();window.__nfBeforeRecovery=s;window.__nfSaveWasBlocked=saveBlocked;saveBlocked=true;NFForceRecovery('Verification: simulated graphics context loss');});
 await poll(()=>NFVisualStatus?.state==='3D renderer unavailable'&&NFAssetGate===true&&paused&&document.getElementById('view').style.opacity==='0');
