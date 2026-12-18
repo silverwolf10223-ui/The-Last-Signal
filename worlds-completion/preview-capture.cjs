@@ -22,34 +22,52 @@ await page.evaluate(()=>NFCreator());await shot('06-character-creator');
 await page.evaluate(()=>NFExpedition());
 await page.getByRole('button',{name:'Explore countryside',exact:true}).click();
 await poll(()=>WorldExpedition.active(s)&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith('0:')));
-const site=await page.evaluate(()=>{
- const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
- let chosen=null;
- for(let i=6;i<=11&&!chosen;i++)for(let j=6;j<=11&&!chosen;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
-  const p=WorldMapJourney.arrival(map,seed,b.door);if(p&&Math.hypot(p.x-b.door.x,p.z-b.door.z)<1.5){chosen={p,b};break;}
- }
- if(!chosen)return null;
- // Recreate a valid saved checkpoint at a real generated site. Interact through the actual UI.
- s=JSON.parse(JSON.stringify(s));Object.assign(s,chosen.p);s.world.mapJourney.positions[map]={...chosen.p};Immersion.prepare(s);
- const site=WorldExpeditionContent.near(s);return site?{id:site.id,weight:Catalog.weight(s)}:null;
-});
-assert(site,'Expected a real searchable wilderness site');
-await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
-await shot('12-searchable-site');
-await page.locator('#gather').click();
-assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Interact must permanently record the searched site');
+// Walk through actual facilities using their authoritative collision and interaction code.
+async function locateFacility(map,kind){
+ const result=await page.evaluate(({map,kind})=>{
+   const b=WorldMapScenery.landmarks(map).find(q=>q.kind===kind);if(!b)return null;
+   const p=WorldMapJourney.arrival(map,s.world.mapJourney.seed,b.door);if(!p)return null;
+   s=JSON.parse(JSON.stringify(s));Object.assign(s,p);s.world.mapJourney.positions[map]={...p};Immersion.prepare(s);
+   const near=WorldExpeditionContent.near(s);return near?.id==='b:'+b.id?{id:near.id,weight:Catalog.weight(s),kind}:null;
+ },{map,kind});
+ assert(result,'Real facility entrance must be reachable: '+kind);return result;
+}
+async function enterFacility(map,kind,name){
+ const site=await locateFacility(map,kind);
+ await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
+ await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
+ assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2));
+ await shot(name);return site;
+}
+async function walkInside(target){
+ assert(await page.evaluate(target=>{
+  const plan=WorldExpeditionInterior.current(s),p=plan[target];if(!p)return false;
+  for(let j=0;j<300;j++){const dx=p.x-s.x,dz=p.z-s.z;if(Math.hypot(dx,dz)<.12)return true;Immersion.move(s,dx,dz,.1);}
+  return false;
+ },target),'Walk through unobstructed interior aisle to '+target);
+}
+async function exitFacility(){
+ await walkInside('entry');await page.locator('#gather').click();await poll(()=>!WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior===null);
+}
+async function travelFacility(map){
+ await page.evaluate(()=>NFExpedition());await page.getByRole('button',{name:['Explore countryside','Explore desert','Explore city'][map],exact:true}).click();
+ await poll(()=>WorldExpedition.active(s)&&s.world.mapJourney.map===map&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(map+':')));
+}
+const gas=await enterFacility(0,'gas','12-rural-gas-interior');await exitFacility();
+await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await exitFacility();
+await travelFacility(2);const mall=await enterFacility(2,'mall','12c-mall-interior');await exitFacility();
+const site=await enterFacility(2,'hospital','12d-hospital-interior');
+await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
+await page.locator('#gather').click();assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Storage interaction must permanently record the searched site');
 const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');
-const verifiedSave=await page.evaluate(id=>{try{Expansion.validate(JSON.stringify(s),s.world.genre);const raw=localStorage.getItem(storage+slot),saved=Expansion.validate(raw,s.world.genre);return {ok:!!saved.world.expeditionLoot?.claimed?.[id]&&saved.world.mapExpedition?.active===true,saveBlocked,claimed:!!saved.world.expeditionLoot?.claimed?.[id],active:saved.world.mapExpedition?.active===true};}catch(e){return {ok:false,saveBlocked,error:e.message};}},site.id);assert(verifiedSave.ok,'The real save slot must persist the searched site and expedition checkpoint: '+JSON.stringify(verifiedSave));
-
+const verifiedSave=await page.evaluate(id=>{try{Expansion.validate(JSON.stringify(s),s.world.genre);const raw=localStorage.getItem(storage+slot),saved=Expansion.validate(raw,s.world.genre);return {ok:!!saved.world.expeditionLoot?.claimed?.[id]&&saved.world.expeditionInterior?.id===id.slice(2)&&saved.world.mapExpedition?.active===true,saveBlocked};}catch(e){return {ok:false,saveBlocked,error:e.message};}},site.id);assert(verifiedSave.ok,'The real slot must persist the searched site and indoor checkpoint: '+JSON.stringify(verifiedSave));
 await page.locator('#gather').click();assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Searching twice must not duplicate loot');
-await shot('13-scavenged-site');
-await page.reload();
-await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
-await poll(()=>WorldExpedition.active(s)&&NFVisualStatus?.preloadComplete===true&&!!WorldExpeditionContent.near(s));
-assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id)&&WorldExpeditionContent.near(s)?.searched===true,site.id),'Reloaded slot must still contain the searched site');
-assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Recovered inventory must survive reopening the slot');
-await shot('14-restored-expedition');
-
-console.log('PASS live wilderness interaction, inventory grant, and no duplicate loot');
+await shot('13-scavenged-hospital');
+await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
+await poll(()=>WorldExpedition.active(s)&&WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind==='hospital'&&NFVisualStatus?.preloadComplete===true);
+assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id)&&WorldExpeditionInterior.current(s)?.building.id===id.slice(2)&&WorldExpeditionInterior.valid(s),site.id),'Reloaded slot must retain interior and searched status');
+assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Recovered inventory must survive reopening the slot');await shot('14-restored-hospital-interior');
+await exitFacility();await shot('15-exited-hospital');
+console.log('PASS real facility interiors, walkable floor collision, storage grant, no duplicate loot, indoor save reload, exit');
 assert.equal(errors.length,0,errors.join(';'));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
