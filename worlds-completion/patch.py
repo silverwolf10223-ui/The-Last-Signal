@@ -4032,3 +4032,6 @@ exec(compile(Path("worlds-completion/survival-systems.py").read_text(), "worlds-
 
 # Persistent world-wide infected and building breach behavior.
 exec(compile(Path("worlds-completion/infected-world.py").read_text(), "worlds-completion/infected-world.py", "exec"))
+
+# Versioned sparse curves, settlement clusters, discovered geography, and world aging.
+exec(compile(Path("worlds-completion/world-geography.py").read_text(), "worlds-completion/world-geography.py", "exec"))
