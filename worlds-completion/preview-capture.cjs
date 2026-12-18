@@ -93,7 +93,10 @@ await page.locator('#gather').click();await poll(id=>WorldExpeditionContent.sear
 const secondWeight=await page.evaluate(()=>Catalog.weight(s));assert(secondWeight>weight,'Secondary container should add real supplies');
 assert(await page.evaluate(id=>{const p=WorldExpeditionInterior.current(s),r=WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior);return r.props.find(v=>v.searchId===id)?.searched&&WorldExpeditionContent.progress(s,p).done===2;},secondary.id),'Radar marks only the searched storage and updates room progress');
 await page.locator('#gather').click();assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Repeated secondary search cannot duplicate supplies');
+await poll(()=>!!document.getElementById('message').textContent&&getComputedStyle(document.getElementById('nf-expedition-hint')).visibility==='hidden',6000);
 await shot('14b-hospital-secondary-container');
+await poll(()=>!document.getElementById('message').textContent&&getComputedStyle(document.getElementById('nf-expedition-hint')).visibility==='visible'&&document.getElementById('nf-expedition-hint').textContent.includes('Searched'),10000);
+await shot('14c-hospital-clear-search-hint');
 await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
 await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplete&&WorldExpeditionContent.searched(s,id),30000,secondary.id);
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Secondary search persists through real slot reload');
