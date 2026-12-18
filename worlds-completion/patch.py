@@ -3404,3 +3404,55 @@ test('searching an actual medical facility survives full nested save audit and r
 # Do not silently claim saved progress if local storage is unavailable.
 p=r/'expedition-content-ui.js'
 edit(p,"const result=A.scavenge(s,site.id);toast(result.text);\n  if(result.ok){Expansion.log(s.world,result.text);persist();}","const result=A.scavenge(s,site.id);\n  if(result.ok){Expansion.log(s.world,result.text);const saved=persist();toast(saved?result.text:result.text+' Local save failed. Use Save management before closing.');}else toast(result.text);")
+
+
+# Visibility: foreground structures become translucent only while blocking the player.
+(r/'map-view.js').write_text("(function(root){'use strict';\n// Segment/AABB intersection from player eye height to the actual camera.\nfunction blocksView(b,from,to,pad=.12){\n if(!b||!from||!to||![b.x,b.z,b.w,b.d,b.h,b.y,from.x,from.y,from.z,to.x,to.y,to.z,pad].every(Number.isFinite)||b.w<=0||b.d<=0||b.h<=0||pad<0)return false;\n let lo=0,hi=1;\n for(const [key,min,max] of [['x',b.x-b.w/2-pad,b.x+b.w/2+pad],['z',b.z-b.d/2-pad,b.z+b.d/2+pad],['y',b.y,b.y+b.h+pad]]){\n  const delta=to[key]-from[key],origin=from[key];\n  if(Math.abs(delta)<1e-8){if(origin<min||origin>max)return false;continue;}\n  const a=(min-origin)/delta,c=(max-origin)/delta;\n  lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c));if(lo>hi)return false;\n }\n return hi>.001&&lo<.999;\n}\nconst api={blocksView};if(typeof module!=='undefined')module.exports=api;else root.WorldMapView=api;\n})(globalThis);\n")
+Path('project/tests/map-view.test.cjs').write_text("const {test}=require('node:test'),assert=require('node:assert/strict'),A=require('../android/app/src/main/assets/map-view.js');\nconst from={x:0,y:1.1,z:0},to={x:17,y:24,z:17};\ntest('a real foreground building fades only when it intersects the player-to-camera sight line',()=>{\n assert(A.blocksView({x:2,z:2,w:3,d:3,h:5,y:0},from,to));\n assert(!A.blocksView({x:2,z:-6,w:3,d:3,h:5,y:0},from,to));\n assert(!A.blocksView({x:12,z:12,w:3,d:3,h:5,y:0},from,to));\n assert(!A.blocksView({x:-2,z:-2,w:2,d:2,h:5,y:0},from,to));\n});\ntest('elevation, reversed camera direction and invalid coordinates are handled',()=>{\n assert(A.blocksView({x:-2,z:-2,w:2,d:2,h:8,y:.7},from,{x:-17,y:24,z:-17}));\n assert(!A.blocksView({x:2,z:2,w:3,d:3,h:5,y:-15},from,to));\n assert(!A.blocksView({x:NaN,z:2,w:3,d:3,h:5,y:0},from,to));\n});\n")
+from pathlib import Path
+r=Path('project/android/app/src/main/assets')
+p=r/'index.html'
+edit(p,'<script src="map-scenery.js"></script>','<script src="map-scenery.js"></script><script src="map-view.js"></script>')
+p=Path('project/tools/visual-runtime.mjs')
+a='const profile=window.WorldMapScenery.architecture(b);'
+edit(p,a,a+'''
+           // Individual solid building groups remain collision-authoritative.
+           // Render-only cutaways use the actual footprint and elevation.
+           g.userData.nfBuildingFootprint={x:b.x,z:b.z,w:b.w,d:b.d,y:g.position.y,h:b.h+(profile?.form==='flat'?.55:1.2)};
+           (group.userData.nfOccluders??=[]).push(g);''')
+a='function resetWorld(state,L,open){'
+edit(p,a,'''const fadedRegional=new WeakMap();
+function fadeRegional(g,fade){
+ const current=fadedRegional.get(g);
+ if(fade&&current||!fade&&!current)return;
+ if(!fade){
+  for(const q of current.meshes){q.mesh.material=q.original;if(q.owned===undefined)delete q.mesh.userData.localMaterial;else q.mesh.userData.localMaterial=q.owned;}
+  for(const m of current.clones.values())m.dispose();
+  fadedRegional.delete(g);return;
+ }
+ const clones=new Map(),meshes=[];
+ g.traverse(o=>{
+   if(!o.isMesh||!o.material)return;
+   const original=o.material,owned=o.userData.localMaterial,arr=Array.isArray(original)?original:[original];
+   const faded=arr.map(m=>{if(!m?.clone)return m;let c=clones.get(m);if(!c){c=m.clone();c.transparent=true;c.opacity=.24;c.depthWrite=false;clones.set(m,c);}return c;});
+   meshes.push({mesh:o,original,owned});o.material=Array.isArray(original)?faded:faded[0];o.userData.localMaterial=true;
+ });
+ fadedRegional.set(g,{clones,meshes});
+}
+function updateRegionalCutaways(st,player,cam,n){
+ const chunks=world?.userData.nfChunks;if(!chunks)return;
+ const from={x:st.x,y:player.root.position.y+1.08,z:st.z};
+ const to=cam?{x:cam.position.x,y:cam.position.y,z:cam.position.z}:null,old=world.userData.nfCutawaySample;
+ if(old&&!!old.to===!!to&&n-old.n<160&&Math.hypot(from.x-old.from.x,from.z-old.from.z)<.12&&(!to||Math.hypot(to.x-old.to.x,to.z-old.to.z)<.16))return;
+ world.userData.nfCutawaySample={n,from,to};let count=0;
+ for(const group of chunks.values())for(const g of group.userData.nfOccluders||[]){
+   const b=g.userData.nfBuildingFootprint;
+   const fade=!!to&&Math.hypot(b.x-from.x,b.z-from.z)<24&&window.WorldMapView?.blocksView(b,from,to);
+   fadeRegional(g,fade);if(fade)count++;
+ }
+ status.occludedBuildings=count;
+}
+'''+a)
+# Restore all cutaways when switching to first-person/perspective.
+edit(p,'renderer.render(scene,iso);','updateRegionalCutaways(st,player,iso,n);renderer.render(scene,iso);')
+edit(p,"renderer.render(scene,camera);status.projection='perspective';","updateRegionalCutaways(st,player,null,n);renderer.render(scene,camera);status.projection='perspective';")
