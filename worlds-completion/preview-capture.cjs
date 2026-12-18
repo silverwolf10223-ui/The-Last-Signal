@@ -56,9 +56,9 @@ async function enterFacility(map,kind,name){
 }
 async function walkInside(target){
  assert(await page.evaluate(target=>{
-  const plan=WorldExpeditionInterior.current(s),p=plan[target];if(!p)return false;
-  for(let j=0;j<300;j++){const dx=p.x-s.x,dz=p.z-s.z;if(Math.hypot(dx,dz)<.12)return true;Immersion.move(s,dx,dz,.1);}
-  return false;
+  const plan=WorldExpeditionInterior.current(s),container=plan.containers.find(c=>c.id===target),p=plan[target]||container?.access;if(!p)return false;
+  const walk=at=>{for(let j=0;j<300;j++){const dx=at.x-s.x,dz=at.z-s.z;if(Math.hypot(dx,dz)<.10)return true;Immersion.move(s,dx,dz,.1);}return false;};
+  return walk({x:plan.building.x,z:s.z})&&walk({x:plan.building.x,z:p.z})&&walk(p);
  },target),'Walk through unobstructed interior aisle to '+target);
 }
 async function exitFacility(){
@@ -86,6 +86,17 @@ await page.reload();await page.getByRole('button',{name:'Continue adventure',exa
 await poll(()=>WorldExpedition.active(s)&&WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind==='hospital'&&NFVisualStatus?.preloadComplete===true);
 assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id)&&WorldExpeditionInterior.current(s)?.building.id===id.slice(2)&&WorldExpeditionInterior.valid(s),site.id),'Reloaded slot must retain interior and searched status');
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Recovered inventory must survive reopening the slot');await shot('14-restored-hospital-interior');
+const secondary=await page.evaluate(()=>WorldExpeditionInterior.current(s).containers.find(c=>!c.primary&&['medicalcart','medcabinet','reception','bench'].includes(c.type)));
+assert(secondary,'Hospital must have an independently searchable physical object');
+await walkInside(secondary.id);await poll(id=>WorldExpeditionInterior.nearContainer(s)?.id===id&&NFVisualStatus?.expeditionInterior?.searchTarget===id,10000,secondary.id);
+await page.locator('#gather').click();await poll(id=>WorldExpeditionContent.searched(s,id),10000,secondary.id);
+const secondWeight=await page.evaluate(()=>Catalog.weight(s));assert(secondWeight>weight,'Secondary container should add real supplies');
+assert(await page.evaluate(id=>{const p=WorldExpeditionInterior.current(s),r=WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior);return r.props.find(v=>v.searchId===id)?.searched&&WorldExpeditionContent.progress(s,p).done===2;},secondary.id),'Radar marks only the searched storage and updates room progress');
+await page.locator('#gather').click();assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Repeated secondary search cannot duplicate supplies');
+await shot('14b-hospital-secondary-container');
+await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
+await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplete&&WorldExpeditionContent.searched(s,id),30000,secondary.id);
+assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Secondary search persists through real slot reload');
 await exitFacility();await shot('15-exited-hospital');
 const foe=await page.evaluate(()=>{
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;

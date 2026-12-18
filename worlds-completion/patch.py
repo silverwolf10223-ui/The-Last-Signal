@@ -3768,3 +3768,158 @@ edit(p,"ready:!!a.body,visible:!!a.body?.visible,tier:a.lodTier,failed:!!a.faile
 # Town pathfinding must never clamp expedition actors or invalidate the real save checkpoint.
 p=r/'world-access.js'
 edit(p,"function repair(s){if(I.room(s))return;","function repair(s){if(s.world.mapExpedition?.active||I.room(s))return;")
+
+
+from pathlib import Path
+r=Path('project/android/app/src/main/assets')
+def edit(p,a,b):
+ s=p.read_text()
+ assert s.count(a)==1,(p,a[:100],s.count(a))
+ p.write_text(s.replace(a,b,1))
+p=r/'expedition-interior.js'
+edit(p,"if(cache.size>=CAP)",'''// Search points sit beside real furniture on the central aisle. Keep the legacy
+ // stash position and all collision footprints identical for old indoor saves.
+ const containers=[{id:'b:'+b.id,propId:stash.id,type:stash.type,label:stash.label,access,primary:true,reach:REACH}];
+ stash.searchId=containers[0].id;
+ for(const prop of props){
+  if(prop.loot||['bed','bunk'].includes(prop.type)||(prop.type==='bench'&&b.kind!=='hospital'))continue;
+  const at={x:prop.x-prop.side*(prop.w/2+.42),z:prop.z};
+  if(solid(plan,at.x,at.z)||Math.hypot(at.x-entry.x,at.z-entry.z)<.95)continue;
+  let reachable=true;for(let i=0;i<=12;i++)if(solid(plan,b.x+(at.x-b.x)*i/12,at.z)){reachable=false;break;}
+  if(!reachable)continue;
+  const label=prop.type==='bench'?'Waiting area belongings':prop.type==='sofa'?'Sofa cushions':prop.type==='sink'?'Sink cabinet':prop.label;
+  const id='c:'+b.id+':'+prop.id;prop.searchId=id;
+  containers.push({id,propId:prop.id,type:prop.type,label,access:at,primary:false,reach:.88});
+ }
+ plan.containers=containers;
+ if(cache.size>=CAP)''')
+edit(p,"function blocked(s,x,z)",'''function nearContainer(s){
+ const p=current(s);if(!p||atExit(s))return null;
+ let best=null,distance=Infinity;
+ for(const c of p.containers){const d=Math.hypot(s.x-c.access.x,s.z-c.access.z);if(d<=c.reach&&d<distance){best=c;distance=d;}}
+ return best;
+}
+function blocked(s,x,z)''')
+edit(p,"atExit,nearLoot,blocked","atExit,nearLoot,nearContainer,blocked")
+p=r/'expedition-content.js'
+edit(p,"function valid(s){",r'''const containerKey=/^c:map[0-2]_-?\d{1,3}_-?\d{1,3}(?:_s[0-3]|_l0)?:-?1:[0-2]$/;
+const claimedMap=a=>!!a&&!Array.isArray(a)&&typeof a==='object';
+function valid(s){''')
+edit(p,"const keys=Object.keys(a.claimed);return keys.length<=LIMIT&&keys.every(k=>siteKey.test(k)&&a.claimed[k]===1);",'''const keys=Object.keys(a.claimed),extra=a.containers;
+ if(extra!==undefined&&!claimedMap(extra))return false;
+ const secondary=Object.keys(extra||{});
+ return keys.length+secondary.length<=LIMIT&&keys.every(k=>siteKey.test(k)&&a.claimed[k]===1)&&secondary.every(k=>containerKey.test(k)&&extra[k]===1);''')
+edit(p,"return {...v,at,distance:Math.hypot(s.x-at.x,s.z-at.z),searched:Object.hasOwn(claimed,v.id)};",'''const searched=Object.hasOwn(claimed,v.id);
+  return {...v,at,distance:Math.hypot(s.x-at.x,s.z-at.z),searched};''')
+edit(p,"}).filter(v=>v.distance<=Math.min(range,64)).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));",''' }).filter(v=>v.distance<=Math.min(range,64)).map(v=>({...v,complete:v.kind==='wreck'?v.searched:buildingComplete(s,v.id.slice(2))})).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));''')
+edit(p,"function near(s){",'''function searched(s,id){
+ const a=s?.world?.expeditionLoot;return typeof id==='string'&&Object.hasOwn(id.startsWith('c:')?a?.containers||{}:a?.claimed||{},id);
+}
+function progress(s,p){
+ const all=p?.containers||[];const done=all.filter(c=>searched(s,c.id)).length;
+ return {total:all.length,done,remaining:all.length-done,complete:all.length>0&&done===all.length};
+}
+function buildingComplete(s,id){
+ if(!searched(s,'b:'+id))return false;
+ const q=s.world.mapJourney,p=interior()?.lookup(q.map,q.seed,id);
+ return !!p&&progress(s,p).complete;
+}
+function near(s){''')
+edit(p,"function scavenge(s,id){",'''// Secondary objects contain modest, contextual supplies. The old main reward
+ // (including special armour, weapons and fuel) is still granted exactly once.
+ const propLoot={
+ medcabinet:[['bandage',1],['herb',2],['cloth',1]],medicalcart:[['bandage',1],['herb',1],['cloth',2]],reception:[['journal',1],['water',1],['cloth',1]],
+ armory:[['boltAmmo',4],['gloves',1],['iron',1]],locker:[['gloves',1],['cloth',2],['boots',1]],sorting:[['cloth',1],['journal',1],['wire',1]],parcel:[['cloth',1],['leather',1],['journal',1],['ration',1]],
+ shelf:[['food',1],['water',1],['cloth',1]],fridge:[['food',1],['water',1],['ration',1]],counter:[['cloth',1],['journal',1],['water',1]],display:[['food',1],['cloth',1],['ration',1]],clothes:[['shirt',1],['trousers',1],['cloth',2]],
+ toolrack:[['wire',1],['iron',1],['gloves',1]],workbench:[['wire',1],['iron',1],['wood',1]],pallet:[['wood',1],['cloth',1],['iron',1]],crate:[['cloth',1],['iron',1],['ration',1]],
+ cupboard:[['food',1],['water',1],['cloth',1]],closet:[['shirt',1],['trousers',1],['cloth',1]],sofa:[['cloth',1],['journal',1],['leather',1]],table:[['food',1],['journal',1],['water',1]],sink:[['cloth',1],['water',1],['herb',1]]
+ };
+ const specialized={
+  hospital:{bench:[['bandage',1],['water',1],['cloth',1]],reception:[['bandage',1],['journal',1],['water',1]],shelf:[['bandage',1],['cloth',1],['herb',1]]},
+  military:{crate:[['boltAmmo',4],['ration',1],['bandage',1]],workbench:[['wire',1],['boltAmmo',3],['iron',1]],locker:[['gloves',1],['helmet',1],['cloth',1]]},
+  mall:{display:[['shirt',1],['cloth',1],['trousers',1]],shelf:[['food',1],['water',1],['cloth',1]]},
+  mail:{shelf:[['journal',1],['cloth',1],['wire',1]],counter:[['journal',1],['cloth',1],['wire',1]]},
+  industrial:{crate:[['iron',1],['wire',1],['gloves',1]],shelf:[['wire',1],['iron',1],['cloth',1]]},
+  fire:{crate:[['bandage',1],['gloves',1],['iron',1]],locker:[['gloves',1],['bandage',1],['cloth',1]]}
+ };
+ function secondarySupplies(q,p,c){
+  const list=specialized[p.building.kind]?.[c.type]||propLoot[c.type]||[['cloth',1],['water',1]];
+  const h=c.id.split('').reduce((a,b)=>Math.imul(a,33)+b.charCodeAt(0)|0,q.seed|0);
+  const n=(h>>>0)%list.length;
+  return [list[n],...(p.building.landmark&&(h>>>8)%5===0?[list[(n+1)%list.length]]:[])];
+ }
+ function full(s){const a=s.world.expeditionLoot;return !!a&&Object.keys(a.claimed).length+Object.keys(a.containers||{}).length>=LIMIT;}
+ function searchSecondary(s,id,I){
+  const p=I?.current(s),c=I?.nearContainer(s);
+  if(!I?.active(s)||!I.valid(s)||!p||!c||c.primary||c.id!==id)return {ok:false,text:'Approach that container inside the building.'};
+  if(searched(s,id))return {ok:false,text:c.label+' has already been searched.'};
+  if(full(s))return {ok:false,text:'Expedition record is full; your previous searches are preserved.'};
+  const loot=secondarySupplies(s.world.mapJourney,p,c),next={...s.inventory},tmp={...s,inventory:next};
+  if(!loot.every(([k,n])=>C.grant(tmp,k,n)))return {ok:false,text:'Could not store these supplies.'};
+  const a=record(s);if(!a)return {ok:false,text:'Invalid expedition record.'};
+  Object.assign(s.inventory,next);(a.containers??={})[id]=1;
+  return {ok:true,site:id,loot:loot.map(([id,count])=>({id,count})),fuel:0,text:c.label+': recovered '+loot.map(([k,n])=>n+' × '+C.items[k].name).join(', ')+'.'};
+ }
+ function scavenge(s,id){''')
+edit(p,"const I=interior();let v;","const I=interior();if(typeof id==='string'&&containerKey.test(id))return searchSecondary(s,id,I);let v;")
+edit(p,"const old=s.world.expeditionLoot;\n if(old&&Object.keys(old.claimed).length>=LIMIT)","if(full(s))")
+edit(p,"const api={valid,sites,near,scavenge,REACH,LIMIT}","const api={valid,sites,near,scavenge,searched,progress,buildingComplete,REACH,LIMIT}")
+p=r/'expedition-content-ui.js'
+edit(p,"if(I.nearLoot(s)){collect('b:'+p.building.id);return;}","const c=I.nearContainer(s);if(c){collect(c.id);return;}")
+edit(p,"toast('Approach the storage or the doorway.');","toast('Approach highlighted furniture or the doorway.');")
+edit(p,"const p=I.current(s);if(p&&I.nearLoot(s))collect('b:'+p.building.id);","const c=I.nearContainer(s);if(c)collect(c.id);")
+edit(p,"else toast('Walk up to the storage before searching.');","else toast('Walk up to highlighted furniture before searching.');")
+edit(p,".find(q=>!q.searched);",".find(q=>!(q.complete??q.searched));")
+edit(p,"prop.loot&&!s.world.expeditionLoot?.claimed?.['b:'+b.id]","prop.searchId&&!A.searched(s,prop.searchId)")
+edit(p,"else if(I.nearLoot(s))hint.textContent=s.world.expeditionLoot?.claimed?.['b:'+p.building.id]?p.stash.label+' · Searched':'Interact · Search '+p.stash.label;\n   else hint.textContent=p.building.name;",'''else {
+    const c=I.nearContainer(s),progress=A.progress(s,p);
+    hint.textContent=c?(A.searched(s,c.id)?c.label+' · Searched':'Interact · Search '+c.label):p.building.name+' · '+(progress.complete?'Fully searched':progress.remaining+' unsearched');
+   }''')
+edit(p,"site.searched?'#737b73'","(site.complete??site.searched)?'#737b73'")
+edit(p,".find(q=>!q.searched&&q.kind!=='wreck')",".find(q=>!(q.complete??q.searched)&&q.kind!=='wreck')")
+edit(p,"else if(site)hint.textContent='Interact · Enter '+site.name;","else if(site)hint.textContent='Interact · Enter '+site.name+((site.complete??site.searched)?' · Searched':'');")
+p=r/'world-playability.js'
+edit(p,"props:(room.props||[]).map(p=>({...p,searched}))","props:(room.props||[]).map(p=>({...p,searched:p.searchId?(p.searchId.startsWith('c:')?!!w.expeditionLoot?.containers?.[p.searchId]:searched):false}))")
+edit(p,"buildings.push({...p,searched:!!w.expeditionLoot?.claimed?.['b:'+p.id]});","{const searched=!!w.expeditionLoot?.claimed?.['b:'+p.id],complete=searched&&(root.WorldExpeditionContent?.buildingComplete(s,p.id)??searched);buildings.push({...p,searched,complete});}")
+edit(p,"b.searched?'#737b73'","(b.complete??b.searched)?'#737b73'")
+edit(p,"p.loot&&!p.searched","(p.searchId||p.loot)&&!p.searched")
+p=r/'save-audit.js'
+edit(p,"if(T&&!T.valid(s))return false;const w=s.world;",'''if(T&&!T.valid(s))return false;const A=typeof module!=='undefined'?require('./expedition-content.js'):root.WorldExpeditionContent;if(A&&!A.valid(s))return false;const w=s.world;''')
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,"if(q.type==='armory'||q.type==='locker')for",'''if(q.type==='fridge'){
+     // Shelf dividers and stocked packages are visible in the glazed door inset.
+     for(let k=0;k<3;k++){B(ivory,front-S*.042,tall*.27+k*.23,zz,.024,.028,d/doors*.76);for(let a=0;a<3;a++)B(stackColors[(i+j+k+a)%stackColors.length],front-S*.045,tall*.325+k*.23,zz+(a-1)*d/doors*.22,.025,.075,d/doors*.14);}
+    }
+    if(q.type==='armory'||q.type==='locker')for''')
+edit(p,"if(q.type==='clothes'){B(col,x,y+.32,zz,w*.57,.48,.10);continue;}",'''if(q.type==='clothes'){
+      B(metal,x,y+.57,zz,.09,.045,.10);B(col,x,y+.31,zz,w*.49,.38,.09);
+      for(const arm of [-1,1])B(col,x+arm*w*.30,y+.37,zz,w*.17,.21,.09);
+      continue;
+     }
+     if(q.type==='toolrack'&&k>0){B(metal,x-S*w*.22,y+.16,zz,.065,.24,.06);B(wood,x-S*w*.22,y+.06,zz,.08,.10,.08);continue;}''')
+edit(p,"for(const side of [-1,1])B(cush,x,.56,z+side*d*.44,w*.87,.28,.14);",'''for(const side of [-1,1])B(cush,x,.56,z+side*d*.44,w*.87,.28,.14);
+   if(q.type==='sofa'){for(const end of [-1,1])B(accent,x+S*w*.16,.56,z+end*d*.24,w*.34,.12,d*.25);}
+   if(q.type==='bench'&&b.kind==='hospital'){B(paper,x,.59,z-d*.20,w*.34,.14,d*.23);B(darkwood,x,.68,z-d*.20,w*.17,.045,d*.13);}''')
+edit(p,"else if(q.type==='sink'){",'''else if(q.type==='medicalcart'){
+    for(const sx of [-1,1])for(const sz of [-1,1])B(black,x+sx*w*.34,.05,z+sz*d*.35,.12,.10,.12);
+    B(metal,x,.93,z,w*.88,.06,d*.88);
+    B(ivory,x,.99,z-d*.25,w*.48,.12,d*.28);B(red,x,.99,z+d*.17,w*.36,.12,d*.22);
+    for(const end of [-1,1])B(metal,x,.99,z+end*d*.45,w*.85,.09,.035);
+   }
+   else if(q.type==='sink'){''')
+edit(p,"status.expeditionInterior={id:b.id,name:b.name,kind:b.kind,furniture:p.props.length,style:c.floor};",'''// One subtle ground cue only for the reachable, unsearched object.
+ const ring=new T.Mesh(ringGeo,materials.nfRoomSearchRing??=new T.MeshBasicMaterial({color:0xf1d497,transparent:true,opacity:.75,depthWrite:false,side:T.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ring.visible=false;ring.userData.shared=true;local.add(ring);world.userData.nfRoomSearchRing=ring;
+ status.expeditionInterior={id:b.id,name:b.name,kind:b.kind,furniture:p.props.length,style:c.floor,searchables:p.containers.length};''')
+edit(p,"function dressExpeditionDetails(group,map,i,j,seed){",'''function updateRoomSearch(st){
+ const marker=world?.userData.nfRoomSearchRing;if(!marker||!status.expeditionInterior)return;
+ const I=window.WorldExpeditionInterior,A=window.WorldExpeditionContent,p=I?.current(st),c=p?I.nearContainer(st):null;
+ marker.visible=!!c&&!A?.searched(st,c.id);
+ if(c&&p)marker.position.set(c.access.x-p.building.x,.066,c.access.z-p.building.z);
+ status.expeditionInterior.searchTarget=c?.id||null;
+ status.expeditionInterior.remaining=p&&A?A.progress(st,p).remaining:0;
+}
+function dressExpeditionDetails(group,map,i,j,seed){''')
+edit(p,"else streamWorld(st,L,open);syncResources(st);","else streamWorld(st,L,open);updateRoomSearch(st);syncResources(st);")
+
+Path('project/tests/worlds-multi-container.test.cjs').write_text("const {test}=require('node:test'),assert=require('node:assert/strict');\nconst path='../android/app/src/main/assets/';\nconst G=require(path+'game.js'),W=require(path+'worlds.js'),S=require(path+'save-audit.js'),E=require(path+'map-expedition.js'),J=require(path+'map-journey.js'),A=require(path+'expedition-content.js'),I=require(path+'expedition-interior.js'),M=require(path+'map-scenery.js'),C=require(path+'catalog.js'),P=require(path+'world-playability.js'),Chunks=require(path+'world-chunks.js');\nfunction initial(map,b,seed=42){\n const s=G.initial();s.world=W.newWorld('apocalypse',seed);s.world.sandbox=true;s.regions={};assert(E.begin(s,map));const q=J.arrival(map,s.world.mapJourney.seed,b.door);assert(q);Object.assign(s,q);s.world.mapJourney.positions[map]={...q};assert(E.prepare(s));assert(I.enter(s,b.id));return s;\n}\nfunction walk(s,p){\n for(let j=0;j<300;j++){const dx=p.x-s.x,dz=p.z-s.z;if(Math.hypot(dx,dz)<.10)return;assert(E.move(s,dx,dz,.1));}throw Error('Blocked: '+JSON.stringify(p));\n}\ntest('real furniture search points remain reachable and distinct over thousands of generated interiors',()=>{\n let n=0,secondaries=0;const kinds=new Set();\n for(let map=0;map<3;map++)for(const seed of [0,42,999])for(let i=-8;i<20;i++)for(let j=-8;j<20;j++)for(const b of M.generate(map,i,j,seed).buildings){\n  const p=I.lookup(map,seed,b.id);assert(p);assert(p.containers.length>=2,b.id);kinds.add(b.kind);\n  assert.equal(new Set(p.containers.map(c=>c.id)).size,p.containers.length);\n  for(const c of p.containers){\n   assert(p.props.some(prop=>prop.id===c.propId&&prop.searchId===c.id));assert(!I.solid(p,c.access.x,c.access.z),c.id);\n   assert(Math.hypot(c.access.x-p.entry.x,c.access.z-p.entry.z)>.85,c.id);\n   for(let k=0;k<=8;k++){\n    assert(!I.solid(p,b.x,p.entry.z+(c.access.z-p.entry.z)*k/8),c.id);\n    assert(!I.solid(p,b.x+(c.access.x-b.x)*k/8,c.access.z),c.id);\n   }\n   const fake={world:{mapJourney:{map,seed},expeditionInterior:{id:b.id,map}},x:c.access.x,z:c.access.z};\n   assert.equal(I.nearContainer(fake)?.id,c.id);\n   if(!c.primary)secondaries++;\n  }n++;\n }\n assert(n>5000);assert(secondaries>9000);assert(kinds.size>=8);\n});\ntest('secondary searches are deterministic, contextual, persistent, and cannot duplicate the original stash',()=>{\n const allowed={hospital:['bandage','herb','water','cloth','journal'],military:['boltAmmo','gloves','iron','wire','ration','bandage','helmet','cloth'],mail:['cloth','journal','wire','leather','ration'],mall:['food','water','cloth','shirt','trousers','journal','ration'],gas:['food','water','cloth','ration','iron','wire','gloves','journal']};\n for(let map=0;map<3;map++)for(const b of M.landmarks(map)){\n  const s=initial(map,b),p=I.current(s);\n  const first=p.containers[1];assert(!A.scavenge(s,first.id).ok);assert(!A.scavenge(s,'c:'+b.id+':1:99').ok);\n  walk(s,p.access);const main=A.scavenge(s,'b:'+b.id);assert(main.ok,b.id);const mainInventory={...s.inventory};\n  assert(!A.progress(s,p).complete);assert.equal(A.progress(s,p).done,1);\n  assert(!A.buildingComplete(s,b.id));assert(S.valid(s));\n  const old=JSON.parse(JSON.stringify(s));assert.equal(old.world.expeditionLoot.containers,undefined);assert(E.prepare(old));assert(S.valid(old));assert(!A.scavenge(old,'b:'+b.id).ok);\n  for(const c of p.containers.slice(1)){\n   // Traverse the central aisle before moving alongside the actual object.\n   walk(s,{x:b.x,z:c.access.z});walk(s,c.access);assert.equal(I.nearContainer(s)?.id,c.id);\n   const dupe=JSON.parse(JSON.stringify(s));assert(E.prepare(dupe));\n   const got=A.scavenge(s,c.id);assert(got.ok,c.id+': '+got.text);assert.equal(got.fuel,0);\n   assert.deepEqual(A.scavenge(dupe,c.id).loot,got.loot);assert(S.valid(s));\n   for(const item of got.loot){assert(C.items[item.id]);assert.notEqual(C.items[item.id].rarity,'Legendary');if(allowed[b.kind])assert(allowed[b.kind].includes(item.id),b.kind+':'+item.id);}\n   const inventory={...s.inventory};assert(!A.scavenge(s,c.id).ok);assert.deepEqual(s.inventory,inventory);\n  }\n  assert(A.progress(s,p).complete);assert(A.buildingComplete(s,b.id));\n  const reload=JSON.parse(JSON.stringify(s));assert(E.prepare(reload));assert(S.valid(reload));assert(A.progress(reload,I.current(reload)).complete);assert.deepEqual(reload.inventory,s.inventory);\n  assert.deepEqual(Object.keys(reload.world.expeditionLoot.claimed),['b:'+b.id]);assert(Object.keys(reload.world.expeditionLoot.containers).length===p.containers.length-1);\n  assert(C.weight(reload)>=Object.entries(mainInventory).reduce((v,[k,n])=>v+n*C.items[k].weight,0));\n  walk(reload,{x:b.x,z:reload.z});walk(reload,p.entry);assert(I.leave(reload));assert(!A.scavenge(reload,first.id).ok);\n  assert(A.sites(reload,12).find(v=>v.id==='b:'+b.id)?.complete);\n }\n});\ntest('minimap identifies the exact searchable prop and keeps partly searched buildings visible',()=>{\n const b=M.landmarks(2).find(q=>q.kind==='hospital'),s=initial(2,b),p=I.current(s);\n global.WorldExpeditionContent=A;\n try{\n  walk(s,p.access);assert(A.scavenge(s,'b:'+b.id).ok);\n  const radar=P.radar(s,M,Chunks,I);assert(radar.props.find(v=>v.loot).searched);\n  assert(radar.props.some(v=>v.searchId&&!v.searched));\n  walk(s,p.entry);assert(I.leave(s));assert(!P.radar(s,M,Chunks,I).buildings.find(v=>v.id===b.id).complete);\n  assert(I.enter(s,b.id));\n  for(const c of p.containers.slice(1)){walk(s,{x:b.x,z:c.access.z});walk(s,c.access);assert(A.scavenge(s,c.id).ok);}\n  walk(s,{x:b.x,z:s.z});walk(s,p.entry);assert(I.leave(s));assert(P.radar(s,M,Chunks,I).buildings.find(v=>v.id===b.id).complete);\n }finally{delete global.WorldExpeditionContent;}\n});\ntest('malformed secondary records fail validation without altering old records',()=>{\n const b=M.landmarks(2).find(q=>q.kind==='hospital'),s=initial(2,b),p=I.current(s);\n walk(s,p.access);assert(A.scavenge(s,'b:'+b.id).ok);\n for(const bad of [null,[],{bad:1},{[p.containers[1].id]:2},{'c:map2_1_1:1:99':1}]){\n  const copy=JSON.parse(JSON.stringify(s));copy.world.expeditionLoot.containers=bad;assert(!A.valid(copy));assert(!S.valid(copy));assert(!A.scavenge(copy,'b:'+b.id).ok);\n }\n assert(A.valid(s));assert(S.valid(s));\n});\n")
