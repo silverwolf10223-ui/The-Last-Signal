@@ -3071,3 +3071,88 @@ test('settlements contain denser non-overlapping buildings and preserve clear ro
  assert(dense>0);
 });
 """)
+
+
+# Gameplay: persistent wilderness scavenging and location-aware expedition minimap.
+(r / 'expedition-content.js').write_text("(function(root){'use strict';\nconst node=typeof module!=='undefined',W=node?require('./world-chunks.js'):root.WorldChunks,M=node?require('./map-scenery.js'):root.WorldMapScenery,E=node?require('./map-expedition.js'):root.WorldExpedition,C=node?require('./catalog.js'):root.Catalog;\nconst LIMIT=16000,REACH=2.4,cache=new WeakMap();\nconst siteKey=/^(?:b:map[0-2]_-?\\d+_-?\\d+(?:_s[0-3])?|w:[0-2]:-?\\d+:-?\\d+)$/;\nfunction valid(s){\n const a=s?.world?.expeditionLoot;if(a===undefined)return true;\n if(!a||Array.isArray(a)||a.version!==1||!Number.isInteger(a.seed)||a.seed!==(s.world.seed|0)||!a.claimed||Array.isArray(a.claimed)||typeof a.claimed!=='object')return false;\n const keys=Object.keys(a.claimed);return keys.length<=LIMIT&&keys.every(k=>siteKey.test(k)&&a.claimed[k]===1);\n}\nfunction record(s){\n if(!valid(s))return null;\n return s.world.expeditionLoot??={version:1,seed:s.world.seed|0,claimed:{}};\n}\n// The scan cache is keyed by map, seed, chunk and radius. It is not part of saves.\nfunction sites(s,range=36){\n if(!E.active(s)||!Number.isFinite(range)||range<0)return [];\n const q=s.world.mapJourney,i=Math.floor(s.x/W.SIZE),j=Math.floor(s.z/W.SIZE),r=3,key=[q.map,q.seed,i,j,r].join(':');\n let entry=cache.get(s);\n if(!entry||entry.key!==key){\n  const list=[];\n  for(let x=i-r;x<=i+r;x++)for(let z=j-r;z<=j+r;z++){\n   const cell=M.generate(q.map,x,z,q.seed);\n   for(const b of cell.buildings)list.push({id:'b:'+b.id,kind:'building',name:b.name,x:b.x,z:b.z,w:b.w,d:b.d,door:b.door,cell:[x,z]});\n   for(const v of M.wrecks(q.map,x,z,q.seed))list.push({id:'w:'+q.map+':'+x+':'+z,kind:'wreck',name:'Abandoned '+v.type,x:v.x,z:v.z,w:v.w,d:v.d,cell:[x,z]});\n  }\n  entry={key,list};cache.set(s,entry);\n }\n const claimed=s.world.expeditionLoot?.claimed||{};\n return entry.list.map(v=>{\n  // House searches happen at the doorway; wrecks can be approached on any side.\n  const at=v.door||{x:Math.max(v.x-v.w/2,Math.min(v.x+v.w/2,s.x)),z:Math.max(v.z-v.d/2,Math.min(v.z+v.d/2,s.z))};\n  return {...v,at,distance:Math.hypot(s.x-at.x,s.z-at.z),searched:Object.hasOwn(claimed,v.id)};\n }).filter(v=>v.distance<=Math.min(range,64)).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));\n}\nfunction near(s){return sites(s,REACH)[0]||null;}\nfunction supplies(q,v){\n const [i,j]=v.cell,seed=q.seed^Math.imul(q.map+1,15731)^Math.imul(v.id.length+1,8191);\n const n=v.id.split('').reduce((a,b)=>(a*33+b.charCodeAt(0))|0,17);\n const type=v.kind==='wreck'?0:/workshop|shed|equipment/i.test(v.name)?1:/store/i.test(v.name)?2:3;\n const tables=[\n  [['iron',1],['cloth',1],['wire',1],['toolkit',1],['water',1]],\n  [['iron',2],['wood',1],['wire',1],['cloth',1],['toolkit',1]],\n  [['food',2],['water',2],['ration',1],['bandage',1],['seed',1]],\n  [['food',1],['water',1],['cloth',2],['bandage',1],['ration',1]]\n ];\n const table=tables[type],roll=W.hash(i,j,seed^n),a=Math.min(3,Math.floor(roll*4)),b=(a+1+Math.floor(W.hash(i+5,j-6,seed^n)*2))%4;\n const loot=[table[a],table[b]];if(W.hash(i-11,j+7,seed^n)>.88)loot.push(table[4]);\n return loot;\n}\nfunction scavenge(s,id){\n if(!E.active(s)||s.dead||!valid(s)||!s.inventory)return {ok:false,text:'Cannot search this location.'};\n const v=sites(s,REACH).find(q=>q.id===id);\n if(!v)return {ok:false,text:'Get closer to the entrance or vehicle.'};\n if(v.searched)return {ok:false,text:'Already searched. Nothing remains here.'};\n const old=s.world.expeditionLoot;\n if(old&&Object.keys(old.claimed).length>=LIMIT)return {ok:false,text:'Expedition record is full; your previous searches are preserved.'};\n const loot=supplies(s.world.mapJourney,v),next={...s.inventory};\n // Stage the entire grant in a detached inventory; no partial rewards on a failed grant.\n const tmp={...s,inventory:next};\n if(!loot.every(([k,n])=>C.grant(tmp,k,n)))return {ok:false,text:'Could not store these supplies.'};\n const a=record(s);if(!a)return {ok:false,text:'Invalid expedition record.'};\n Object.assign(s.inventory,next);a.claimed[v.id]=1;\n return {ok:true,site:v.id,loot:loot.map(([id,count])=>({id,count})),text:'Recovered '+loot.map(([k,n])=>n+' × '+C.items[k].name).join(', ')+'.'};\n}\nconst api={valid,sites,near,scavenge,REACH,LIMIT};if(node)module.exports=api;else root.WorldExpeditionContent=api;\n})(globalThis);\n")
+(r / 'expedition-content-ui.js').write_text("'use strict';(()=>{\n const A=window.WorldExpeditionContent,E=window.WorldExpedition,interact=$('gather'),mini=$('minimap');\n if(!A||!E||!interact||!mini)return;\n const previous=interact.onclick,previousSearch=$('search')?.onclick;\n interact.onclick=function(...args){\n  if(!E.active(s))return previous?.apply(this,args);\n  if(paused||s.dead)return;\n  const site=A.near(s);\n  if(!site){toast('Approach an abandoned building entrance or wreck to search.');return;}\n  const result=A.scavenge(s,site.id);toast(result.text);\n  if(result.ok){Expansion.log(s.world,result.text);persist();}\n };\n if($('search'))$('search').onclick=function(...args){\n  if(!E.active(s))return previousSearch?.apply(this,args);\n  if(paused||s.dead)return;\n  const target=A.sites(s,64).find(q=>!q.searched);\n  toast(target?target.name+' · '+Math.round(target.distance)+' m away':'No unsearched sites nearby. Follow the roads.');\n };\n const hint=document.createElement('div');hint.id='nf-expedition-hint';hint.hidden=true;document.body.append(hint);\n let last=0,lastMap=null;\n const old=updateHUD;\n updateHUD=function(now){\n  const prev=lastHUD;old(now);\n  if(!E.active(s)||paused||s.dead){hint.hidden=true;lastMap=null;return;}\n  // Draw last, so no town marker remains on the wilderness map.\n  const map=s.world.mapJourney.map;if(lastMap===map&&prev===lastHUD&&now-last<125)return;last=now;lastMap=map;\n  const ctx=mini.getContext('2d'),w=mini.width,h=mini.height,cx=w/2,cz=h/2,range=32,scale=Math.min(w,h)/(range*2);\n  ctx.clearRect(0,0,w,h);ctx.fillStyle='#26382f';ctx.fillRect(0,0,w,h);\n  const q=(x,z)=>[cx+(x-s.x)*scale,cz+(z-s.z)*scale];\n  ctx.strokeStyle='#859184';ctx.lineWidth=5.7*scale;ctx.beginPath();\n  for(let x=Math.ceil((s.x-range)/192)*192;x<=s.x+range;x+=192){const u=q(x,s.z)[0];ctx.moveTo(u,0);ctx.lineTo(u,h);}\n  for(let z=Math.ceil((s.z-range)/192)*192;z<=s.z+range;z+=192){const v=q(s.x,z)[1];ctx.moveTo(0,v);ctx.lineTo(w,v);}\n  ctx.stroke();\n  for(const site of A.sites(s,range*1.45)){\n   const [x,z]=q(site.x,site.z);ctx.fillStyle=site.searched?'#737b73':site.kind==='wreck'?'#c3a06a':'#e7dabb';\n   if(site.kind==='building')ctx.fillRect(x-site.w*scale/2,z-site.d*scale/2,site.w*scale,site.d*scale);\n   else{ctx.fillRect(x-2,z-2,4,4);}\n  }\n  ctx.save();ctx.translate(cx,cz);ctx.rotate(Math.atan2(facing.x,-facing.z));ctx.fillStyle='#b9eab1';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,4);ctx.lineTo(0,2);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.restore();\n  ctx.fillStyle='#d8e4d6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('N',cx,10);\n  const site=A.near(s),next=A.sites(s,40).find(q=>!q.searched);\n  hint.hidden=!site&&!next;\n  if(site)hint.textContent=site.searched?site.name+' · Searched':'Interact · Search '+site.name;\n  else if(next)hint.textContent=next.name+' · '+Math.round(next.distance)+' m';\n };\n})();\n")
+Path('project/tests/expedition-content.test.cjs').write_text("const {test}=require('node:test'),assert=require('node:assert/strict');\nconst E=require('../android/app/src/main/assets/map-expedition.js'),A=require('../android/app/src/main/assets/expedition-content.js'),M=require('../android/app/src/main/assets/map-scenery.js');\nconst fresh=()=>({x:4,z:-3,inventory:{},world:{genre:'apocalypse',sandbox:true,zone:2,seed:42}});\nfunction site(s,map=0){\n assert(E.begin(s,map));\n // Visit real generated sites around a populated crossroad, using safe approach coordinates.\n for(let i=6;i<=10;i++)for(let j=6;j<=10;j++){\n  const b=M.generate(map,i,j,s.world.mapJourney.seed).buildings[0];\n  if(b){Object.assign(s,b.door);s.world.mapJourney.positions[map]={...b.door};const a=A.near(s);if(a&&!a.searched)return a;}\n }\n throw Error('No generated building at fixture');\n}\ntest('real sites yield permanent supplies once, including after serialization',()=>{\n const s=fresh(),a=site(s);assert(A.valid(s));\n const r=A.scavenge(s,a.id);assert(r.ok);assert(r.loot.length>=2);const before={...s.inventory};\n assert(!A.scavenge(s,a.id).ok);assert.deepEqual(s.inventory,before);\n const loaded=JSON.parse(JSON.stringify(s));assert(A.valid(loaded));assert(A.near(loaded)?.searched);assert(!A.scavenge(loaded,a.id).ok);\n loaded.x+=10;assert(!A.scavenge(loaded,a.id).ok);assert.deepEqual(loaded.inventory,before);\n});\ntest('map identity, inactive and dead safeguards, no partial reward on invalid inventory',()=>{\n const s=fresh();assert.equal(A.sites(s).length,0);\n const a=site(s,0);s.dead=true;assert(!A.scavenge(s,a.id).ok);s.dead=false;\n const before={...s.inventory};for(const k of ['food','water','cloth','bandage','ration','seed','wood','iron','wire','toolkit'])s.inventory[k]=Number.MAX_SAFE_INTEGER;\n assert(!A.scavenge(s,a.id).ok);assert.equal(s.world.expeditionLoot,undefined);s.inventory=before;\n assert(A.scavenge(s,a.id).ok);const b=site(s,1);assert.notEqual(b.id,a.id);assert(A.scavenge(s,b.id).ok);assert(A.valid(s));\n assert.equal(Object.keys(s.world.expeditionLoot.claimed).length,2);\n});\ntest('rejects corrupt or tampered records and different seed, remains backward compatible',()=>{\n const s=fresh();assert(A.valid(s));s.world.expeditionLoot={version:1,seed:42,claimed:{'invalid':1}};assert(!A.valid(s));assert(!A.scavenge(s,'invalid').ok);\n s.world.expeditionLoot={version:1,seed:43,claimed:{}};assert(!A.valid(s));\n});\n")
+from pathlib import Path
+r=Path('project/android/app/src/main/assets')
+# Append integration to the reconstructed application, not the legacy game.
+p=r/'index.html'
+edit(p,'<script src="map-expedition.js"></script>','<script src="map-expedition.js"></script><script src="expedition-content.js"></script>')
+edit(p,'</body>','<script src="expedition-content-ui.js"></script></body>')
+edit(p,'</style>','''
+#nf-expedition-hint{position:fixed;z-index:14;bottom:18px;left:50%;transform:translateX(-50%);max-width:min(56vw,420px);padding:8px 12px;background:#17231eea;border:1px solid #b5c6ac77;border-radius:8px;font:600 12px system-ui;color:#e6eddf;text-align:center;pointer-events:none;box-shadow:0 2px 10px #0005}
+#nf-expedition-hint[hidden],body.nf-modal-open #nf-expedition-hint{display:none!important}
+#zoomIn,#zoomOut{font-family:system-ui,sans-serif;font-size:19px!important}
+</style>''')
+p=r/'expansion.js'
+a="if(root.WorldExpedition&&!root.WorldExpedition.valid(x))throw Error('Invalid wilderness checkpoint.');"
+edit(p,a,a+"if(root.WorldExpeditionContent&&!root.WorldExpeditionContent.valid(x))throw Error('Invalid wilderness search history.');")
+# Replace misleading "walking-only" note and provide a short functional guide.
+p=r/'map-expedition-ui.js'
+edit(p,'Experimental walking exploration. Your town checkpoint is preserved. Vehicles and new wilderness interiors are not yet supported.','Follow roads and search abandoned buildings and wrecks for supplies. Your town checkpoint and searched sites persist. Wilderness vehicles and enterable interiors are not available yet.')
+# Fix projection direction: the legacy zoom controls reduce the factor when zooming in.
+# A closer normal gameplay framing exposes more detail without increasing the pixel budget.
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,'const halfHeight=(open?6.4:10.8)/zoom;','const halfHeight=(open?5.9:8.3)*zoom;')
+# Use a single mesh of weathered paint strips per road tile, not dozens of draw calls.
+p=r/'map-scenery.js'
+a='const api={generate,theme,road,collision,elevation,surface,cover,architecture,roadside,wrecks};'
+edit(p,a,'''function roadPaint(map,i,j,seed){
+ if(map!==0||!Number.isInteger(i)||!Number.isInteger(j))return [];
+ const out=[],ox=i*SIZE,oz=j*SIZE;
+ for(const vertical of [true,false]){
+   const axis=vertical?ox:oz,start=vertical?oz:ox;
+   if(Math.abs(axis-Math.round(axis/192)*192)>.001)continue;
+   for(let k=0;k<SIZE;k+=4){
+     const t=start+k+2;
+     if(Math.abs(t-Math.round(t/192)*192)<4.5)continue;
+     const worn=W.hash(i*13+k,j+(vertical?4:19),seed+169);
+     if(worn>.12)out.push({x:vertical?axis:t,z:vertical?t:axis,vertical,halfWidth:.038,length:1.45+worn*.25,tone:'center',wear:worn});
+     for(const side of [-1,1])if(worn>.28)out.push({x:vertical?axis+side*1.37:t,z:vertical?t:axis+side*1.37,vertical,halfWidth:.032,length:3.65,tone:'edge',wear:worn});
+   }
+ }
+ return out;
+}
+const api={generate,theme,road,collision,elevation,surface,cover,architecture,roadside,wrecks,roadPaint};''')
+p=Path('project/tools/visual-runtime.mjs')
+edit(p,'roadMaterials[0].color.setHex(0xa5a49d);','roadMaterials[0].color.setHex(0x898b85);')
+a='const pathColor=roadMaterials[mapId];'
+edit(p,a,a+'''
+ const markings=mapArt.roadPaint(mapId,c.i,c.j,st.world.mapJourney.seed);
+ if(markings.length){
+   const pos=[],colors=[],indices=[];
+   for(const q of markings){
+     const index=pos.length/3,shade=q.tone==='center'?[.73,.65,.38]:[.68,.70,.62];
+     for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+       const x=q.x+(q.vertical?u*q.halfWidth:v*q.length/2),z=q.z+(q.vertical?v*q.length/2:u*q.halfWidth);
+       pos.push(x,groundHeight(x,z)+.068,z);
+       colors.push(...shade.map(t=>t*(.62+q.wear*.25)));
+     }
+     indices.push(index,index+2,index+1,index+1,index+2,index+3);
+   }
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+   const paint=materials.nfWildernessPaint??=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3});
+   const mesh=new T.Mesh(g,paint);mesh.receiveShadow=true;group.add(mesh);group.userData.nfRoadPaint=markings.length;
+ }
+''')
+a='status.abandonedVehicles=[...cells.values()].reduce((n,q)=>n+(q.userData.nfWrecks||0),0);'
+edit(p,a,a+'status.wildernessRoadPaint=[...cells.values()].reduce((n,q)=>n+(q.userData.nfRoadPaint||0),0);')
+# Zoom symbols use universally supported ASCII; labels and original controls remain unchanged.
+p=r/'expedition-content-ui.js'
+edit(p," const A=window.WorldExpeditionContent"," const zin=$('zoomIn'),zout=$('zoomOut');if(zin)zin.textContent='+';if(zout)zout.textContent='−';\n const A=window.WorldExpeditionContent")
+with Path('project/tests/worlds-map-scenery.test.cjs').open('a') as out:
+ out.write("""
+test('weathered road paint follows asphalt lanes, never crosses the intersection',()=>{
+ let count=0;
+ for(let i=7;i<=10;i++)for(let j=7;j<=10;j++){
+  const list=M.roadPaint(0,i,j,42);assert.deepEqual(list,M.roadPaint(0,i,j,42));assert(list.length<=36);
+  for(const q of list){assert(M.road(q.x,q.z)<=1.4);const t=q.vertical?q.z:q.x;assert(Math.abs(t-Math.round(t/192)*192)>4);count++;}
+  assert.equal(M.roadPaint(1,i,j,42).length,0);
+ }
+ assert(count>0);
+});
+""")

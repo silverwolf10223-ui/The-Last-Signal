@@ -7,9 +7,40 @@ async function poll(fn,timeout=45000){const end=Date.now()+timeout;while(Date.no
 async function shot(name){await page.waitForTimeout(400);await page.screenshot({path:'../output/preview/'+name+'.png'});}
 await poll(()=>NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady&&NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.landmarkDetails>0);
 await shot('01-world');
+const oldHeight=await page.evaluate(()=>NFVisualStatus.isometricWorldHeight);
+await page.locator('#zoomIn').click();
+for(let k=0;k<100;k++){if(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)<oldHeight)break;await page.waitForTimeout(100);}assert(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)<oldHeight,'Zoom in must make the world view closer');
+await shot('01b-closer-world');
+await page.locator('#zoomOut').click();
+for(let k=0;k<100;k++){if(Math.abs(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)-oldHeight)<.03)break;await page.waitForTimeout(100);}assert(Math.abs(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)-oldHeight)<.03,'Zoom out must restore the view');
+
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return false;s.enemies=[];Object.assign(s,{x:v.x,z:v.z-2});return true;});assert(car);
 await poll(()=>NFVisualStatus.survivalVehicles>0);await shot('02-vehicle');
 await page.evaluate(()=>NFVehicleInspection());await shot('03-vehicle-controls');await page.evaluate(()=>closePanel());
 const room=await page.evaluate(()=>{const b=Immersion.layout(s).buildings.find(b=>b.kind==='home');if(!b)return false;Object.assign(s,b.door);return Immersion.enter(s,b);});assert(room);await poll(()=>NFVisualStatus.cabinetRendered===true);await shot('04-interior');await page.evaluate(()=>{closePanel();Immersion.leave(s);const z=Atlas.regions(s.world.genre).findIndex(r=>['forest','grove'].includes(r.type));if(z<0)throw Error('No forest');s.world.zone=z;s.enemies=[];s.objects=[];s.walls=[];Object.assign(s,{x:0,z:0});});await poll(()=>NFVisualStatus.regionalScenery?.theme==='forest'&&NFVisualStatus.organicTrees>=8);await shot('05-forest');
-await page.evaluate(()=>NFCreator());await shot('06-character-creator');assert.equal(errors.length,0,errors.join(';'));
+await page.evaluate(()=>NFCreator());await shot('06-character-creator');
+await page.evaluate(()=>NFExpedition());
+await page.getByRole('button',{name:'Explore rural forest',exact:true}).click();
+await poll(()=>WorldExpedition.active(s)&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith('0:')));
+const site=await page.evaluate(()=>{
+ const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
+ let chosen=null;
+ for(let i=6;i<=11&&!chosen;i++)for(let j=6;j<=11&&!chosen;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
+  const p=WorldMapJourney.arrival(map,seed,b.door);if(p&&Math.hypot(p.x-b.door.x,p.z-b.door.z)<1.5){chosen={p,b};break;}
+ }
+ if(!chosen)return null;
+ // Recreate a valid saved checkpoint at a real generated site. Interact through the actual UI.
+ s=JSON.parse(JSON.stringify(s));Object.assign(s,chosen.p);s.world.mapJourney.positions[map]={...chosen.p};Immersion.prepare(s);
+ const site=WorldExpeditionContent.near(s);return site?{id:site.id,weight:Catalog.weight(s)}:null;
+});
+assert(site,'Expected a real searchable wilderness site');
+await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
+await shot('12-searchable-site');
+await page.locator('#gather').click();
+assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Interact must permanently record the searched site');
+const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');
+await page.locator('#gather').click();assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Searching twice must not duplicate loot');
+await shot('13-scavenged-site');
+console.log('PASS live wilderness interaction, inventory grant, and no duplicate loot');
+assert.equal(errors.length,0,errors.join(';'));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
