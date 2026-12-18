@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),{pa
 const page=await browser.newPage({viewport:{width:987,height:443},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));fs.mkdirSync('../output/preview',{recursive:true});
 await page.goto(pathToFileURL(path.resolve('android/app/src/main/assets/index.html')).href);
 await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
-async function poll(fn,timeout=45000){const end=Date.now()+timeout;while(Date.now()<end){if(await page.evaluate(fn))return;await page.waitForTimeout(150);}throw Error('Screenshot state not ready: '+fn);}
+async function poll(fn,timeout=45000,arg){const end=Date.now()+timeout;while(Date.now()<end){if(await page.evaluate(fn,arg))return;await page.waitForTimeout(150);}throw Error('Screenshot state not ready: '+fn);}
 async function shot(name){await page.waitForTimeout(400);await page.screenshot({path:'../output/preview/'+name+'.png'});}
 await poll(()=>NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.nearbyReady&&NFVisualStatus.organicTrees>0&&NFVisualStatus.regionalScenery?.landmarkDetails>0);
 await shot('01-world');
@@ -54,7 +54,7 @@ async function travelFacility(map){
  await page.evaluate(()=>NFExpedition());await page.getByRole('button',{name:['Explore countryside','Explore desert','Explore city'][map],exact:true}).click();
  await page.waitForTimeout(1000);
  console.log('Travel result',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,paused,driver:!!window.WorldVehicles?.driver(s),room:Immersion.room(s)?.id,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4),error:NFVisualStatus?.error,body:document.body.innerText.slice(-350)})));
- await poll(()=>WorldExpedition.active(s)&&s.world.mapJourney.map===map&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(map+':')),30000);
+ await poll(expected=>WorldExpedition.active(s)&&s.world.mapJourney.map===expected&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(expected+':')),30000,map);
 }
 const gas=await enterFacility(0,'gas','12-rural-gas-interior');await exitFacility();
 await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await exitFacility();

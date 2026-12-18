@@ -2,7 +2,7 @@ name: NightFall Worlds isometric rebuild verification
 on:
   push:
     branches: [worlds-isometric-rebuild]
-    paths: ['.github/workflows/worlds-isometric-rebuild.yml','worlds-completion/patch.py']
+    paths: ['.github/workflows/worlds-isometric-rebuild.yml','worlds-completion/patch.py','worlds-completion/preview-capture.cjs']
   workflow_dispatch:
 permissions:
   contents: write
