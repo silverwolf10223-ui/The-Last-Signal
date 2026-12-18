@@ -39,6 +39,8 @@ await shot('12-searchable-site');
 await page.locator('#gather').click();
 assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Interact must permanently record the searched site');
 const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');
+assert(await page.evaluate(id=>{try{const raw=localStorage.getItem(storage+slot),saved=Expansion.validate(raw,s.world.genre);return !!saved.world.expeditionLoot?.claimed?.[id]&&saved.world.mapExpedition?.active===true;}catch{return false;}},site.id),'The real save slot must persist the searched site and expedition checkpoint');
+
 await page.locator('#gather').click();assert.equal(await page.evaluate(()=>Catalog.weight(s)),weight,'Searching twice must not duplicate loot');
 await shot('13-scavenged-site');
 console.log('PASS live wilderness interaction, inventory grant, and no duplicate loot');

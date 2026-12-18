@@ -3302,3 +3302,63 @@ p.write_text(s)
 
 p=r/'map-expedition.js'
 edit(p,'Object.assign(s,control(s).position());return true;','const c=control(s);s.world.mapJourney=c.snapshot();Object.assign(s,c.position());return true;')
+from pathlib import Path
+r=Path('project/android/app/src/main/assets')
+p=Path('project/tools/visual-runtime.mjs')
+# Use a fresh regional terrain material instead of inheriting the original
+# green-tinted country soil's material properties.
+edit(p,"const mat=materials.soil.clone();mat.map=tex;mat.vertexColors=true;mat.bumpMap=null;mat.roughness=1;mat.needsUpdate=true;cache.set(id,mat);","const mat=new T.MeshStandardMaterial({color:0xffffff,map:tex,vertexColors:true,roughness:1,metalness:0});cache.set(id,mat);")
+edit(p,"dunes:[.87,.69,.44],mesa:[.71,.43,.27],scrubland:[.70,.55,.36],oasis:[.60,.60,.31],downtown:[.44,.46,.44],industrial:[.52,.48,.44],residential:[.49,.52,.43],commercial:[.54,.55,.52]","dunes:[.98,.68,.34],mesa:[.92,.49,.24],scrubland:[.89,.60,.30],oasis:[.77,.61,.35],downtown:[.47,.46,.45],industrial:[.52,.48,.45],residential:[.49,.49,.47],commercial:[.54,.54,.53]")
+edit(p,"const region=map===1?[.82,.61,.38]:map===2?[.52,.53,.50]:[.38,.54,.31];","const region=map===1?[.96,.65,.32]:map===2?[.50,.50,.49]:[.38,.54,.31];")
+edit(p,"ctx.fillStyle=id===1?'#d7bc91':'#9b9b91';","ctx.fillStyle=id===1?'#e9c28b':'#a2a19b';")
+edit(p,"color:0x9c9b90,roughness:1,side:T.DoubleSide","color:0x777b78,map:materials.stone.map,roughness:1,side:T.DoubleSide")
+# Regional facade palettes are deliberately different, even for equivalent
+# facility categories. No all-white building template shared across biomes.
+edit(p,"const col=b.landmark&&colors[kind]?colors[kind]:profile.wall;","""const ruralColors={hospital:0x9c937a,mail:0x916d52,store:0xa58d67,gas:0x746c5a};
+ const desertColors={hospital:0xd09562,mail:0xc38650,gas:0xb9824f,military:0x98805a};
+ const col=b.landmark?(map===0?ruralColors[kind]:map===1?desertColors[kind]:colors[kind])||profile.wall:profile.wall;""")
+edit(p,"if(!wall){const tint=new T.Color(col).multiplyScalar(.88+profile.palette*.055);wall=new T.MeshStandardMaterial({color:tint,roughness:.96});palette.set(cacheKey,wall);}","""if(!wall){
+   const textures=materials.nfFacilityTextures??=new Map();let tex=textures.get(map);
+   if(!tex){
+     const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#c8c4b9';ctx.fillRect(0,0,256,256);
+     let seed=map*235+63;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+     if(map===0){for(let y=0;y<256;y+=16){ctx.fillStyle='#756e6060';ctx.fillRect(0,y,256,2);ctx.fillStyle='#eee7d725';ctx.fillRect(0,y+3,256,1);}}
+     if(map===2){for(let y=0;y<256;y+=32)for(let x=-40;x<256;x+=80){ctx.strokeStyle='#4d4c4630';ctx.strokeRect(x+(y%64?40:0),y,80,32);}}
+     for(let i=0;i<2200;i++){ctx.fillStyle=rand()<.5?'#403a2d14':'#ffffff16';ctx.fillRect(rand()*256,rand()*256,1+rand()*3,1+rand()*2);}
+     tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(map===1?1:2,map===0?3:2);tex.anisotropy=2;textures.set(map,tex);
+   }
+   const tint=new T.Color(col).multiplyScalar(.88+profile.palette*.055);wall=new T.MeshStandardMaterial({color:tint,map:tex,bumpMap:tex,bumpScale:.025,roughness:.96});palette.set(cacheKey,wall);
+ }""")
+edit(p,"if(map===1){\n  const shade=materials.nfAdobeRoof","""if(map===0&&kind!=='gas'){
+  // Country facilities retain a pitched timber or metal roof, unlike city blocks.
+  const rf=new T.Mesh(roofGeometry(w+.42,d+.42,kind==='store'?1.25:.84),materials.roof);
+  rf.position.set(x,h+.20,z);rf.castShadow=rf.receiveShadow=true;g.add(rf);
+  if(kind==='mail')box(g,materials.timber,x-w*.28,h+.66,z-d*.20,.26,.92,.28);
+ }else if(map===1){
+  const shade=materials.nfAdobeRoof""")
+# Large landmark rooftops have instantly recognizable visual signatures.
+a="if(b.landmark){\n  const signs=materials.nfFacilitySigns"
+edit(p,a,"""if(b.landmark&&map===2){
+   const rooftop=h+.395,marker=materials.nfRoofMark??=new T.MeshStandardMaterial({color:0xd1b965,roughness:1});
+   if(kind==='hospital'){
+     const pad=materials.nfHelipad??=new T.MeshStandardMaterial({color:0x454b46,roughness:1});
+     const px=x+w*.18,pz=z+d*.13;
+     box(g,pad,px,rooftop,pz,3.2,.065,3.2);
+     for(const side of [-1,1])box(g,marker,px+side*.34,rooftop+.045,pz,.15,.025,1.6);
+     box(g,marker,px,rooftop+.045,pz,.68,.025,.15);
+   }else if(kind==='mall'){
+     for(let k=0;k<3;k++){const xx=x-w*.30+k*w*.30;box(g,materials.glass,xx,rooftop+.11,z,w*.18,.22,d*.40);box(g,band,xx,rooftop+.25,z,w*.18,.055,.12);}
+   }else if(kind==='mail'){
+     const blue=materials.nfMailRoof??=new T.MeshStandardMaterial({color:0x526f80,roughness:1});
+     box(g,blue,x,rooftop+.035,z,d*.45,.05,w*.55);for(let k=0;k<4;k++)box(g,band,x-w*.14+k*w*.09,rooftop+.07,z,.07,.02,d*.33);
+   }else if(kind==='military'){
+     for(const side of [-1,1]){box(g,materials.metal,x+side*w*.34,rooftop+.53,z-d*.30,.18,1.05,.18);box(g,materials.metal,x+side*w*.34,rooftop+1.05,z-d*.30,.68,.08,.68);}
+   }else if(kind==='gas'){
+     const red=materials.nfFuelRed??=new T.MeshStandardMaterial({color:0xa35d44,roughness:1});
+     box(g,red,x,rooftop+.075,z+d*.35,w,.16,.26);
+   }
+ }
+ if(b.landmark){
+  const signs=materials.nfFacilitySigns""")
+# Distinct arid ground dressing avoids visibly bright grass-like rocks.
+edit(p,"const stone=materials.nfNorthernStone??=new T.MeshStandardMaterial({color:0xb58a59,roughness:1});","const stone=materials.nfNorthernStone??=new T.MeshStandardMaterial({color:0xb88c60,roughness:1});")
