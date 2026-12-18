@@ -14,6 +14,21 @@ const closerHeight=await page.evaluate(()=>NFVisualStatus.isometricWorldHeight),
 await page.locator('#zoomOut').click();
 for(let k=0;k<100;k++){if(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)>closerHeight)break;await page.waitForTimeout(100);}assert(await page.evaluate(()=>zoom)>closerZoom,'Zoom-out control must increase the camera distance');assert(await page.evaluate(()=>NFVisualStatus.isometricWorldHeight)>closerHeight,'Zoom out must widen the world view');
 
+// Check the real Android-style pointer controls before combat and travel stress the world.
+await page.evaluate(()=>{s.enemies=[];Immersion.data(s).stamina=100;CombatV2.guard(s,false);Catalog.grant(s,'club',1);Catalog.equip(s,'club');});
+await poll(()=>!paused&&!window.NFAssetGate&&attackCooldown<=.01);
+const lightBefore=await page.evaluate(()=>CombatV2.data(s).stats.light);
+await page.locator('#attack').click({timeout:3000});
+await poll(n=>CombatV2.data(s).stats.light===n+1,5000,lightBefore);
+await poll(()=>attackCooldown<=.01,10000);
+const heavyBefore=await page.evaluate(()=>CombatV2.data(s).stats.heavy);
+const attackRect=await page.locator('#attack').boundingBox();assert(attackRect,'Attack control is visible');
+await page.mouse.move(attackRect.x+attackRect.width/2,attackRect.y+attackRect.height/2);
+await page.mouse.down();await page.waitForTimeout(1600);await page.mouse.up();
+await poll(n=>CombatV2.data(s).stats.heavy===n+1,6000,heavyBefore);
+assert.equal(await page.evaluate(()=>CombatV2.data(s).stats.light),lightBefore+1,'Heavy hold must not double fire light attack');
+console.log('PASS real pointer tap and hold with single dispatch');
+await poll(()=>attackCooldown<=.01,10000);
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return false;s.enemies=[];Object.assign(s,{x:v.x,z:v.z-2});return true;});assert(car);
 await poll(()=>NFVisualStatus.survivalVehicles>0);await shot('02-vehicle');
 await page.evaluate(()=>NFVehicleInspection());await shot('03-vehicle-controls');await page.evaluate(()=>closePanel());
@@ -85,14 +100,17 @@ const foe=await page.evaluate(()=>{
    s=JSON.parse(JSON.stringify(s));Object.assign(s,p);s.world.mapJourney.positions[map]={...p};Immersion.prepare(s);
    const t=s.enemies.find(e=>e.id===enemy.id);if(!t||!CombatV2.los(s,t))continue;
    const nearest=s.enemies.filter(e=>e.hp>0&&Game.dist(s,e)<2.4&&CombatV2.los(s,e)).sort((a,b)=>Game.dist(s,a)-Game.dist(s,b))[0];if(nearest?.id!==t.id)continue;
-   Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);return t.id;
+   Catalog.grant(s,'axe',1);Catalog.equip(s,'axe');s.hp=100;Immersion.data(s).stamina=100;CombatV2.guard(s,false);paused=true;return t.id;
   }
  }return null;
 });
 assert(foe,'Expected a real, reachable infected from the streamed map');
 // Freeze simulation only while taking the review screenshot. The real UI taps below run live.
-await page.evaluate(()=>{paused=true;});
-await poll(()=>NFVisualStatus?.actorModels?.some(m=>m.id==='enemy:'+s.enemies.find(e=>e.hp>0&&Game.dist(s,e)<2.5)?.id&&(m.visible||m.tier==='static'||m.tier==='marker')));
+// Simulation is paused in the same turn as encounter setup, not on a later frame.
+const threatRender=()=>page.evaluate(id=>({enemy:s.enemies.find(e=>e.id===id),player:{x:s.x,z:s.z},room:Immersion.room(s)?.id,interior:WorldExpeditionInterior.active(s),expedition:WorldExpedition.active(s),paused,dead:s.dead,gate:!!window.NFAssetGate,renderer:NFVisualStatus?.state,rendererError:NFVisualStatus?.error,models:NFVisualStatus?.actorModels?.filter(m=>m.id==='enemy:'+id),frames:NFVisualStatus?.completedFrames,projection:NFVisualStatus?.projection}),foe);
+console.log('Encounter staged',JSON.stringify(await threatRender()));
+try{await poll(id=>NFVisualStatus?.actorModels?.some(m=>m.id==='enemy:'+id&&(m.visible||m.proxyVisible)),15000,foe);}
+catch(e){console.log('Encounter visual failure',JSON.stringify(await threatRender()),'page errors',JSON.stringify(errors));await shot('16b-combat-visual-failure');throw e;}
 await shot('16-live-infected');
 await page.evaluate(()=>{paused=false;});
 const combatState=()=>page.evaluate(id=>({paused,dead:s.dead,hp:s.hp,stamina:Immersion.data(s).stamina,gate:!!window.NFAssetGate,attackCooldown,stats:{...CombatV2.data(s).stats},equipped:Catalog.state(s).equipped.weapon,weaponDurability:Catalog.state(s).durability.axe,target:s.enemies.find(e=>e.id===id),hudVisible:getComputedStyle(document.getElementById('attack')).visibility,modal:window.NFCleanHUD?.modal()}),foe);
