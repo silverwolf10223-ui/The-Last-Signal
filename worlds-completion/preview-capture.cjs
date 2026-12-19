@@ -408,6 +408,13 @@ console.log('PASS garment wetness, actual shelter drying and per-clothing condit
 await poll(()=>NFVisualStatus.clothingFinish?.materials>0&&NFVisualStatus.clothingFinish?.state?.legs?.wet>0&&NFVisualStatus.clothingFinish.wet>0);
 await page.screenshot({path:'../output/preview/17k-wet-clothing-render.png'});
 console.log('PASS real character clothing materials react to saved garment conditions');
+// Selected clothing copy and spare are distinct in the real inventory UI.
+await page.evaluate(()=>{Catalog.grant(s,'trousers');Catalog.state(s).durability.trousers=34;NFPackBrowser();});
+await page.getByLabel('Choose spare Travel trousers',{exact:true}).selectOption('100');
+await page.getByRole('button',{name:'Switch Travel trousers copy',exact:true}).click();
+assert(await page.evaluate(()=>Catalog.condition(s,'trousers')===100&&Catalog.spareOptions(s,'trousers').some(q=>q.condition===34)&&Catalog.validWear(s,Catalog.state(s).spareWear,s.inventory,1)));
+await page.screenshot({path:'../output/preview/17p-clothing-copies.png'});await page.evaluate(()=>closePanel());
+console.log('PASS live inventory selects an independent clothing copy and preserves the worn spare');
 // Within a real occupied interior, a quiet player is not automatically detected by nearby outdoor infected.
 const hide=await page.evaluate(()=>{
  const b=WorldExpeditionInterior.current(s).building,p=WorldOverhaul.place(s).p,map=s.world.mapJourney.map,seed=s.world.seed,old=s.world.expeditionThreats.records,oldDoor=p.door,oldBoarded=p.boarded,oldAlarm=p.alarm;

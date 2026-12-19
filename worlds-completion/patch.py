@@ -4092,3 +4092,6 @@ exec(compile(Path("worlds-completion/acoustic-world.py").read_text(), "worlds-co
 
 # Practice and training produce visible, bounded survival benefits.
 exec(compile(Path("worlds-completion/practical-skills.py").read_text(), "worlds-completion/practical-skills.py", "exec"))
+
+# Duplicate clothing copies retain independent condition in the pack, stores and companion transfers.
+exec(compile(Path("worlds-completion/individual-clothing.py").read_text(), "worlds-completion/individual-clothing.py", "exec"))
