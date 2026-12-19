@@ -11,7 +11,11 @@ s=p.read_text();a=s.index('let nfBudgetMode=null;');b=s.index("const models=['et
 s=s[:a]+(src/'graphics-memory.inc.js').read_text()+'\n'+s[b:];p.write_text(s)
 nf(p,'function start(api){const canvas=', 'function start(api){ensureAssetBudget();const canvas=')
 a="const freed=new WeakSet(),release=o=>{if(o&&typeof o.dispose==='function'&&!freed.has(o)){freed.add(o);o.dispose();}};window.WorldPerformance.retireCache(assets,assetQueue,g=>{g?.scene?.traverse(o=>{if(o.isSkinnedMesh)release(o.skeleton);if(o.isMesh){release(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material])){for(const v of Object.values(m||{}))if(v?.isTexture)release(v);release(m);}}});}).catch(()=>{});"
-nf(p,a,"retireAssetGeneration();")
+# On a clean reconstruction the earlier recovery patch also inserts a stats reset.
+# Retire that entire legacy disposal region rather than matching a local variant.
+s=p.read_text();i=s.index("const freed=new WeakSet(),release=o=>");j=s.index(".catch(()=>{});",i)+len(".catch(()=>{});")
+assert "window.WorldPerformance.retireCache(assets,assetQueue,g=>" in s[i:j]
+p.write_text(s[:i]+"retireAssetGeneration();"+s[j:])
 # Low pressure threshold at startup already triggers a session cap. Make the diagnostics label reflect the actual decoder mode.
 nf(r/'admin-report.js',"modelTextureBudget:window.NFSessionTextureBudget||s.world.modelTextureBudget||'512',","modelTextureBudget:visual.modelTextureBudget?.mode||window.WorldRenderOptions?.effectiveModelTextureBudget(s.world.modelTextureBudget,window.NFSessionTextureBudget,window.NFPressureMode)||'512',")
 shutil.copyfile(src/'graphics-memory.test.cjs',Path('project/tests/graphics-memory.test.cjs'))
