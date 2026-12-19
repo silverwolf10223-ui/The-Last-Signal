@@ -172,6 +172,35 @@ await travelFacility(1);await travelFacility(2);
 assert(await page.evaluate(id=>s.world.expeditionThreats.records[id]?.looted===true&&!s.enemies.some(e=>e.id===id&&e.hp>0),foe),'Traveling must not respawn a defeated enemy');
 
 console.log('PASS real facility interiors, walkable floor collision, storage grant, no duplicate loot, indoor save reload, exit');
+// Real 3D wilderness vehicle with actual local UI search, ignition and park.
+// Stage a quiet parking area in the disposable test world (no user save changes).
+const parked=await page.evaluate(()=>{
+ const candidates=WorldVehicles.local(s).filter(v=>v.type!=='tank'&&!v.searched);
+ for(const v of candidates){for(const n of [1,-1]){
+  const p={x:v.x+Math.cos(v.yaw)*n*1.8,z:v.z-Math.sin(v.yaw)*n*1.8};
+  if(WorldExpedition.blocked(s,p.x,p.z)||WorldVehicles.blocked(s,p.x,p.z))continue;
+  if(!WorldExpedition.relocate(s,p))continue;WorldExpeditionThreats.sync(s,true);
+  s.enemies=s.enemies.filter(e=>Game.dist(s,e)>8);
+  if(!WorldVehicles.near(s,v)||WorldExpeditionContent.near(s)?.kind==='building')continue;
+  return {id:v.id,type:v.type};
+ }}
+ return null;
+});
+assert(parked,'A reachable wilderness vehicle must be present');
+await poll(()=>NFVisualStatus?.survivalVehicles>0&&NFVisualStatus?.vehicleGeometry>0);
+await page.locator('#gather').click();
+await page.getByRole('button',{name:'Search vehicle',exact:true}).click();
+await page.getByRole('button',{name:'Enter driver seat',exact:true}).click();
+await page.getByRole('button',{name:'Start engine',exact:true}).click();
+await page.getByRole('button',{name:'Drive',exact:true}).click();
+await poll(()=>WorldVehicles.driver(s)?.a.running===true&&NFVisualStatus?.driving===true);
+await shot('17b-wilderness-vehicle');
+await page.locator('#gather').click();
+await page.getByRole('button',{name:'Park and exit',exact:true}).click();
+assert(await page.evaluate(()=>!WorldVehicles.driver(s)&&WorldVehicles.valid(s)&&WorldExpedition.valid(s)&&persist()),'Vehicle inspection must park and save the wilderness checkpoint');
+await page.getByRole('button',{name:'Return to world',exact:true}).click();
+console.log('PASS wilderness vehicle search, rendered mesh, ignition, park and save');
+
 // Verify the consolidated report from the actual administrator UI.
 await page.evaluate(()=>admin());
 await page.getByRole('button',{name:/Copy all diagnostics/}).first().click();

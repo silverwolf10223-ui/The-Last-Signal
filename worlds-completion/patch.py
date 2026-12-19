@@ -4035,3 +4035,6 @@ exec(compile(Path("worlds-completion/infected-world.py").read_text(), "worlds-co
 
 # Versioned sparse curves, settlement clusters, discovered geography, and world aging.
 exec(compile(Path("worlds-completion/world-geography.py").read_text(), "worlds-completion/world-geography.py", "exec"))
+
+# Vehicles in the procedural wilderness and safe recovery from remote defeat.
+exec(compile(Path("worlds-completion/expedition-vehicles.py").read_text(), "worlds-completion/expedition-vehicles.py", "exec"))
