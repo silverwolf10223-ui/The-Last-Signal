@@ -369,6 +369,30 @@ await page.evaluate(()=>NFSurvivalOverhaul.survival());
 await page.getByText('Clothing condition and wetness',{exact:true}).click();
 assert(await page.getByText(/Travel trousers · Condition .* Wetness/).isVisible());await page.screenshot({path:'../output/preview/17j-clothing-condition.png'});await page.evaluate(()=>closePanel());
 console.log('PASS garment wetness, actual shelter drying and per-clothing condition display');
+await poll(()=>NFVisualStatus.clothingFinish?.materials>0&&NFVisualStatus.clothingFinish?.state?.legs?.wet>0&&NFVisualStatus.clothingFinish.wet>0);
+await page.screenshot({path:'../output/preview/17k-wet-clothing-render.png'});
+console.log('PASS real character clothing materials react to saved garment conditions');
+// Within a real occupied interior, a quiet player is not automatically detected by nearby outdoor infected.
+const hide=await page.evaluate(()=>{
+ const b=WorldExpeditionInterior.current(s).building,p=WorldOverhaul.place(s).p,map=s.world.mapJourney.map,seed=s.world.seed,old=s.world.expeditionThreats.records,oldDoor=p.door,oldBoarded=p.boarded,oldAlarm=p.alarm;
+ const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE);
+ const candidates=[];for(let x=i-1;x<=i+1;x++)for(let z=j-1;z<=j+1;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
+ const e=candidates.sort((a,q)=>Game.dist(a,b.door)-Game.dist(q,b.door))[0];if(!e)return null;
+ const pos=WorldMapJourney.arrival(map,seed,{x:b.door.x,z:b.door.z+8});
+ if(!pos||Game.dist(pos,b.door)<3||Game.dist(pos,b.door)>16)return null;
+ const record={x:pos.x,z:pos.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,homeX:pos.x,homeZ:pos.z,looted:false};
+ s.world.expeditionThreats.records={[e.id]:record};p.door='open';p.boarded=false;p.alarm=false;
+ const rt=WorldMovement.runtime(s);rt.noises=[];rt.trails?.clear();const silent=WorldMovement.breachInterest(s,record,b.door)===false;
+ const heldBefore={x:record.x,z:record.z};WorldExpeditionThreats.breach(s,p,b);
+ const still=Game.dist(heldBefore,record)<.001;
+ WorldMovement.emitNoise(s,'alarm',b.door);const alerted=WorldMovement.breachInterest(s,record,b.door);
+ WorldExpeditionThreats.breach(s,p,b);const moved=Game.dist(heldBefore,record)>.001;
+ s.world.expeditionThreats.records=old;p.door=oldDoor;p.boarded=oldBoarded;p.alarm=oldAlarm;rt.noises=[];rt.trails?.clear();
+ return {silent,still,alerted,moved};
+});
+assert(hide&&hide.silent&&hide.still&&hide.alerted&&hide.moved,'An actual indoor hiding site must not draw an infected until it hears a real alarm');
+console.log('PASS live shelter stealth, no omniscient pursuit, and a real noise-triggered approach');
+
 
 
 // The same playable world develops actual road-edge vegetation with its own elapsed clock.

@@ -4068,3 +4068,9 @@ exec(compile(Path("worlds-completion/climate-clothing.py").read_text(), "worlds-
 
 # Contextual hand tools are persistent supplies required by specialized crafting, repairs and construction.
 exec(compile(Path("worlds-completion/work-tools.py").read_text(), "worlds-completion/work-tools.py", "exec"))
+
+# Weather and damage alter actual player model garment materials.
+exec(compile(Path("worlds-completion/clothing-visual.py").read_text(), "worlds-completion/clothing-visual.py", "exec"))
+
+# Infected lose last-known pursuit trails and cannot magically track silent sheltered players.
+exec(compile(Path("worlds-completion/hiding-pursuit.py").read_text(), "worlds-completion/hiding-pursuit.py", "exec"))
