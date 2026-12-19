@@ -4041,3 +4041,6 @@ exec(compile(Path("worlds-completion/expedition-vehicles.py").read_text(), "worl
 
 # Existing indoor furniture, physical search points, persistent room arrangements.
 exec(compile(Path("worlds-completion/expedition-furniture.py").read_text(), "worlds-completion/expedition-furniture.py", "exec"))
+
+# Remote base defenses, farming, physical beds and container storage with preserved food age.
+exec(compile(Path("worlds-completion/remote-shelters.py").read_text(), "worlds-completion/remote-shelters.py", "exec"))

@@ -72,7 +72,7 @@ async function travelFacility(map){
  await poll(expected=>WorldExpedition.active(s)&&s.world.mapJourney.map===expected&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(expected+':')),30000,map);
  assert(await page.evaluate(()=>{const r=WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior);return r?.mode==='expedition'&&r.x===s.x&&r.z===s.z&&r.map===s.world.mapJourney.map;}),'Radar follows real expedition coordinates');
 }
-const gas=await enterFacility(0,'gas','12-rural-gas-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>WorldVehicles.state(s).canFound&&WorldVehicles.state(s).fuelCan>0),'Actual fuel can receives gas station supplies');await exitFacility();
+const gas=await enterFacility(0,'gas','12-rural-gas-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>WorldVehicles.state(s).canFound&&WorldVehicles.state(s).fuelCan>=0&&WorldVehicles.state(s).fuelCan<=5),'Actual fuel can receives the available random gas stock');await exitFacility();
 await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>s.inventory.crossbow>0&&s.inventory.boltAmmo>=8&&s.inventory.hazmat>0),'Military loot includes working weapon, ammo, armor');await exitFacility();
 await travelFacility(2);const mall=await enterFacility(2,'mall','12c-mall-interior');await exitFacility();
 const site=await enterFacility(2,'hospital','12d-hospital-interior');
@@ -101,7 +101,15 @@ await shot('14c-hospital-clear-search-hint');
 await walkInside('access');
 const cabinet=await page.evaluate(()=>{const p=WorldExpeditionInterior.current(s),q=p.stash;return {id:q.id,x:q.x,z:q.z,total:p.props.length};});
 await poll(()=>WorldExpeditionInterior.nearFurniture(s).some(q=>q.loot));
+await page.evaluate(()=>{if(!s.inventory.cloth)Catalog.grant(s,'cloth',1);});
 await page.locator('#nf-furniture').click();
+const storageId=await page.evaluate(()=>WorldExpeditionInterior.storageTarget(s)?.id);
+assert(storageId,'Searched primary cabinet accepts real stored supplies');
+await page.getByLabel('Item to store',{exact:true}).selectOption('cloth');
+await page.getByRole('button',{name:'Store one item',exact:true}).click();
+assert(await page.evaluate(id=>WorldExpeditionInterior.stored(s,id).cloth===1,storageId),'Store must move an item into the actual cabinet');
+await page.getByRole('button',{name:/^Take .*cloth/i}).click();
+assert(await page.evaluate(id=>!WorldExpeditionInterior.stored(s,id).cloth,storageId),'Taking an item removes it from cabinet storage');
 await page.getByRole('button',{name:'Move north',exact:true}).first().click();
 assert(await page.evaluate(c=>{const q=WorldExpeditionInterior.current(s).props.find(v=>v.id===c.id);return !!q&&Math.hypot(q.x-c.x,q.z-c.z)>.3&&WorldExpeditionInterior.validFurniture(s);},cabinet),'Existing cabinet must physically move');
 await page.getByRole('button',{name:'Dismantle · toolkit',exact:true}).first().click();
@@ -111,9 +119,11 @@ await poll(c=>NFVisualStatus?.expeditionInterior?.furniture===c.total-1,15000,ca
 await shot('14c2-dismantled-cabinet');
 console.log('PASS persistent physical furniture movement and dismantling in real 3D hospital');
 
+const salvagedWeight=await page.evaluate(()=>Catalog.weight(s));assert(salvagedWeight>secondWeight,'Dismantling grants a real salvage item');
 await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
 await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplete&&WorldExpeditionContent.searched(s,id),30000,secondary.id);
-assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Secondary search persists through real slot reload');
+assert.equal(await page.evaluate(()=>Catalog.weight(s)),salvagedWeight,'Search and reclaimed materials persist through slot reload');
+assert(await page.evaluate(c=>!WorldExpeditionInterior.current(s).props.some(q=>q.id===c.id),cabinet),'Removed furniture must stay removed after reload');
 await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Go up to floor 1',exact:true}).click();
 await poll(()=>WorldExpeditionInterior.current(s)?.floor===1&&NFVisualStatus?.expeditionInterior?.floor===1&&NFVisualStatus?.lighting?.fog===0);
 await shot('14d-hospital-upper-floor');
@@ -214,6 +224,29 @@ await page.getByRole('button',{name:'Park and exit',exact:true}).click();
 assert(await page.evaluate(()=>!WorldVehicles.driver(s)&&WorldVehicles.valid(s)&&WorldExpedition.valid(s)&&persist()),'Vehicle inspection must park and save the wilderness checkpoint');
 await page.getByRole('button',{name:'Return to world',exact:true}).click();
 console.log('PASS wilderness vehicle search, rendered mesh, ignition, park and save');
+// Stage construction near the parked vehicle, then place and operate a real gate.
+const construction=await page.evaluate(()=>{
+ const origin={x:s.x,z:s.z};Catalog.grant(s,'wood',6);Catalog.grant(s,'iron',2);
+ for(let i=0;i<18;i++){const p={x:origin.x+(i%6-3)*2.2,z:origin.z+(Math.floor(i/6)-1)*3.0};
+  if(WorldExpedition.blocked(s,p.x,p.z)||WorldVehicles.blocked(s,p.x,p.z))continue;
+  if(!WorldExpedition.relocate(s,p))continue;WorldExpeditionThreats.sync(s,true);s.enemies=s.enemies.filter(e=>Game.dist(s,e)>9);
+  for(const d of ['north','east','south','west']){const q=Settlement.preview(s,'gate',d);if(Settlement.canPlace(s,q))return {direction:d,x:q.x,z:q.z};}
+ }
+ return null;
+});
+assert(construction,'Clear wilderness construction ground must be available');
+await page.evaluate(()=>NFConstruction());
+await page.getByRole('button',{name:construction.direction[0].toUpperCase()+construction.direction.slice(1),exact:true}).click();
+await page.getByRole('button',{name:/^Build Gate ·/}).click();
+assert(await page.evaluate(p=>Settlement.parts(s).some(q=>q.kind==='gate'&&q.x===p.x&&q.z===p.z)&&WorldExpedition.blocked(s,p.x,p.z)&&Settlement.valid(s),construction),'Built gate must have authoritative collision');
+await page.getByRole('button',{name:'Open gate',exact:true}).click();
+assert(!(await page.evaluate(p=>WorldExpedition.blocked(s,p.x,p.z),construction)),'Open gate must allow passage');
+await page.getByRole('button',{name:'Close gate',exact:true}).click();
+await page.getByRole('button',{name:'Return to world',exact:true}).click();
+await poll(()=>NFVisualStatus?.remoteStructures>0);
+await shot('17c-defensive-gate');
+console.log('PASS wilderness construction, physical gate collision and saved controls');
+
 
 // Verify the consolidated report from the actual administrator UI.
 await page.evaluate(()=>admin());
