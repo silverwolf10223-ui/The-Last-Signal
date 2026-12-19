@@ -4047,3 +4047,6 @@ exec(compile(Path("worlds-completion/remote-shelters.py").read_text(), "worlds-c
 
 # Original firearms and matching ammunition, articulated combat and interior stealth.
 exec(compile(Path("worlds-completion/combat-polish.py").read_text(), "worlds-completion/combat-polish.py", "exec"))
+
+# Live wildlife in navigable countryside and persistent hunting/capture.
+exec(compile(Path("worlds-completion/wilderness-wildlife.py").read_text(), "worlds-completion/wilderness-wildlife.py", "exec"))

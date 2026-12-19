@@ -64,7 +64,7 @@ async function enterFacility(map,kind,name){
  await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
  await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
  assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2&&NFVisualStatus.chunkKeys.length>0));
- await poll(()=>!WorldPlayability.readyForCombat(s)&&document.getElementById('attack').disabled&&WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior)?.mode==='interior');await shot(name);console.log('Captured',name);return site;
+ await poll(()=>WorldPlayability.readyForCombat(s)&&!document.getElementById('attack').disabled&&WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior)?.mode==='interior');await shot(name);console.log('Captured',name);return site;
 }
 async function walkInside(target){
  assert(await page.evaluate(target=>{
@@ -258,6 +258,34 @@ await page.getByRole('button',{name:'Return to world',exact:true}).click();
 await poll(()=>NFVisualStatus?.remoteStructures>0);
 await shot('17c-defensive-gate');
 console.log('PASS wilderness construction, physical gate collision and saved controls');
+// Travel to a natural chunk and render a physical animal; capture with the normal Interact button.
+const hen=await page.evaluate(()=>{
+ Simulation.init(s.world).stealth.active=true;Catalog.grant(s,'seed',2);
+ for(let i=25;i<39;i++)for(let j=25;j<39;j++){
+  const q=WorldWildlife.defs(s,i,j).find(q=>q.kind==='hen');if(!q)continue;
+  for(const angle of [0,1,-1,2,-2,3]){const p={x:q.x+1.8*Math.cos(angle),z:q.z+1.8*Math.sin(angle)};
+   if(WorldExpedition.blocked(s,p.x,p.z)||!WorldExpedition.relocate(s,p))continue;
+   WorldExpeditionThreats.sync(s,true);s.enemies=s.enemies.filter(e=>Game.dist(s,e)>9);WorldWildlife.sync(s);
+   const near=WorldWildlife.nearHen(s);
+   if(near&&!WorldExpeditionContent.near(s)&&!WorldVehicles.local(s).some(v=>WorldVehicles.near(s,v)))return {id:near.id,previous:s.inventory.liveHen||0};
+  }
+ }
+ return null;
+});
+assert(hen,'An accessible rural hen must be present');
+await poll(()=>NFVisualStatus?.wildlife?.visible>0&&NFVisualStatus.wildlife.kinds.includes('hen'));
+await page.screenshot({path:'../output/preview/17d-wilderness-wildlife.png'});
+assert(await page.evaluate(id=>{
+ const q=WorldWildlife.visible(s).find(q=>q.id===id);if(!q)return false;
+ for(const angle of [0,1,-1,2,-2,3]){const p={x:q.x+1.8*Math.cos(angle),z:q.z+1.8*Math.sin(angle)};
+ if(WorldExpedition.blocked(s,p.x,p.z)||!WorldExpedition.relocate(s,p))continue;
+ if(WorldWildlife.nearHen(s)?.id===id&&!WorldExpeditionContent.near(s))return true;}return false;
+},hen.id),'Hen remains physically approachable');
+await page.locator('#gather').click({timeout:5000});
+await poll(h=>s.inventory.liveHen===h.previous+1&&WorldWildlife.state(s).records[h.id]?.action==='captured'&&WorldWildlife.valid(s),10000,hen);
+assert(!(await page.evaluate(id=>WorldWildlife.visible(s).some(q=>q.id===id),hen.id)));
+console.log('PASS live 3D rural fauna and actual seed-based capture through Interact');
+
 
 
 // Verify the consolidated report from the actual administrator UI.
