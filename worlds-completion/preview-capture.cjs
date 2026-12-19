@@ -235,6 +235,11 @@ console.log('PASS real facility interiors, walkable floor collision, storage gra
 // Real 3D wilderness vehicle with actual local UI search, ignition and park.
 // Stage a quiet parking area in the disposable test world (no user save changes).
 const parked=await page.evaluate(()=>{
+ // A highway crossing leaves us at the rural city boundary. Stage at the
+ // hospital parking area before looking for a generated, unsearched car.
+ const hospital=WorldMapScenery.landmarks(2).find(b=>b.kind==='hospital');
+ if(!hospital||!WorldExpedition.relocate(s,WorldMapJourney.arrival(2,s.world.mapJourney.seed,hospital.door)))return null;
+ WorldExpeditionThreats.sync(s,true);
  const candidates=WorldVehicles.local(s).filter(v=>v.type!=='tank'&&!v.searched&&(!v.keySite||s.world.expeditionLoot?.claimed?.['b:'+v.keySite]));
  for(const v of candidates){for(const n of [1,-1]){
   const p={x:v.x+Math.cos(v.yaw)*n*1.8,z:v.z-Math.sin(v.yaw)*n*1.8};
