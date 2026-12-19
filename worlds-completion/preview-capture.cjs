@@ -268,6 +268,24 @@ await page.getByRole('button',{name:'Return to world',exact:true}).click();
 await poll(()=>NFVisualStatus?.remoteStructures>0);
 await shot('17c-defensive-gate');
 console.log('PASS wilderness construction, physical gate collision and saved controls');
+// Plant and harvest a selected crop through the actual settlement panel.
+const cropFixture=await page.evaluate(()=>{
+ const origin={x:s.x,z:s.z},m=Simulation.init(s.world),prior=m.season;m.season='Spring';
+ for(const [id,n] of Object.entries(Settlement.defs.garden.cost))Catalog.grant(s,id,n);
+ for(const id of Catalog.requiredTools(s,'garden','build'))Catalog.grant(s,id);
+ Catalog.grant(s,'cornSeed');
+ for(let n=0;n<60;n++){const p={x:origin.x+(n%10-5)*1.8,z:origin.z+(Math.floor(n/10)-3)*2.1};if(WorldExpedition.blocked(s,p.x,p.z)||WorldVehicles.blocked(s,p.x,p.z)||!WorldExpedition.relocate(s,p))continue;s.enemies=s.enemies.filter(e=>Game.dist(s,e)>9);
+  for(const d of ['north','east','south','west']){const q=Settlement.preview(s,'garden',d);if(!Settlement.canPlace(s,q))continue;const built=Settlement.build(s,'garden',d);if(built)return {id:built.id,seed:s.inventory.cornSeed,produce:s.inventory.corn||0,prior};}
+ }
+ return null;
+});
+assert(cropFixture,'A legal crop plot must be available');await page.evaluate(()=>NFConstruction());
+await page.getByRole('button',{name:'Plant Corn · 48 growth hours',exact:true}).click();
+assert(await page.evaluate(f=>Settlement.parts(s).find(p=>p.id===f.id)?.crop?.kind==='corn'&&s.inventory.cornSeed===f.seed-1,cropFixture));
+await page.evaluate(f=>{Settlement.parts(s).find(p=>p.id===f.id).crop.growth=48;NFConstruction();},cropFixture);
+await page.getByRole('button',{name:'Harvest Corn',exact:true}).click();
+assert(await page.evaluate(f=>{Simulation.init(s.world).season=f.prior;return s.inventory.corn>=f.produce+3&&!Settlement.parts(s).find(p=>p.id===f.id).crop&&Survival.fresh(s,'corn')>0&&Settlement.valid(s);},cropFixture));
+await page.getByRole('button',{name:'Return to world',exact:true}).click();console.log('PASS selected crop planting and produce harvest through the actual settlement panel');
 // Travel to a natural chunk and render a physical animal; capture with the normal Interact button.
 const hen=await page.evaluate(()=>{
  Simulation.init(s.world).stealth.active=true;Catalog.grant(s,'seed',2);
@@ -360,6 +378,10 @@ assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+p.servings&&s.inven
 await page.screenshot({path:'../output/preview/17i-ingredient-cooking.png'});
 await page.getByRole('button',{name:'Return to world',exact:true}).click();
 console.log('PASS actual tool-dependent pantry preparation, individual recipe inputs and fresh meal inventory');
+const preserveFixture=await page.evaluate(()=>{Catalog.grant(s,'cookedMeat');Catalog.grant(s,'salt');Survival.sync(s);NFSurvivalOverhaul.shelter();return {salt:s.inventory.salt,meat:s.inventory.cookedMeat,preserved:s.inventory.preservedMeat||0};});
+await page.getByRole('button',{name:'Preserve cooked meat or fish · 1 salt',exact:true}).click();
+assert(await page.evaluate(f=>s.inventory.salt===f.salt-1&&s.inventory.cookedMeat===f.meat-1&&s.inventory.preservedMeat===f.preserved+1&&Survival.fresh(s,'preservedMeat')>100,preserveFixture));
+await page.evaluate(()=>closePanel());console.log('PASS real stove uses preserving salt and records the preserved food expiry');
 const fridge=await page.evaluate(()=>{
  const p=WorldExpeditionInterior.current(s),f=p.props.find(q=>q.type==='fridge');if(!f)return null;
  for(const off of [.55,.7,.85,1.0]){const at={x:f.x-f.side*(f.w/2+off),z:f.z};if(WorldExpeditionInterior.blocked(s,at.x,at.z))continue;Object.assign(s,at);s.world.expeditionInterior.position={...at};if(!WorldOverhaul.utilityNearby(s,'storeFood'))continue;

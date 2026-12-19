@@ -4095,3 +4095,6 @@ exec(compile(Path("worlds-completion/practical-skills.py").read_text(), "worlds-
 
 # Duplicate clothing copies retain independent condition in the pack, stores and companion transfers.
 exec(compile(Path("worlds-completion/individual-clothing.py").read_text(), "worlds-completion/individual-clothing.py", "exec"))
+
+# Distinct seed varieties, seasonal growing periods, rainfall and contextual preservation supplies.
+exec(compile(Path("worlds-completion/seasonal-produce.py").read_text(), "worlds-completion/seasonal-produce.py", "exec"))
