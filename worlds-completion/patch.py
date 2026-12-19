@@ -4104,3 +4104,12 @@ exec(compile(Path("worlds-completion/interior-partitions.py").read_text(), "worl
 
 # Correct unpowered regional interior fill and provide a directional carried flashlight.
 exec(compile(Path("worlds-completion/dark-interiors.py").read_text(), "worlds-completion/dark-interiors.py", "exec"))
+
+# Independent weapon ammunition and garment wetness on each physical duplicate.
+exec(compile(Path("worlds-completion/individual-equipment.py").read_text(), "worlds-completion/individual-equipment.py", "exec"))
+
+# Actual surface loot is a collection of real furniture inventory items.
+exec(compile(Path("worlds-completion/physical-loot.py").read_text(), "worlds-completion/physical-loot.py", "exec"))
+
+# One-touch doors and physically animated stair journeys.
+exec(compile(Path("worlds-completion/animated-interactions.py").read_text(), "worlds-completion/animated-interactions.py", "exec"))

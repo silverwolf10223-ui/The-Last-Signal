@@ -62,7 +62,7 @@ async function locateFacility(map,kind){
 async function enterFacility(map,kind,name){
  const site=await locateFacility(map,kind);
  await poll(()=>!paused&&!document.hidden&&!!WorldExpeditionContent.near(s)&&!document.getElementById('gather').disabled);
- await page.locator('#gather').click();await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
+ await page.locator('#gather').click();await poll(()=>NFVisualStatus.roomTransition?.kind==='enter'&&NFVisualStatus.roomTransition.angle>0,10000);await poll(()=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.expeditionInterior?.kind===WorldExpeditionInterior.current(s)?.building.kind);
  assert(await page.evaluate(()=>WorldExpeditionInterior.valid(s)&&NFVisualStatus.expeditionInterior.furniture>=2&&NFVisualStatus.chunkKeys.length>0));
  await poll(()=>WorldPlayability.readyForCombat(s)&&!document.getElementById('attack').disabled&&WorldPlayability.radar(s,WorldMapScenery,WorldChunks,WorldExpeditionInterior)?.mode==='interior');await shot(name);console.log('Captured',name);return site;
 }
@@ -109,6 +109,8 @@ await page.evaluate(old=>{for(const k of Object.keys(s))delete s[k];Object.assig
 await poll(()=>NFVisualStatus.lighting?.dark===false);
 console.log('PASS actual unpowered hospital fill remains dark with no indoor fog and a working directional flashlight');
 await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
+assert(await page.evaluate(()=>{const p=WorldExpeditionInterior.current(s);return p.containers.some(c=>WorldExpeditionContent.surfaceLoot(s,p,c).length>0);}), 'Hospital has actual surface item rewards');
+
 await page.locator('#gather').click();assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Storage interaction must permanently record the searched site');
 const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');
 const verifiedSave=await page.evaluate(id=>{try{Expansion.validate(JSON.stringify(s),s.world.genre);const raw=localStorage.getItem(storage+slot),saved=Expansion.validate(raw,s.world.genre);return {ok:!!saved.world.expeditionLoot?.claimed?.[id]&&saved.world.expeditionInterior?.id===id.slice(2)&&saved.world.mapExpedition?.active===true,saveBlocked};}catch(e){return {ok:false,saveBlocked,error:e.message};}},site.id);assert(verifiedSave.ok,'The real slot must persist the searched site and indoor checkpoint: '+JSON.stringify(verifiedSave));
@@ -157,12 +159,12 @@ await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplet
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),salvagedWeight,'Search and reclaimed materials persist through slot reload');
 assert(await page.evaluate(c=>!WorldExpeditionInterior.current(s).props.some(q=>q.id===c.id),cabinet),'Removed furniture must stay removed after reload');
 await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Go up to floor 1',exact:true}).click();
-await poll(()=>WorldExpeditionInterior.current(s)?.floor===1&&NFVisualStatus?.expeditionInterior?.floor===1&&NFVisualStatus?.lighting?.fog===0);
+await poll(()=>NFVisualStatus.roomTransition?.kind==='stairs'&&NFVisualStatus.roomTransition.elevation>0,10000);await poll(()=>WorldExpeditionInterior.current(s)?.floor===1&&NFVisualStatus?.expeditionInterior?.floor===1&&NFVisualStatus?.lighting?.fog===0);
 await shot('14d-hospital-upper-floor');
 assert(await page.evaluate(()=>{try{return !!Expansion.validate(JSON.stringify(s),s.world.genre)&&!WorldExpeditionInterior.leave(s);}catch{return false;}}));
-await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
-await page.locator('#gather').click();await page.getByRole('button',{name:'Go down to basement',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===-1&&NFVisualStatus?.expeditionInterior?.floor===-1);await shot('14e-hospital-basement');
-await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
+await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
+await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Go down to basement',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===-1&&NFVisualStatus?.expeditionInterior?.floor===-1);await shot('14e-hospital-basement');
+await walkInside('stairs');await page.locator('#gather').click();await page.getByRole('button',{name:'Return to ground floor',exact:true}).click();await poll(()=>WorldExpeditionInterior.current(s)?.floor===0&&NFVisualStatus?.expeditionInterior?.floor===0);
 await exitFacility();await shot('15-exited-hospital');
 const foe=await page.evaluate(()=>{
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
@@ -452,7 +454,7 @@ await page.screenshot({path:'../output/preview/17k-wet-clothing-render.png'});
 console.log('PASS real character clothing materials react to saved garment conditions');
 // Selected clothing copy and spare are distinct in the real inventory UI.
 await page.evaluate(()=>{Catalog.grant(s,'trousers');Catalog.state(s).durability.trousers=34;NFPackBrowser();});
-await page.getByLabel('Choose spare Travel trousers',{exact:true}).selectOption('100');
+await page.getByLabel('Choose spare Travel trousers',{exact:true}).selectOption('-1');
 await page.getByRole('button',{name:'Switch Travel trousers copy',exact:true}).click();
 assert(await page.evaluate(()=>Catalog.condition(s,'trousers')===100&&Catalog.spareOptions(s,'trousers').some(q=>q.condition===34)&&Catalog.validWear(s,Catalog.state(s).spareWear,s.inventory,1)));
 await page.screenshot({path:'../output/preview/17p-clothing-copies.png'});await page.evaluate(()=>closePanel());
