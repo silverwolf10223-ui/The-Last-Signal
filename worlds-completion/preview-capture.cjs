@@ -392,6 +392,28 @@ const hide=await page.evaluate(()=>{
 });
 assert(hide&&hide.silent&&hide.still&&hide.alerted&&hide.moved,'An actual indoor hiding site must not draw an infected until it hears a real alarm');
 console.log('PASS live shelter stealth, no omniscient pursuit, and a real noise-triggered approach');
+// A previously visited unsecured building can be reoccupied by the same existing infected.
+const reoccupy=await page.evaluate(()=>{
+ const plan=WorldExpeditionInterior.current(s),b=plan.building,p=WorldOverhaul.place(s).p,map=s.world.mapJourney.map,seed=s.world.seed,old=s.world.expeditionThreats.records;
+ const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE),candidates=[];for(let x=i-1;x<=i+1;x++)for(let z=j-1;z<=j+1;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
+ const e=candidates.sort((a,q)=>Game.dist(a,b.door)-Game.dist(q,b.door))[0];if(!e)return null;
+ const oldPlace={door:p.door,window:p.window,wall:p.wall,boarded:p.boarded},spawnDay=Math.floor(Simulation.init(s.world).hour/24)+1;
+ Object.assign(s,plan.entry);s.world.expeditionInterior.position={...plan.entry};if(!WorldExpeditionInterior.leave(s))return null;
+ const far=WorldMapJourney.arrival(map,seed,{x:b.x+160,z:b.z+160});if(!far||!WorldExpedition.relocate(s,far))return null;s.enemies=[];
+ const rec=()=>({x:b.door.x,z:b.door.z,homeX:b.door.x,homeZ:b.door.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,looted:false});
+ s.world.expeditionThreats.records={[e.id]:rec()};Object.assign(p,{door:'metal',window:100,wall:100,boarded:true});
+ WorldExpeditionThreats.migrate(s,spawnDay);if(s.world.expeditionThreats.records[e.id].nfInside)return null;
+ Object.assign(p,{door:'open',boarded:false});s.world.expeditionThreats.records={[e.id]:rec()};WorldExpeditionThreats.migrate(s,spawnDay+1);
+ if(s.world.expeditionThreats.records[e.id].nfInside!=='exp:'+map+':'+b.id||Object.keys(s.world.expeditionThreats.records).length!==1)return null;
+ if(!WorldExpedition.relocate(s,b.door)||!WorldExpeditionInterior.enter(s,b.id))return null;
+ window.__migrationFixture={old,oldPlace,p};return {id:e.id};
+});
+assert(reoccupy,'The same infected must reoccupy an unsecured building but never a secured one');
+await poll(id=>s.enemies.some(q=>q.id===id&&q.hp>0)&&NFVisualStatus.actorModels?.some(m=>m.id==='enemy:'+id&&(m.visible||m.proxyVisible)),10000,reoccupy.id);
+await page.screenshot({path:'../output/preview/17l-reoccupied-building.png'});
+await page.evaluate(()=>{const q=window.__migrationFixture;s.world.expeditionThreats.records=q.old;Object.assign(q.p,q.oldPlace);s.enemies=[];delete window.__migrationFixture;});
+console.log('PASS existing infected migrate into unsecured rooms, secured rooms remain protected, and re-entry loads the real saved actor');
+
 
 
 

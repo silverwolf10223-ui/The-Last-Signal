@@ -4074,3 +4074,6 @@ exec(compile(Path("worlds-completion/clothing-visual.py").read_text(), "worlds-c
 
 # Infected lose last-known pursuit trails and cannot magically track silent sheltered players.
 exec(compile(Path("worlds-completion/hiding-pursuit.py").read_text(), "worlds-completion/hiding-pursuit.py", "exec"))
+
+# Stable infected identities migrate across cells; visited unsecured rooms can be naturally reoccupied.
+exec(compile(Path("worlds-completion/roaming-population.py").read_text(), "worlds-completion/roaming-population.py", "exec"))
