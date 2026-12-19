@@ -334,7 +334,7 @@ const pantry=await page.evaluate(()=>{
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
  for(let i=16;i<64;i++)for(let j=16;j<64;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
   if(b.kind!=='home')continue;const p=WorldExpeditionInterior.lookup(map,seed,b.id);
-  if(!p?.props.some(q=>q.type==='stove')||!WorldExpedition.relocate(s,b.door)||!WorldExpeditionInterior.enter(s,b.id))continue;
+  if(!p?.props.some(q=>q.type==='stove')||!p.props.some(q=>q.type==='fridge'&&[.55,.7,.85,1.0].some(off=>!WorldExpeditionInterior.solid(p,q.x-q.side*(q.w/2+off),q.z)))||!WorldExpedition.relocate(s,b.door)||!WorldExpeditionInterior.enter(s,b.id))continue;
   s.enemies=[];const q=WorldExpeditionInterior.current(s).props.find(q=>q.type==='stove');
   for(const off of [.55,.7,.85]){const at={x:q.x-q.side*(q.w/2+off),z:q.z};if(WorldExpeditionInterior.blocked(s,at.x,at.z))continue;
    Object.assign(s,at);s.world.expeditionInterior.position={...at};if(!Survival.cooking(s))continue;
@@ -353,6 +353,24 @@ assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+1&&s.inventory.dryR
 await page.screenshot({path:'../output/preview/17i-ingredient-cooking.png'});
 await page.getByRole('button',{name:'Return to world',exact:true}).click();
 console.log('PASS actual tool-dependent pantry preparation, individual recipe inputs and fresh meal inventory');
+const fridge=await page.evaluate(()=>{
+ const p=WorldExpeditionInterior.current(s),f=p.props.find(q=>q.type==='fridge');if(!f)return null;
+ for(const off of [.55,.7,.85,1.0]){const at={x:f.x-f.side*(f.w/2+off),z:f.z};if(WorldExpeditionInterior.blocked(s,at.x,at.z))continue;Object.assign(s,at);s.world.expeditionInterior.position={...at};if(!WorldOverhaul.utilityNearby(s,'storeFood'))continue;
+ Catalog.grant(s,'milk');Survival.sync(s);return {milk:s.inventory.milk};}return null;
+});
+assert(fridge,'A physical kitchen refrigerator must be reachable');await page.evaluate(()=>NFSurvivalOverhaul.refrigerator());
+await page.getByRole('button',{name:'Store Milk',exact:true}).click();
+assert(await page.evaluate(p=>s.inventory.milk===p.milk-1&&WorldOverhaul.place(s).p.fridge.some(f=>f.id==='milk'),fridge));
+await page.getByRole('button',{name:'Take Milk',exact:true}).click();
+assert(await page.evaluate(p=>s.inventory.milk===p.milk&&Survival.fresh(s,'milk')>0,fridge));
+await page.screenshot({path:'../output/preview/17m-functional-refrigerator.png'});await page.evaluate(()=>closePanel());
+const mood=await page.evaluate(()=>{const b=WorldOverhaul.body(s);Object.assign(b,{panic:85,stress:85,boredom:85,depression:65});Catalog.grant(s,'magazine');return {magazine:s.inventory.magazine,hour:Simulation.init(s.world).hour};});
+await page.evaluate(()=>NFSurvivalOverhaul.survival());
+await page.getByRole('button',{name:'Read Magazine · 1 game hour',exact:true}).click();
+assert(await page.evaluate(q=>s.inventory.magazine===q.magazine-1&&Simulation.init(s.world).hour===q.hour+1&&WorldOverhaul.body(s).boredom<75&&WorldOverhaul.mentalFactors(s).ranged<1,mood));
+await page.screenshot({path:'../output/preview/17n-mood-and-recovery.png'});await page.evaluate(()=>closePanel());
+console.log('PASS live selectable refrigerator storage with actual ingredient freshness and time-dependent mood relief');
+
 // Rain and shelter affect real equipped garment records; show the conditions in the actual survival UI.
 const clothing=await page.evaluate(()=>{
  const p=WorldExpeditionInterior.current(s),id=p.building.id,m=Simulation.init(s.world),old=m.weather;
@@ -375,32 +393,36 @@ console.log('PASS real character clothing materials react to saved garment condi
 // Within a real occupied interior, a quiet player is not automatically detected by nearby outdoor infected.
 const hide=await page.evaluate(()=>{
  const b=WorldExpeditionInterior.current(s).building,p=WorldOverhaul.place(s).p,map=s.world.mapJourney.map,seed=s.world.seed,old=s.world.expeditionThreats.records,oldDoor=p.door,oldBoarded=p.boarded,oldAlarm=p.alarm;
- const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE);
- const candidates=[];for(let x=i-1;x<=i+1;x++)for(let z=j-1;z<=j+1;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
- const e=candidates.sort((a,q)=>Game.dist(a,b.door)-Game.dist(q,b.door))[0];if(!e)return null;
- const pos=WorldMapJourney.arrival(map,seed,{x:b.door.x,z:b.door.z+8});
- if(!pos||Game.dist(pos,b.door)<3||Game.dist(pos,b.door)>16)return null;
- const record={x:pos.x,z:pos.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,homeX:pos.x,homeZ:pos.z,looted:false};
- s.world.expeditionThreats.records={[e.id]:record};p.door='open';p.boarded=false;p.alarm=false;
- const rt=WorldMovement.runtime(s);rt.noises=[];rt.trails?.clear();const silent=WorldMovement.breachInterest(s,record,b.door)===false;
- const heldBefore={x:record.x,z:record.z};WorldExpeditionThreats.breach(s,p,b);
- const still=Game.dist(heldBefore,record)<.001;
- WorldMovement.emitNoise(s,'alarm',b.door);const alerted=WorldMovement.breachInterest(s,record,b.door);
- WorldExpeditionThreats.breach(s,p,b);const moved=Game.dist(heldBefore,record)>.001;
- s.world.expeditionThreats.records=old;p.door=oldDoor;p.boarded=oldBoarded;p.alarm=oldAlarm;rt.noises=[];rt.trails?.clear();
- return {silent,still,alerted,moved};
+ const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE),col=WorldMapScenery.collision(map,seed,64);
+ const candidates=[];for(let x=i-4;x<=i+4;x++)for(let z=j-4;z<=j+4;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
+ const e=candidates.sort((a,q)=>Game.dist(a,b.door)-Game.dist(q,b.door))[0];if(!e)return {missing:'no seeded nearby infected'};
+ p.door='open';p.boarded=false;p.alarm=false;
+ const rt=WorldMovement.runtime(s);let result;
+ // Choose a real collision-clear approach from one of several sides, keeping the fixture outside direct entry range.
+ for(const distance of [8,6,10,12,14])for(const a of [0,.45,-.45,.9,-.9,1.3,-1.3,Math.PI]){
+   if(result?.moved)break;
+   const pos={x:b.door.x+Math.sin(a)*distance,z:b.door.z+Math.cos(a)*distance};if(col.blocked(pos,.45))continue;
+   const angle=Math.atan2(b.door.x-pos.x,b.door.z-pos.z);
+   if(![0,.7,-.7,1.4,-1.4].some(off=>!col.blocked({x:pos.x+Math.sin(angle+off)*.6,z:pos.z+Math.cos(angle+off)*.6},.35)))continue;
+   const record={x:pos.x,z:pos.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,homeX:pos.x,homeZ:pos.z,looted:false,migrationDay:Math.floor(Simulation.init(s.world).hour/24)};
+   s.world.expeditionThreats.records={[e.id]:record};rt.noises=[];rt.trails?.clear();
+   const silent=WorldMovement.breachInterest(s,record,b.door)===false,heldBefore={x:record.x,z:record.z};WorldExpeditionThreats.breach(s,p,b);
+   const still=Game.dist(heldBefore,record)<.001;WorldMovement.emitNoise(s,'alarm',b.door);const alerted=WorldMovement.breachInterest(s,record,b.door);
+   WorldExpeditionThreats.breach(s,p,b);const moved=Game.dist(heldBefore,record)>.001;result={silent,still,alerted,moved};
+ }
+ s.world.expeditionThreats.records=old;p.door=oldDoor;p.boarded=oldBoarded;p.alarm=oldAlarm;rt.noises=[];rt.trails?.clear();return result||{missing:'no walkable approach'};
 });
-assert(hide&&hide.silent&&hide.still&&hide.alerted&&hide.moved,'An actual indoor hiding site must not draw an infected until it hears a real alarm');
+assert(hide&&hide.silent&&hide.still&&hide.alerted&&hide.moved,'An actual indoor hiding site must not draw an infected until it hears a real alarm: '+JSON.stringify(hide));
 console.log('PASS live shelter stealth, no omniscient pursuit, and a real noise-triggered approach');
 // A previously visited unsecured building can be reoccupied by the same existing infected.
 const reoccupy=await page.evaluate(()=>{
  const plan=WorldExpeditionInterior.current(s),b=plan.building,p=WorldOverhaul.place(s).p,map=s.world.mapJourney.map,seed=s.world.seed,old=s.world.expeditionThreats.records;
- const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE),candidates=[];for(let x=i-1;x<=i+1;x++)for(let z=j-1;z<=j+1;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
+ const i=Math.floor(b.x/WorldChunks.SIZE),j=Math.floor(b.z/WorldChunks.SIZE),candidates=[];for(let x=i-4;x<=i+4;x++)for(let z=j-4;z<=j+4;z++)candidates.push(...WorldExpeditionThreats.defs(map,x,z,seed));
  const e=candidates.sort((a,q)=>Game.dist(a,b.door)-Game.dist(q,b.door))[0];if(!e)return null;
  const oldPlace={door:p.door,window:p.window,wall:p.wall,boarded:p.boarded},spawnDay=Math.floor(Simulation.init(s.world).hour/24)+1;
  Object.assign(s,plan.entry);s.world.expeditionInterior.position={...plan.entry};if(!WorldExpeditionInterior.leave(s))return null;
  const far=WorldMapJourney.arrival(map,seed,{x:b.x+160,z:b.z+160});if(!far||!WorldExpedition.relocate(s,far))return null;s.enemies=[];
- const rec=()=>({x:b.door.x,z:b.door.z,homeX:b.door.x,homeZ:b.door.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,looted:false});
+ const rec=()=>({x:b.door.x,z:b.door.z,homeX:b.door.x,homeZ:b.door.z,hp:e.maxHp,maxHp:e.maxHp,nfKind:e.nfKind,looted:false,migrationDay:spawnDay-1});
  s.world.expeditionThreats.records={[e.id]:rec()};Object.assign(p,{door:'metal',window:100,wall:100,boarded:true});
  WorldExpeditionThreats.migrate(s,spawnDay);if(s.world.expeditionThreats.records[e.id].nfInside)return null;
  Object.assign(p,{door:'open',boarded:false});s.world.expeditionThreats.records={[e.id]:rec()};WorldExpeditionThreats.migrate(s,spawnDay+1);

@@ -4077,3 +4077,6 @@ exec(compile(Path("worlds-completion/hiding-pursuit.py").read_text(), "worlds-co
 
 # Stable infected identities migrate across cells; visited unsecured rooms can be naturally reoccupied.
 exec(compile(Path("worlds-completion/roaming-population.py").read_text(), "worlds-completion/roaming-population.py", "exec"))
+
+# Functional mood consequences and per-item fridge storage, with real reading actions.
+exec(compile(Path("worlds-completion/mood-refrigeration.py").read_text(), "worlds-completion/mood-refrigeration.py", "exec"))
