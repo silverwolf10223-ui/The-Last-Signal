@@ -227,11 +227,11 @@ await poll(()=>NFVisualStatus?.survivalVehicles>0&&NFVisualStatus?.vehicleGeomet
 await page.locator('#gather').click();
 await page.getByRole('button',{name:'Search vehicle',exact:true}).click();
 // Major repair goes through the actual inspection panel, not just a state helper.
-const repairFixture=await page.evaluate(id=>{const v=WorldVehicles.state(s).cars[id];v.battery=0;s.inventory.vehicleBattery=0;Catalog.grant(s,'toolkit');Catalog.grant(s,'wire');NFVehicleInspection();return {hour:Simulation.init(s.world).hour,wire:s.inventory.wire};},parked.id);
-await page.getByRole('button',{name:'Repair battery · +50%',exact:true}).isDisabled().then(x=>assert(x));
+const repairFixture=await page.evaluate(id=>{const v=WorldVehicles.state(s).cars[id];v.battery=0;s.inventory.vehicleBattery=0;Catalog.grant(s,'toolkit');Catalog.grant(s,'wire');NFVehicleInspection();return {hour:Simulation.init(s.world).hour,wire:s.inventory.wire,gain:WorldVehicles.repairPlan(s,v,'battery').gain};},parked.id);
+await page.getByRole('button',{name:'Repair battery · +'+repairFixture.gain+'%',exact:true}).isDisabled().then(x=>assert(x));
 await page.evaluate(()=>{Catalog.grant(s,'vehicleBattery');NFVehicleInspection();});
-await page.getByRole('button',{name:'Repair battery · +50%',exact:true}).click();
-assert(await page.evaluate(({id,wire,hour})=>WorldVehicles.state(s).cars[id].battery===50&&s.inventory.vehicleBattery===0&&s.inventory.wire===wire-1&&Simulation.init(s.world).hour===hour+1,{id:parked.id,...repairFixture}));
+await page.getByRole('button',{name:'Repair battery · +'+repairFixture.gain+'%',exact:true}).click();
+assert(await page.evaluate(({id,wire,hour,gain})=>WorldVehicles.state(s).cars[id].battery===gain&&s.inventory.vehicleBattery===0&&s.inventory.wire===wire-1&&Simulation.init(s.world).hour===hour+1,{id:parked.id,...repairFixture}));
 console.log('PASS live vehicle repair panel requires a battery spare and spends the repair bill and game time');
 await page.getByRole('button',{name:'Enter driver seat',exact:true}).click();
 await page.getByRole('button',{name:'Start engine',exact:true}).click();
@@ -346,7 +346,7 @@ const pantry=await page.evaluate(()=>{
   for(const off of [.55,.7,.85]){const at={x:q.x-q.side*(q.w/2+off),z:q.z};if(WorldExpeditionInterior.blocked(s,at.x,at.z))continue;
    Object.assign(s,at);s.world.expeditionInterior.position={...at};if(!Survival.cooking(s))continue;
    for(const id of ['canBeans','canOpener','cookingPot','dryRice','water'])Catalog.grant(s,id,1);
-   return {beans:s.inventory.canBeans,opened:s.inventory.openedBeans||0,meal:s.inventory.riceBeans||0,rice:s.inventory.dryRice};
+   return {beans:s.inventory.canBeans,opened:s.inventory.openedBeans||0,meal:s.inventory.riceBeans||0,rice:s.inventory.dryRice,servings:WorldPantry.servings(s,'riceBeans')};
   }
   Object.assign(s,p.entry);s.world.expeditionInterior.position={...p.entry};WorldExpeditionInterior.leave(s);
  }
@@ -356,7 +356,7 @@ assert(pantry,'Actual powered kitchen stove must be reachable');await page.evalu
 await page.getByRole('button',{name:/^Open Sealed canned beans/}).click();
 assert(await page.evaluate(p=>s.inventory.canBeans===p.beans-1&&s.inventory.openedBeans===p.opened+1,pantry));
 await page.getByRole('button',{name:/^Cook Rice and beans ·/}).click();
-assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+1&&s.inventory.dryRice===p.rice-1&&s.inventory.openedBeans===p.opened&&Survival.fresh(s,'riceBeans')>0,pantry));
+assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+p.servings&&s.inventory.dryRice===p.rice-1&&s.inventory.openedBeans===p.opened&&Survival.fresh(s,'riceBeans')>0,pantry));
 await page.screenshot({path:'../output/preview/17i-ingredient-cooking.png'});
 await page.getByRole('button',{name:'Return to world',exact:true}).click();
 console.log('PASS actual tool-dependent pantry preparation, individual recipe inputs and fresh meal inventory');

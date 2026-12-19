@@ -35,7 +35,9 @@ function audible(s,range=10){if(!active(s)||!Number.isFinite(range)||range<=0)re
 function restore(s){""")
 nf(p,"const api={kindAt,birth,migrate,breach,","const api={kindAt,birth,migrate,breach,audible,")
 p=r/'world-overhaul.js'
-nf(p,"function audioCue(s,f){const e=(s.enemies||[]).filter(e=>e.hp>0&&canSee(s,e)&&Math.hypot(s.x-e.x,s.z-e.z)<14).sort((a,b)=>Math.hypot(s.x-a.x,s.z-a.z)-Math.hypot(s.x-b.x,s.z-b.z))[0];if(!e)return null;const dx=e.x-s.x,dz=e.z-s.z,d=Math.max(.01,Math.hypot(dx,dz)),l=Math.hypot(f?.x||0,f?.z||0)||1;return {pan:clamp((dx*-f.z+dz*f.x)/(d*l),-1,1),volume:clamp(1-d/14,0,1)};}","""function audioCue(s,f){
+# Both the original and default-argument versions are valid earlier renderer snapshots.
+if "function audioCue(s,f){" in p.read_text():nf(p,"function audioCue(s,f){","function audioCue(s,f={x:0,z:-1}){")
+nf(p,"function audioCue(s,f={x:0,z:-1}){const e=(s.enemies||[]).filter(e=>e.hp>0&&canSee(s,e)&&Math.hypot(s.x-e.x,s.z-e.z)<14).sort((a,b)=>Math.hypot(s.x-a.x,s.z-a.z)-Math.hypot(s.x-b.x,s.z-b.z))[0];if(!e)return null;const dx=e.x-s.x,dz=e.z-s.z,d=Math.max(.01,Math.hypot(dx,dz)),l=Math.hypot(f?.x||0,f?.z||0)||1;return {pan:clamp((dx*-f.z+dz*f.x)/(d*l),-1,1),volume:clamp(1-d/14,0,1)};}","""function audioCue(s,f){
  const fx=Number.isFinite(f?.x)?f.x:0,fz=Number.isFinite(f?.z)?f.z:-1,l=Math.hypot(fx,fz)||1;let best=null;
  const candidates=[...(s.enemies||[]),...(root.WorldExpeditionThreats?.audible?.(s,10)||[])],floor=s.world.expeditionInterior?.floor??0;
  for(const e of candidates){if(!(e.hp>0)||e.looted)continue;const dx=e.x-s.x,dz=e.z-s.z,d=Math.max(.01,Math.hypot(dx,dz));if(d>=14)continue;

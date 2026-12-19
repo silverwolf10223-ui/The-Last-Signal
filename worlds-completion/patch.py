@@ -4089,3 +4089,6 @@ exec(compile(Path("worlds-completion/vehicle-spares.py").read_text(), "worlds-co
 
 # Material-specific footfalls and the same world simulation drive muffled directional acoustics.
 exec(compile(Path("worlds-completion/acoustic-world.py").read_text(), "worlds-completion/acoustic-world.py", "exec"))
+
+# Practice and training produce visible, bounded survival benefits.
+exec(compile(Path("worlds-completion/practical-skills.py").read_text(), "worlds-completion/practical-skills.py", "exec"))
