@@ -4056,3 +4056,6 @@ exec(compile(Path("worlds-completion/companion-escort.py").read_text(), "worlds-
 
 # Player-built, enterable wilderness cabins with physical beds and reusable empty storage.
 exec(compile(Path("worlds-completion/rural-cabins.py").read_text(), "worlds-completion/rural-cabins.py", "exec"))
+
+# Calendar-driven road vegetation and aging of untouched buildings.
+exec(compile(Path("worlds-completion/world-aging.py").read_text(), "worlds-completion/world-aging.py", "exec"))

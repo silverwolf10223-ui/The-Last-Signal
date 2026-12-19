@@ -323,6 +323,18 @@ await poll(id=>WorldExpeditionInterior.current(s)?.building.id===id&&NFVisualSta
 assert(await page.evaluate(()=>WorldExpeditionInterior.current(s).props.some(q=>q.type==='bed')&&WorldExpeditionInterior.valid(s)&&WorldEscort.valid(s)&&WorldExpeditionContent.searched(s,'b:'+WorldExpeditionInterior.current(s).building.id)));
 await page.screenshot({path:'../output/preview/17g-built-cabin-interior.png'});
 console.log('PASS live player-built rural cabin, authoritative collision, actual enterable bedroom and empty storage');
+// The same playable world develops actual road-edge vegetation with its own elapsed clock.
+const aging=await page.evaluate(()=>{
+ const p=WorldExpeditionInterior.current(s);Object.assign(s,p.entry);s.world.expeditionInterior.position={...p.entry};if(!WorldExpeditionInterior.leave(s))return false;
+ const m=s.world.mapJourney.map;Simulation.init(s.world).hour+=180*24;
+ const period=WorldMapScenery.roadPeriod(m),target=WorldMapJourney.arrival(m,s.world.mapJourney.seed,{x:period,z:period});
+ if(!target||!WorldExpedition.relocate(s,target))return false;WorldExpeditionThreats.sync(s,true);s.enemies=s.enemies.filter(e=>Game.dist(s,e)>10);return true;
+});
+assert(aging,'A real road is available after the passage of time');
+await poll(()=>NFVisualStatus.roadOvergrowth?.stage===4&&NFVisualStatus.roadOvergrowth.count>0,15000);
+await page.screenshot({path:'../output/preview/17h-aged-roads.png'});
+console.log('PASS actual rendered vegetation over aging regional roads');
+
 
 
 
