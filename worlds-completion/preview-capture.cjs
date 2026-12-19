@@ -97,6 +97,20 @@ await poll(()=>!!document.getElementById('message').textContent&&getComputedStyl
 await shot('14b-hospital-secondary-container');
 await poll(()=>!document.getElementById('message').textContent&&getComputedStyle(document.getElementById('nf-expedition-hint')).visibility==='visible'&&document.getElementById('nf-expedition-hint').textContent.includes('Searched'),10000);
 await shot('14c-hospital-clear-search-hint');
+// The physical primary cabinet has been searched. Move and dismantle through touch UI.
+await walkInside('access');
+const cabinet=await page.evaluate(()=>{const p=WorldExpeditionInterior.current(s),q=p.stash;return {id:q.id,x:q.x,z:q.z,total:p.props.length};});
+await poll(()=>WorldExpeditionInterior.nearFurniture(s).some(q=>q.loot));
+await page.locator('#nf-furniture').click();
+await page.getByRole('button',{name:'Move north',exact:true}).first().click();
+assert(await page.evaluate(c=>{const q=WorldExpeditionInterior.current(s).props.find(v=>v.id===c.id);return !!q&&Math.hypot(q.x-c.x,q.z-c.z)>.3&&WorldExpeditionInterior.validFurniture(s);},cabinet),'Existing cabinet must physically move');
+await page.getByRole('button',{name:'Dismantle · toolkit',exact:true}).first().click();
+assert(await page.evaluate(c=>WorldExpeditionInterior.current(s).props.length===c.total-1&&!WorldExpeditionInterior.current(s).props.some(q=>q.id===c.id)&&WorldExpeditionInterior.validFurniture(s)&&persist(),cabinet),'Dismantled cabinet must disappear and save');
+await page.getByRole('button',{name:'Resume',exact:true}).click();
+await poll(c=>NFVisualStatus?.expeditionInterior?.furniture===c.total-1,15000,cabinet);
+await shot('14c2-dismantled-cabinet');
+console.log('PASS persistent physical furniture movement and dismantling in real 3D hospital');
+
 await page.reload();await page.getByRole('button',{name:'Continue adventure',exact:true}).click();
 await poll(id=>WorldExpeditionInterior.active(s)&&NFVisualStatus?.preloadComplete&&WorldExpeditionContent.searched(s,id),30000,secondary.id);
 assert.equal(await page.evaluate(()=>Catalog.weight(s)),secondWeight,'Secondary search persists through real slot reload');

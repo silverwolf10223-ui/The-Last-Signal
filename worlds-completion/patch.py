@@ -4038,3 +4038,6 @@ exec(compile(Path("worlds-completion/world-geography.py").read_text(), "worlds-c
 
 # Vehicles in the procedural wilderness and safe recovery from remote defeat.
 exec(compile(Path("worlds-completion/expedition-vehicles.py").read_text(), "worlds-completion/expedition-vehicles.py", "exec"))
+
+# Existing indoor furniture, physical search points, persistent room arrangements.
+exec(compile(Path("worlds-completion/expedition-furniture.py").read_text(), "worlds-completion/expedition-furniture.py", "exec"))
