@@ -78,7 +78,9 @@ async function exitFacility(){
 }
 async function travelFacility(map){
  console.log('Travel attempt',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,room:Immersion.room(s)?.id,driver:!!window.WorldVehicles?.driver(s),paused,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4)})));
- await page.evaluate(()=>NFExpedition());await page.getByRole('button',{name:['Explore countryside','Explore desert','Explore city'][map],exact:true}).click();
+ // Stage the player near the real highway crossing; movement, not a travel button,
+ // connects each adjacent region. The test skips the long drive to the border.
+ await page.evaluate(map=>{for(let i=0;i<3&&s.world.mapJourney.map!==map;i++){const current=s.world.mapJourney.map,order=[1,0,2],dir=Math.sign(order.indexOf(map)-order.indexOf(current));if(!WorldExpedition.relocate(s,{x:dir*4992.8,z:0})||!WorldExpedition.move(s,dir,0,.15))throw Error('Could not walk across regional highway');}if(s.world.mapJourney.map!==map)throw Error('Highway did not reach destination');persist();},map);
  await page.waitForTimeout(1000);
  console.log('Travel result',map,await page.evaluate(()=>({x:s.x,z:s.z,map:s.world.mapJourney?.map,active:WorldExpedition.active(s),interior:WorldExpeditionInterior.active(s),dead:s.dead,paused,driver:!!window.WorldVehicles?.driver(s),room:Immersion.room(s)?.id,visual:NFVisualStatus?.state,chunks:NFVisualStatus?.chunkKeys?.slice(0,4),error:NFVisualStatus?.error,body:document.body.innerText.slice(-350)})));
  await poll(expected=>WorldExpedition.active(s)&&s.world.mapJourney.map===expected&&NFVisualStatus?.chunkKeys?.some(k=>k.startsWith(expected+':')),30000,map);

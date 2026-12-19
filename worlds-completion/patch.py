@@ -4113,3 +4113,11 @@ exec(compile(Path("worlds-completion/physical-loot.py").read_text(), "worlds-com
 
 # One-touch doors and physically animated stair journeys.
 exec(compile(Path("worlds-completion/animated-interactions.py").read_text(), "worlds-completion/animated-interactions.py", "exec"))
+
+exec(compile(Path("worlds-completion/connected-highways.py").read_text(), "worlds-completion/connected-highways.py", "exec"))
+
+exec(compile(Path("worlds-completion/individual-security.py").read_text(), "worlds-completion/individual-security.py", "exec"))
+
+exec(compile(Path("worlds-completion/modular-building.py").read_text(), "worlds-completion/modular-building.py", "exec"))
+
+exec(compile(Path("worlds-completion/varied-interiors.py").read_text(), "worlds-completion/varied-interiors.py", "exec"))

@@ -27,7 +27,7 @@ nf(p,"function collect(id){","""function animate(kind,target,message){const owne
   requestAnimationFrame(tick);return true;
  }
  function collect(id){""")
-nf(p,"if(paused||s.dead)return;","if(paused||s.dead||I.transition(s))return;")
+nf(p,"if(paused||s.dead)return;","if(paused||s.dead||I.transition?.(s))return;")
 nf(p,"if(I.atExit(s)){if(I.leave(s))saveMessage('Left '+p.building.name+'.');return;}","if(I.atExit(s)){animate('leave',null,'Left '+p.building.name+'.');return;}")
 nf(p,"if(I.switchFloor(s,f)){saveMessage('Entered '+(f===-1?'basement':f===0?'ground floor':'floor '+f)+'.');closePanel();}","if(animate('stairs',f,'Entered '+(f===-1?'basement':f===0?'ground floor':'floor '+f)+'.'))closePanel();")
 nf(p,"if(I.enter(s,site.id.slice(2)))saveMessage('Entered '+site.name+'.');","if(animate('enter',site.id.slice(2),'Entered '+site.name+'.')){}")
