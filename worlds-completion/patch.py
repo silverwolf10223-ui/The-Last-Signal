@@ -4062,3 +4062,6 @@ exec(compile(Path("worlds-completion/world-aging.py").read_text(), "worlds-compl
 
 # Contextual ingredient loot, cooking tools and real recipe-specific perishable meals.
 exec(compile(Path("worlds-completion/detailed-food.py").read_text(), "worlds-completion/detailed-food.py", "exec"))
+
+# Sustained regional weather, garment wetness, indoor drying and desert heat.
+exec(compile(Path("worlds-completion/climate-clothing.py").read_text(), "worlds-completion/climate-clothing.py", "exec"))

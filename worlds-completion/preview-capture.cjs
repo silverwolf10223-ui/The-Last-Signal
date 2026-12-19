@@ -261,9 +261,11 @@ console.log('PASS wilderness construction, physical gate collision and saved con
 // Travel to a natural chunk and render a physical animal; capture with the normal Interact button.
 const hen=await page.evaluate(()=>{
  Simulation.init(s.world).stealth.active=true;Catalog.grant(s,'seed',2);
- for(let i=25;i<39;i++)for(let j=25;j<39;j++){
-  const q=WorldWildlife.defs(s,i,j).find(q=>q.kind==='hen');if(!q)continue;
-  for(const angle of [0,1,-1,2,-2,3]){const p={x:q.x+1.8*Math.cos(angle),z:q.z+1.8*Math.sin(angle)};
+ const {map,seed}=s.world.mapJourney;
+ for(let i=16;i<72;i++)for(let j=16;j<72;j++){
+  if(!['farm','village','oasis'].includes(WorldMapScenery.theme(map,i,j,seed)))continue;
+  for(const q of WorldWildlife.defs(s,i,j).filter(q=>q.kind==='hen'))
+  for(const angle of [0,1,-1,2,-2,3,.5,-.5]){const p={x:q.x+1.8*Math.cos(angle),z:q.z+1.8*Math.sin(angle)};
    if(WorldExpedition.blocked(s,p.x,p.z)||!WorldExpedition.relocate(s,p))continue;
    WorldExpeditionThreats.sync(s,true);s.enemies=s.enemies.filter(e=>Game.dist(s,e)>9);WorldWildlife.sync(s);
    const near=WorldWildlife.nearHen(s);
@@ -327,7 +329,7 @@ console.log('PASS live player-built rural cabin, authoritative collision, actual
 const pantry=await page.evaluate(()=>{
  const prev=WorldExpeditionInterior.current(s);Object.assign(s,prev.entry);s.world.expeditionInterior.position={...prev.entry};if(!WorldExpeditionInterior.leave(s))return null;
  const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
- for(let i=24;i<39;i++)for(let j=24;j<39;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
+ for(let i=16;i<64;i++)for(let j=16;j<64;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
   if(b.kind!=='home')continue;const p=WorldExpeditionInterior.lookup(map,seed,b.id);
   if(!p?.props.some(q=>q.type==='stove')||!WorldExpedition.relocate(s,b.door)||!WorldExpeditionInterior.enter(s,b.id))continue;
   s.enemies=[];const q=WorldExpeditionInterior.current(s).props.find(q=>q.type==='stove');
@@ -348,6 +350,23 @@ assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+1&&s.inventory.dryR
 await page.screenshot({path:'../output/preview/17i-ingredient-cooking.png'});
 await page.getByRole('button',{name:'Return to world',exact:true}).click();
 console.log('PASS actual tool-dependent pantry preparation, individual recipe inputs and fresh meal inventory');
+// Rain and shelter affect real equipped garment records; show the conditions in the actual survival UI.
+const clothing=await page.evaluate(()=>{
+ const p=WorldExpeditionInterior.current(s),id=p.building.id,m=Simulation.init(s.world),old=m.weather;
+ Object.assign(s,p.entry);s.world.expeditionInterior.position={...p.entry};if(!WorldExpeditionInterior.leave(s))return null;
+ for(const id of ['coat','trousers','boots']){if(!s.inventory[id])Catalog.grant(s,id,1);Catalog.equip(s,id);}
+ Survival.state(s).garmentWetness={};Survival.state(s).skinWetness=0;Survival.state(s).wetness=0;m.weather='Rain';
+ Survival.onHour(s);const before=Survival.garments(s),coat=before.find(g=>g.id==='coat').wet,pants=before.find(g=>g.id==='trousers').wet;
+ if(!(pants>coat&&coat>0)||!WorldExpeditionInterior.enter(s,id))return null;
+ Survival.onHour(s);const after=Survival.garments(s).find(g=>g.id==='trousers').wet;m.weather=old;
+ return {pants,after,valid:Survival.valid(s)};
+});
+assert(clothing&&clothing.after<clothing.pants&&clothing.valid,'Real shelter dries saved garment records');
+await page.evaluate(()=>NFSurvivalOverhaul.survival());
+await page.getByText('Clothing condition and wetness',{exact:true}).click();
+assert(await page.getByText(/Travel trousers · Condition .* Wetness/).isVisible());await page.screenshot({path:'../output/preview/17j-clothing-condition.png'});await page.evaluate(()=>closePanel());
+console.log('PASS garment wetness, actual shelter drying and per-clothing condition display');
+
 
 // The same playable world develops actual road-edge vegetation with its own elapsed clock.
 const aging=await page.evaluate(()=>{
