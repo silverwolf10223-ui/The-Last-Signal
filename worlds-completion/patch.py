@@ -4080,3 +4080,6 @@ exec(compile(Path("worlds-completion/roaming-population.py").read_text(), "world
 
 # Functional mood consequences and per-item fridge storage, with real reading actions.
 exec(compile(Path("worlds-completion/mood-refrigeration.py").read_text(), "worlds-completion/mood-refrigeration.py", "exec"))
+
+# Reduce actual texture channels and isolate interrupted asset-loading generations during graphics recovery.
+exec(compile(Path("worlds-completion/graphics-memory.py").read_text(), "worlds-completion/graphics-memory.py", "exec"))

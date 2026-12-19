@@ -469,8 +469,17 @@ const recoveryReport=JSON.parse(await page.locator('#nf-graphics-report').inputV
 assert.equal(recoveryReport.save.blocked,true);
 assert.match(recoveryReport.graphics.status.error,/simulated graphics context loss/);
 await page.getByRole('button',{name:'Retry 3D graphics',exact:true}).click();
+// Interrupt a replacement renderer while it still has live queued/decoding assets, then immediately retry.
+await poll(()=>NFAssetGate===true&&NFVisualStatus?.assetQueue?.loading>0,15000);
+await page.evaluate(()=>NFForceRecovery('Verification: interrupted model decoding'));
+await poll(()=>NFVisualStatus?.state==='3D renderer unavailable'&&NFAssetGate===true);
+await page.getByRole('button',{name:'Retry 3D graphics',exact:true}).click();
 await poll(()=>NFVisualStatus?.state==='Asset renderer active'&&NFVisualStatus.preloadComplete===true&&NFVisualStatus.projection==='orthographic'&&!NFAssetGate&&!paused&&s===window.__nfBeforeRecovery,150000);
 assert.equal(await page.evaluate(()=>document.getElementById('view').style.opacity),'0');
+const reduced=await page.evaluate(()=>({...NFVisualStatus.modelTextureBudget}));
+assert(reduced.mode==='256'&&reduced.checked>0&&reduced.maxOutputDimension<=256&&reduced.resized>0,'Actual texture channels honor the recovery cap: '+JSON.stringify(reduced));
+console.log('PASS interrupted asset-generation recovery and actual 256px texture limit across material channels');
+
 await page.evaluate(()=>{saveBlocked=window.__nfSaveWasBlocked;delete window.__nfBeforeRecovery;delete window.__nfSaveWasBlocked;});
 await shot('19-recovered-3d');
 console.log('PASS consolidated admin and recovery diagnostics; 3D retry preserves live state without a save or legacy fallback');
