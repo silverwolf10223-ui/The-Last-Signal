@@ -4065,3 +4065,6 @@ exec(compile(Path("worlds-completion/detailed-food.py").read_text(), "worlds-com
 
 # Sustained regional weather, garment wetness, indoor drying and desert heat.
 exec(compile(Path("worlds-completion/climate-clothing.py").read_text(), "worlds-completion/climate-clothing.py", "exec"))
+
+# Contextual hand tools are persistent supplies required by specialized crafting, repairs and construction.
+exec(compile(Path("worlds-completion/work-tools.py").read_text(), "worlds-completion/work-tools.py", "exec"))

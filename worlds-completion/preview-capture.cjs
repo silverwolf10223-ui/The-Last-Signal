@@ -249,6 +249,9 @@ const construction=await page.evaluate(()=>{
 assert(construction,'Clear wilderness construction ground must be available');
 await page.evaluate(()=>NFConstruction());
 await page.getByRole('button',{name:construction.direction[0].toUpperCase()+construction.direction.slice(1),exact:true}).click();
+const toolFixture=await page.evaluate(()=>{const ids=Catalog.requiredTools(s,'gate','build'),old={};for(const id of ids){old[id]=s.inventory[id]||0;if(old[id])Catalog.drop(s,id,old[id]);}NFConstruction();return old;});
+assert(await page.getByRole('button',{name:/^Build Gate ·/}).isDisabled(),'Build control must be blocked without real tools');
+await page.evaluate(old=>{for(const [id,n] of Object.entries(old))if(n)Catalog.grant(s,id,n);if(!s.inventory.hammer)Catalog.grant(s,'hammer');NFConstruction();},toolFixture);
 await page.getByRole('button',{name:/^Build Gate ·/}).click();
 assert(await page.evaluate(p=>Settlement.parts(s).some(q=>q.kind==='gate'&&q.x===p.x&&q.z===p.z)&&WorldExpedition.blocked(s,p.x,p.z)&&Settlement.valid(s),construction),'Built gate must have authoritative collision');
 await page.getByRole('button',{name:'Open gate',exact:true}).click();
