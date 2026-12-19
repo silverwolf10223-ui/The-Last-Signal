@@ -285,6 +285,26 @@ await page.locator('#gather').click({timeout:5000});
 await poll(h=>s.inventory.liveHen===h.previous+1&&WorldWildlife.state(s).records[h.id]?.action==='captured'&&WorldWildlife.valid(s),10000,hen);
 assert(!(await page.evaluate(id=>WorldWildlife.visible(s).some(q=>q.id===id),hen.id)));
 console.log('PASS live 3D rural fauna and actual seed-based capture through Interact');
+// Physical companion stays behind when the player changes position, then walks to catch up.
+const escort=await page.evaluate(()=>{
+ const n=s.world.hidden[0];n.found=true;n.age=25;n.trust=10;n.affection=0;n.zone=s.world.zone;const p=Simulation.person(s.world,n.id);p.age=25;p.alive=true;Simulation.init(s.world).companion=n.id;
+ s.enemies=s.enemies.filter(e=>Game.dist(s,e)>12);Simulation.init(s.world).stealth.active=false;
+ const q=WorldEscort.followers(s)[0];if(!q)return null;const before={x:q.x,z:q.z};let target;
+ for(let i=0;i<16;i++){const t={x:s.x+Math.sin(i*Math.PI/8)*7,z:s.z+Math.cos(i*Math.PI/8)*7};if(!WorldExpedition.blocked(s,t.x,t.z)&&WorldEscort.line(s,s,t)){target=t;break;}}
+ if(!target||!WorldExpedition.relocate(s,target))return null;
+ const lag=WorldEscort.followers(s)[0];return {id:n.id,lag:Game.dist(s,lag),unchanged:Game.dist(before,lag)<.001};
+});
+assert(escort&&escort.unchanged&&escort.lag>3,'Companion coordinates must not teleport with player');
+await poll(id=>NFVisualStatus.escort?.id===id&&NFVisualStatus.escort.modelReady&&WorldEscort.near(s,id),45000,escort.id);
+await page.screenshot({path:'../output/preview/17e-companion-walking.png'});
+assert(await page.evaluate(id=>WorldEscort.valid(s)&&Dialogue.options(s,id).some(o=>o.id==='flirt')&&!Dialogue.options(s,id).some(o=>o.id==='date'),escort.id));
+await page.evaluate(id=>conversation(id),escort.id);
+await page.getByRole('button',{name:'Flirt gently',exact:true}).click();
+assert.equal(await page.evaluate(id=>WorldOverhaul.state(s).bond[id]?.flirts,escort.id),1);
+assert.equal(await page.evaluate(id=>WorldOverhaul.eligible(s,id),escort.id),false);
+await page.evaluate(()=>closePanel());
+console.log('PASS actual 3D companion catch-up, nearby dialogue and hidden relationship gate');
+
 
 
 

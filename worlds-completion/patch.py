@@ -4050,3 +4050,6 @@ exec(compile(Path("worlds-completion/combat-polish.py").read_text(), "worlds-com
 
 # Live wildlife in navigable countryside and persistent hunting/capture.
 exec(compile(Path("worlds-completion/wilderness-wildlife.py").read_text(), "worlds-completion/wilderness-wildlife.py", "exec"))
+
+# Physical companion following and reachable hidden relationship interactions.
+exec(compile(Path("worlds-completion/companion-escort.py").read_text(), "worlds-completion/companion-escort.py", "exec"))
