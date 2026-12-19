@@ -4053,3 +4053,6 @@ exec(compile(Path("worlds-completion/wilderness-wildlife.py").read_text(), "worl
 
 # Physical companion following and reachable hidden relationship interactions.
 exec(compile(Path("worlds-completion/companion-escort.py").read_text(), "worlds-completion/companion-escort.py", "exec"))
+
+# Player-built, enterable wilderness cabins with physical beds and reusable empty storage.
+exec(compile(Path("worlds-completion/rural-cabins.py").read_text(), "worlds-completion/rural-cabins.py", "exec"))

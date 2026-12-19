@@ -304,6 +304,26 @@ assert.equal(await page.evaluate(id=>WorldOverhaul.state(s).bond[id]?.flirts,esc
 assert.equal(await page.evaluate(id=>WorldOverhaul.eligible(s,id),escort.id),false);
 await page.evaluate(()=>closePanel());
 console.log('PASS actual 3D companion catch-up, nearby dialogue and hidden relationship gate');
+// Build an actual player cabin with the normal controls, then walk through its door.
+const cabinSite=await page.evaluate(()=>{
+ for(const id of ['wood','stone','cloth'])Catalog.grant(s,id,20);
+ const old={x:s.x,z:s.z};for(let i=0;i<35;i++){const p={x:old.x+i*1.4,z:old.z};if(WorldExpedition.blocked(s,p.x,p.z)||!WorldExpedition.relocate(s,p))continue;
+ WorldExpeditionThreats.sync(s,true);s.enemies=s.enemies.filter(e=>Game.dist(s,e)>10);
+ for(const dir of ['north','east','south','west']){const q=Settlement.preview(s,'shelter',dir);if(Settlement.canPlace(s,q))return {dir,x:q.x,z:q.z};}}
+ return null;
+});
+assert(cabinSite,'A legal physical cabin plot is available');await page.evaluate(()=>NFConstruction());
+await page.getByRole('button',{name:cabinSite.dir[0].toUpperCase()+cabinSite.dir.slice(1),exact:true}).click();
+await page.getByRole('button',{name:/^Build Player shelter ·/}).click();await page.getByRole('button',{name:'Return to world',exact:true}).click();
+await poll(()=>NFVisualStatus?.builtCabins>0);
+const cabin=await page.evaluate(q=>{const b=Settlement.remoteBuildings(s).find(b=>b.x===q.x&&b.z===q.z);if(!b||!WorldExpedition.blocked(s,b.x,b.z)||!WorldExpedition.relocate(s,b.door))return null;return b.id;},cabinSite);
+assert(cabin);await page.screenshot({path:'../output/preview/17f-built-cabin.png'});
+await page.locator('#gather').click({timeout:5000});
+await poll(id=>WorldExpeditionInterior.current(s)?.building.id===id&&NFVisualStatus.expeditionInterior?.id===id,15000,cabin);
+assert(await page.evaluate(()=>WorldExpeditionInterior.current(s).props.some(q=>q.type==='bed')&&WorldExpeditionInterior.valid(s)&&WorldEscort.valid(s)&&WorldExpeditionContent.searched(s,'b:'+WorldExpeditionInterior.current(s).building.id)));
+await page.screenshot({path:'../output/preview/17g-built-cabin-interior.png'});
+console.log('PASS live player-built rural cabin, authoritative collision, actual enterable bedroom and empty storage');
+
 
 
 
