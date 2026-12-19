@@ -88,6 +88,15 @@ const gas=await enterFacility(0,'gas','12-rural-gas-interior');await walkInside(
 await travelFacility(1);const base=await enterFacility(1,'military','12b-government-base-interior');await walkInside('access');await page.locator('#gather').click();assert(await page.evaluate(()=>s.inventory.crossbow>0&&s.inventory.boltAmmo>=8&&s.inventory.hazmat>0),'Military loot includes working weapon, ammo, armor');await exitFacility();
 await travelFacility(2);const mall=await enterFacility(2,'mall','12c-mall-interior');await exitFacility();
 const site=await enterFacility(2,'hospital','12d-hospital-interior');
+await poll(()=>NFVisualStatus?.expeditionInterior?.partitions>=3);
+assert(await page.evaluate(()=>{
+ const p=WorldExpeditionInterior.current(s),w=p.partitions.find(q=>q.side===1),old={x:s.x,z:s.z};
+ if(!w||!WorldExpeditionInterior.solid(p,w.x,w.z)||WorldExpeditionInterior.solid(p,p.building.x,w.z))return false;
+ const from={x:w.x,z:w.z-.55},to={x:w.x,z:w.z+.55};if(WorldExpeditionInterior.solid(p,from.x,from.z)||WorldExpeditionInterior.solid(p,to.x,to.z))return false;
+ try{Object.assign(s,from);s.world.expeditionInterior.position={...from};const e={...to,hp:30,expedition:true,nfInside:WorldOverhaul.location(s).key,nfInsideFloor:0};return WorldExpeditionInterior.valid(s)&&!CombatV2.los(s,e)&&!WorldOverhaul.visibleToPlayer(s,e,{x:0,z:1});}
+ finally{Object.assign(s,old);s.world.expeditionInterior.position={...old};}
+}),'Rendered hospital partitions block movement and wall-separated views');
+console.log('PASS actual hospital room dividers, clear aisle and concealed wall-separated infected');
 await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
 await page.locator('#gather').click();assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Storage interaction must permanently record the searched site');
 const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');

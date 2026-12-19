@@ -4098,3 +4098,6 @@ exec(compile(Path("worlds-completion/individual-clothing.py").read_text(), "worl
 
 # Distinct seed varieties, seasonal growing periods, rainfall and contextual preservation supplies.
 exec(compile(Path("worlds-completion/seasonal-produce.py").read_text(), "worlds-completion/seasonal-produce.py", "exec"))
+
+# Larger facilities have persistent interior room dividers and shared collision/visibility.
+exec(compile(Path("worlds-completion/interior-partitions.py").read_text(), "worlds-completion/interior-partitions.py", "exec"))
