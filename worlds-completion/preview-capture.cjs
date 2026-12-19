@@ -226,6 +226,13 @@ assert(parked,'A reachable wilderness vehicle must be present');
 await poll(()=>NFVisualStatus?.survivalVehicles>0&&NFVisualStatus?.vehicleGeometry>0);
 await page.locator('#gather').click();
 await page.getByRole('button',{name:'Search vehicle',exact:true}).click();
+// Major repair goes through the actual inspection panel, not just a state helper.
+const repairFixture=await page.evaluate(id=>{const v=WorldVehicles.state(s).cars[id];v.battery=0;s.inventory.vehicleBattery=0;Catalog.grant(s,'toolkit');Catalog.grant(s,'wire');NFVehicleInspection();return {hour:Simulation.init(s.world).hour,wire:s.inventory.wire};},parked.id);
+await page.getByRole('button',{name:'Repair battery · +50%',exact:true}).isDisabled().then(x=>assert(x));
+await page.evaluate(()=>{Catalog.grant(s,'vehicleBattery');NFVehicleInspection();});
+await page.getByRole('button',{name:'Repair battery · +50%',exact:true}).click();
+assert(await page.evaluate(({id,wire,hour})=>WorldVehicles.state(s).cars[id].battery===50&&s.inventory.vehicleBattery===0&&s.inventory.wire===wire-1&&Simulation.init(s.world).hour===hour+1,{id:parked.id,...repairFixture}));
+console.log('PASS live vehicle repair panel requires a battery spare and spends the repair bill and game time');
 await page.getByRole('button',{name:'Enter driver seat',exact:true}).click();
 await page.getByRole('button',{name:'Start engine',exact:true}).click();
 await page.getByRole('button',{name:'Drive',exact:true}).click();
@@ -370,6 +377,17 @@ await page.getByRole('button',{name:'Read Magazine · 1 game hour',exact:true}).
 assert(await page.evaluate(q=>s.inventory.magazine===q.magazine-1&&Simulation.init(s.world).hour===q.hour+1&&WorldOverhaul.body(s).boredom<75&&WorldOverhaul.mentalFactors(s).ranged<1,mood));
 await page.screenshot({path:'../output/preview/17n-mood-and-recovery.png'});await page.evaluate(()=>closePanel());
 console.log('PASS live selectable refrigerator storage with actual ingredient freshness and time-dependent mood relief');
+// Real room materials select a surface sample, and a concealed outdoor source
+// enters the audio mixer as muffled directional sound without becoming visible.
+assert(await page.evaluate(()=>{
+ const p=WorldExpeditionInterior.current(s),map=s.world.mapJourney.map,old=s.world.expeditionThreats.records,enemies=s.enemies;try{
+  s.enemies=[];const x=s.x+2,z=s.z,id='wt:'+map+':'+Math.floor(x/WorldChunks.SIZE)+':'+Math.floor(z/WorldChunks.SIZE)+':0';
+  s.world.expeditionThreats.records={[id]:{x,z,hp:25,nfKind:'shambler',looted:false}};
+  const cue=WorldOverhaul.audioCue(s,{x:0,z:-1}),surface=WorldPresentation.stepSurface(WorldPresentation.surfaceAt(s));
+  return p.style.floor==='wood'&&surface==='woodFloor'&&cue?.occluded&&cue.pan>.9&&cue.volume<.39&&cue.filter<200&&!WorldOverhaul.visibleToPlayer(s,{x,z,hp:25},{x:1,z:0});
+ }finally{s.world.expeditionThreats.records=old;s.enemies=enemies;}
+}),'A hidden infected is audible through the real building wall without being visible');
+console.log('PASS real interior material acoustics and directional muffled sound through walls');
 
 // Rain and shelter affect real equipped garment records; show the conditions in the actual survival UI.
 const clothing=await page.evaluate(()=>{

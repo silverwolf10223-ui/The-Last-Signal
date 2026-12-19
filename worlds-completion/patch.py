@@ -4086,3 +4086,6 @@ exec(compile(Path("worlds-completion/graphics-memory.py").read_text(), "worlds-c
 
 # Contextual vehicle keys, secured trunks, repair bills and major restoration work.
 exec(compile(Path("worlds-completion/vehicle-spares.py").read_text(), "worlds-completion/vehicle-spares.py", "exec"))
+
+# Material-specific footfalls and the same world simulation drive muffled directional acoustics.
+exec(compile(Path("worlds-completion/acoustic-world.py").read_text(), "worlds-completion/acoustic-world.py", "exec"))
