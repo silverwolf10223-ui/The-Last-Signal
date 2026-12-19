@@ -4101,3 +4101,6 @@ exec(compile(Path("worlds-completion/seasonal-produce.py").read_text(), "worlds-
 
 # Larger facilities have persistent interior room dividers and shared collision/visibility.
 exec(compile(Path("worlds-completion/interior-partitions.py").read_text(), "worlds-completion/interior-partitions.py", "exec"))
+
+# Correct unpowered regional interior fill and provide a directional carried flashlight.
+exec(compile(Path("worlds-completion/dark-interiors.py").read_text(), "worlds-completion/dark-interiors.py", "exec"))

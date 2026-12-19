@@ -97,6 +97,15 @@ assert(await page.evaluate(()=>{
  finally{Object.assign(s,old);s.world.expeditionInterior.position={...old};}
 }),'Rendered hospital partitions block movement and wall-separated views');
 console.log('PASS actual hospital room dividers, clear aisle and concealed wall-separated infected');
+const lightFixture=await page.evaluate(()=>{const m=Simulation.init(s.world),b=WorldOverhaul.body(s),p=WorldOverhaul.place(s).p;const old={hour:m.hour,light:b.light||false,flashlights:s.inventory.flashlight||0,generator:p.generator,fuel:p.fuel};m.hour=900;p.generator=false;p.fuel=0;b.light=false;return old;});
+await poll(()=>NFVisualStatus.lighting?.dark===true&&NFVisualStatus.lighting.fog===0&&NFVisualStatus.lighting.fill<.5&&!NFVisualStatus.lighting.flashlight);
+await page.screenshot({path:'../output/preview/12d2-dark-hospital.png'});
+await page.evaluate(()=>{Catalog.grant(s,'flashlight');WorldOverhaul.placeAction(s,'flashlight');});
+await poll(()=>NFVisualStatus.lighting?.dark===true&&NFVisualStatus.lighting.flashlight===true&&NFVisualStatus.lighting.flashlightCone>0&&NFVisualStatus.lighting.fog===0);
+await page.screenshot({path:'../output/preview/12d3-directional-flashlight.png'});
+await page.evaluate(old=>{const m=Simulation.init(s.world),b=WorldOverhaul.body(s),p=WorldOverhaul.place(s).p;m.hour=old.hour;p.generator=old.generator;p.fuel=old.fuel;if(s.inventory.flashlight>old.flashlights)Catalog.drop(s,'flashlight',s.inventory.flashlight-old.flashlights);b.light=old.light;},lightFixture);
+await poll(()=>NFVisualStatus.lighting?.dark===false);
+console.log('PASS actual unpowered hospital fill remains dark with no indoor fog and a working directional flashlight');
 await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
 await page.locator('#gather').click();assert(await page.evaluate(id=>Object.hasOwn(s.world.expeditionLoot?.claimed||{},id),site.id),'Storage interaction must permanently record the searched site');
 const weight=await page.evaluate(()=>Catalog.weight(s));assert(weight>site.weight,'Actual pack must contain recovered supplies');
