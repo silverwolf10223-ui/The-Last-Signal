@@ -4121,3 +4121,4 @@ exec(compile(Path("worlds-completion/individual-security.py").read_text(), "worl
 exec(compile(Path("worlds-completion/modular-building.py").read_text(), "worlds-completion/modular-building.py", "exec"))
 
 exec(compile(Path("worlds-completion/varied-interiors.py").read_text(), "worlds-completion/varied-interiors.py", "exec"))
+exec(compile(Path("worlds-completion/final-integration.py").read_text(), "worlds-completion/final-integration.py", "exec"))
