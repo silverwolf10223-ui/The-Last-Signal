@@ -211,7 +211,7 @@ console.log('PASS real facility interiors, walkable floor collision, storage gra
 // Real 3D wilderness vehicle with actual local UI search, ignition and park.
 // Stage a quiet parking area in the disposable test world (no user save changes).
 const parked=await page.evaluate(()=>{
- const candidates=WorldVehicles.local(s).filter(v=>v.type!=='tank'&&!v.searched);
+ const candidates=WorldVehicles.local(s).filter(v=>v.type!=='tank'&&!v.searched&&(!v.keySite||s.world.expeditionLoot?.claimed?.['b:'+v.keySite]));
  for(const v of candidates){for(const n of [1,-1]){
   const p={x:v.x+Math.cos(v.yaw)*n*1.8,z:v.z-Math.sin(v.yaw)*n*1.8};
   if(WorldExpedition.blocked(s,p.x,p.z)||WorldVehicles.blocked(s,p.x,p.z))continue;

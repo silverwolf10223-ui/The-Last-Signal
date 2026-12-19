@@ -4083,3 +4083,6 @@ exec(compile(Path("worlds-completion/mood-refrigeration.py").read_text(), "world
 
 # Reduce actual texture channels and isolate interrupted asset-loading generations during graphics recovery.
 exec(compile(Path("worlds-completion/graphics-memory.py").read_text(), "worlds-completion/graphics-memory.py", "exec"))
+
+# Contextual vehicle keys, secured trunks, repair bills and major restoration work.
+exec(compile(Path("worlds-completion/vehicle-spares.py").read_text(), "worlds-completion/vehicle-spares.py", "exec"))
