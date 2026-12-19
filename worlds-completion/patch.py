@@ -4044,3 +4044,6 @@ exec(compile(Path("worlds-completion/expedition-furniture.py").read_text(), "wor
 
 # Remote base defenses, farming, physical beds and container storage with preserved food age.
 exec(compile(Path("worlds-completion/remote-shelters.py").read_text(), "worlds-completion/remote-shelters.py", "exec"))
+
+# Original firearms and matching ammunition, articulated combat and interior stealth.
+exec(compile(Path("worlds-completion/combat-polish.py").read_text(), "worlds-completion/combat-polish.py", "exec"))

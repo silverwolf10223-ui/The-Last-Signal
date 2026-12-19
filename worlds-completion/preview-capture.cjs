@@ -29,6 +29,18 @@ await poll(n=>CombatV2.data(s).stats.heavy===n+1,6000,heavyBefore);
 assert.equal(await page.evaluate(()=>CombatV2.data(s).stats.light),lightBefore+1,'Heavy hold must not double fire light attack');
 console.log('PASS real pointer tap and hold with single dispatch');
 await poll(()=>attackCooldown<=.01,10000);
+// Distinct original firearm geometry follows the rig, and the FE pointer fires real ammunition.
+await page.evaluate(()=>{Catalog.grant(s,'servicePistol');Catalog.equip(s,'servicePistol');Catalog.grant(s,'pistolAmmo',16);Immersion.data(s).stamina=100;CombatV2.reload(s);});
+await poll(()=>NFVisualStatus.heldWeapon?.id==='servicePistol'&&NFVisualStatus.heldWeapon.parts>=3&&CombatV2.status(s).rounds===8);
+await page.locator('#attack').click({timeout:5000});
+await poll(()=>CombatV2.status(s).rounds===7,5000);
+await poll(()=>NFVisualStatus.weaponAnimation?.mode==='strike'&&NFVisualStatus.weaponAnimation?.family==='pistol'&&NFVisualStatus.weaponAnimation?.bones>=4&&NFVisualStatus.weaponAnimation?.legs>=2,10000);
+await page.screenshot({path:'../output/preview/01c-firearm-animation.png'});
+assert.equal(await page.evaluate(()=>WorldMovement.heard(s,{x:s.x+20,z:s.z})?.kind),'gunshot');
+await poll(()=>attackCooldown<=.01,10000);
+await page.evaluate(()=>{Catalog.equip(s,'club');Immersion.data(s).stamina=100;});
+console.log('PASS real 3D skeletal firearm action, held geometry, ammunition and gunshot noise');
+
 const car=await page.evaluate(()=>{const v=WorldVehicles.local(s)[0];if(!v)return false;s.enemies=[];Object.assign(s,{x:v.x,z:v.z-2});return true;});assert(car);
 await poll(()=>NFVisualStatus.survivalVehicles>0);await shot('02-vehicle');
 await page.evaluate(()=>NFVehicleInspection());await shot('03-vehicle-controls');await page.evaluate(()=>closePanel());
