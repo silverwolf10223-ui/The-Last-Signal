@@ -4059,3 +4059,6 @@ exec(compile(Path("worlds-completion/rural-cabins.py").read_text(), "worlds-comp
 
 # Calendar-driven road vegetation and aging of untouched buildings.
 exec(compile(Path("worlds-completion/world-aging.py").read_text(), "worlds-completion/world-aging.py", "exec"))
+
+# Contextual ingredient loot, cooking tools and real recipe-specific perishable meals.
+exec(compile(Path("worlds-completion/detailed-food.py").read_text(), "worlds-completion/detailed-food.py", "exec"))

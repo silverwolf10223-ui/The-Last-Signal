@@ -323,6 +323,32 @@ await poll(id=>WorldExpeditionInterior.current(s)?.building.id===id&&NFVisualSta
 assert(await page.evaluate(()=>WorldExpeditionInterior.current(s).props.some(q=>q.type==='bed')&&WorldExpeditionInterior.valid(s)&&WorldEscort.valid(s)&&WorldExpeditionContent.searched(s,'b:'+WorldExpeditionInterior.current(s).building.id)));
 await page.screenshot({path:'../output/preview/17g-built-cabin-interior.png'});
 console.log('PASS live player-built rural cabin, authoritative collision, actual enterable bedroom and empty storage');
+// Use a real kitchen appliance and the normal food preparation panel.
+const pantry=await page.evaluate(()=>{
+ const prev=WorldExpeditionInterior.current(s);Object.assign(s,prev.entry);s.world.expeditionInterior.position={...prev.entry};if(!WorldExpeditionInterior.leave(s))return null;
+ const map=s.world.mapJourney.map,seed=s.world.mapJourney.seed;
+ for(let i=24;i<39;i++)for(let j=24;j<39;j++)for(const b of WorldMapScenery.generate(map,i,j,seed).buildings){
+  if(b.kind!=='home')continue;const p=WorldExpeditionInterior.lookup(map,seed,b.id);
+  if(!p?.props.some(q=>q.type==='stove')||!WorldExpedition.relocate(s,b.door)||!WorldExpeditionInterior.enter(s,b.id))continue;
+  s.enemies=[];const q=WorldExpeditionInterior.current(s).props.find(q=>q.type==='stove');
+  for(const off of [.55,.7,.85]){const at={x:q.x-q.side*(q.w/2+off),z:q.z};if(WorldExpeditionInterior.blocked(s,at.x,at.z))continue;
+   Object.assign(s,at);s.world.expeditionInterior.position={...at};if(!Survival.cooking(s))continue;
+   for(const id of ['canBeans','canOpener','cookingPot','dryRice','water'])Catalog.grant(s,id,1);
+   return {beans:s.inventory.canBeans,opened:s.inventory.openedBeans||0,meal:s.inventory.riceBeans||0,rice:s.inventory.dryRice};
+  }
+  Object.assign(s,p.entry);s.world.expeditionInterior.position={...p.entry};WorldExpeditionInterior.leave(s);
+ }
+ return null;
+});
+assert(pantry,'Actual powered kitchen stove must be reachable');await page.evaluate(()=>NFPantry());
+await page.getByRole('button',{name:/^Open Sealed canned beans/}).click();
+assert(await page.evaluate(p=>s.inventory.canBeans===p.beans-1&&s.inventory.openedBeans===p.opened+1,pantry));
+await page.getByRole('button',{name:/^Cook Rice and beans ·/}).click();
+assert(await page.evaluate(p=>s.inventory.riceBeans===p.meal+1&&s.inventory.dryRice===p.rice-1&&s.inventory.openedBeans===p.opened&&Survival.fresh(s,'riceBeans')>0,pantry));
+await page.screenshot({path:'../output/preview/17i-ingredient-cooking.png'});
+await page.getByRole('button',{name:'Return to world',exact:true}).click();
+console.log('PASS actual tool-dependent pantry preparation, individual recipe inputs and fresh meal inventory');
+
 // The same playable world develops actual road-edge vegetation with its own elapsed clock.
 const aging=await page.evaluate(()=>{
  const p=WorldExpeditionInterior.current(s);Object.assign(s,p.entry);s.world.expeditionInterior.position={...p.entry};if(!WorldExpeditionInterior.leave(s))return false;
