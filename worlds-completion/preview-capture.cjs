@@ -97,13 +97,15 @@ assert(await page.evaluate(()=>{
  finally{Object.assign(s,old);s.world.expeditionInterior.position={...old};}
 }),'Rendered hospital partitions block movement and wall-separated views');
 console.log('PASS actual hospital room dividers, clear aisle and concealed wall-separated infected');
-const lightFixture=await page.evaluate(()=>{const m=Simulation.init(s.world),b=WorldOverhaul.body(s),p=WorldOverhaul.place(s).p;const old={hour:m.hour,light:b.light||false,flashlights:s.inventory.flashlight||0,generator:p.generator,fuel:p.fuel};m.hour=900;p.generator=false;p.fuel=0;b.light=false;return old;});
+// Stage the power outage in a disposable state. Advancing a fixture clock also advances
+// merchant schedules and other lazily evaluated world state; never rewind only the clock.
+const lightFixture=await page.evaluate(()=>{const snapshot=JSON.stringify(s),disk=Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]));const m=Simulation.init(s.world),b=WorldOverhaul.body(s),p=WorldOverhaul.place(s).p;m.hour=900;p.generator=false;p.fuel=0;b.light=false;return {snapshot,disk};});
 await poll(()=>NFVisualStatus.lighting?.dark===true&&NFVisualStatus.lighting.fog===0&&NFVisualStatus.lighting.fill<.5&&!NFVisualStatus.lighting.flashlight);
 await page.screenshot({path:'../output/preview/12d2-dark-hospital.png'});
 await page.evaluate(()=>{Catalog.grant(s,'flashlight');WorldOverhaul.placeAction(s,'flashlight');});
 await poll(()=>NFVisualStatus.lighting?.dark===true&&NFVisualStatus.lighting.flashlight===true&&NFVisualStatus.lighting.flashlightCone>0&&NFVisualStatus.lighting.fog===0);
 await page.screenshot({path:'../output/preview/12d3-directional-flashlight.png'});
-await page.evaluate(old=>{const m=Simulation.init(s.world),b=WorldOverhaul.body(s),p=WorldOverhaul.place(s).p;m.hour=old.hour;p.generator=old.generator;p.fuel=old.fuel;if(s.inventory.flashlight>old.flashlights)Catalog.drop(s,'flashlight',s.inventory.flashlight-old.flashlights);b.light=old.light;},lightFixture);
+await page.evaluate(old=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,JSON.parse(old.snapshot));for(const k of Object.keys(localStorage))if(!Object.hasOwn(old.disk,k))localStorage.removeItem(k);for(const [k,v] of Object.entries(old.disk))localStorage.setItem(k,v);Expansion.validate(JSON.stringify(s),s.world.genre);},lightFixture);
 await poll(()=>NFVisualStatus.lighting?.dark===false);
 console.log('PASS actual unpowered hospital fill remains dark with no indoor fog and a working directional flashlight');
 await walkInside('access');await poll(()=>!!WorldExpeditionInterior.nearLoot(s));await shot('12e-hospital-storage');
