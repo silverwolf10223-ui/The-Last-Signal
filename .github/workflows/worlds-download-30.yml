@@ -29,6 +29,7 @@ jobs:
           name='NightFall-Worlds-Update-30.zip'
           base=ZipFile('NightFall-Worlds-v0.13-Update.zip')
           overlay=ZipFile('overlay.zip')
+          assert hashlib.sha256(overlay.read('manifest.json')).hexdigest()=='694bca5a1875942b3fad57295db2bf94d0e6858e043f399695eaa9bd91c91410'
           m=json.loads(overlay.read('manifest.json'))
           assert m['version']==30 and len(m['files'])==159
           with ZipFile(name,'w',ZIP_DEFLATED,compresslevel=6) as out:
