@@ -22,14 +22,14 @@ jobs:
           gh release download worlds-update-30 --repo "$GITHUB_REPOSITORY" --pattern NightFall-Worlds-Update-30.zip
           echo 'a53fef44e89d91a1fff8f1cb6585ddd1fbe8294a0dd46cdcae8b0d4defeec1b7  NightFall-Worlds-Update-30.zip' | sha256sum -c
           cat release31/delta.zip > overlay.zip
-          echo '818966e7a0972c1bb19e6aaf1f51c3767fc88d962cea9671232cfa872bcafcb6  overlay.zip' | sha256sum -c
+          echo 'd9824af9573c6dd5bfd1788e471d73906bd3be05611d3571d03ecee6dc9e17c5  overlay.zip' | sha256sum -c
           python3 - <<'PY'
           from zipfile import ZipFile, ZIP_DEFLATED
           import json,hashlib
           name='NightFall-Worlds-Update-31.zip'
           base=ZipFile('NightFall-Worlds-Update-30.zip')
           overlay=ZipFile('overlay.zip')
-          assert hashlib.sha256(overlay.read('manifest.json')).hexdigest()=='de69d2db0af263a2674cecf6b689eab69e2108abc1a766a019149992cf639a3e'
+          assert hashlib.sha256(overlay.read('manifest.json')).hexdigest()=='961d268a4c8641fa88f8d2a9cf75c332d8a75c6c51316caf97c326170d670230'
           m=json.loads(overlay.read('manifest.json'))
           assert m['version']==31 and len(m['files'])==161
           with ZipFile(name,'w',ZIP_DEFLATED,compresslevel=6) as out:

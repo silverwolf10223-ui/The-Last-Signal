@@ -9,7 +9,7 @@ await p.goto('http://127.0.0.1:8282');
 console.log('first launch',await p.evaluate(()=>[document.querySelector('#panel')?.innerText.slice(0,80),!!window.NFRooms,typeof window.NFCharacterStudio]));
 await p.evaluate(()=>{s.world.characterSetupComplete=true;if(!persist())throw Error('new save failed')});
 await p.reload();
-await p.waitForFunction(()=>window.NFVisualStatus?.error||(!window.NFAssetGate&&!paused&&window.NFVisualStatus?.preloadComplete),null,{polling:300});
+for(let i=0;i<140;i++){if(await p.evaluate(()=>window.NFVisualStatus?.error||(!window.NFAssetGate&&!paused&&window.NFVisualStatus?.preloadComplete)))break;await p.waitForTimeout(500)}
 console.log('render',await p.evaluate(()=>[NFVisualStatus.state,NFVisualStatus.error,NFVisualStatus.loaded,paused]));
 assert(await p.evaluate(()=>!NFVisualStatus.error&&!paused&&$('panel').hidden));
 await p.evaluate(()=>{const b=Immersion.layout(s).buildings[0];Object.assign(s,b.door);if(!Immersion.enter(s,b))throw Error('entry failed')});
