@@ -1,0 +1,52 @@
+name: Package NightFall Worlds Update 30
+on:
+  push:
+    branches: [worlds-download-30]
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-download-30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: release30
+          persist-credentials: false
+      - name: Assemble and check every game file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern NightFall-Worlds-v0.13-Update.zip
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          cat release30/chunk* > overlay.zip
+          echo '899082692d525f3783592277006d3e817034b5e6ba653c694f49a4a6897ca046  overlay.zip' | sha256sum -c
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import json,hashlib
+          name='NightFall-Worlds-Update-30.zip'
+          base=ZipFile('NightFall-Worlds-v0.13-Update.zip')
+          overlay=ZipFile('overlay.zip')
+          m=json.loads(overlay.read('manifest.json'))
+          assert m['version']==30 and len(m['files'])==159
+          with ZipFile(name,'w',ZIP_DEFLATED,compresslevel=6) as out:
+              out.writestr('manifest.json',overlay.read('manifest.json'))
+              for n,h in m['files'].items():
+                  data=(overlay if n in overlay.namelist() else base).read(n)
+                  assert hashlib.sha256(data).hexdigest()==h,n
+                  out.writestr(n,data)
+          with ZipFile(name) as z:
+              assert all(hashlib.sha256(z.read(n)).hexdigest()==h for n,h in m['files'].items())
+          PY
+      - name: Publish verified Android update and check download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=NightFall-Worlds-Update-30.zip
+          gh release create worlds-update-30 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "NightFall Worlds Update 30" --notes "Download NightFall-Worlds-Update-30.zip and import it through the in-game updater. Includes offline dialogue, town navigation, and dodge changes."
+          curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/worlds-update-30/$file" -o check.zip
+          cmp "$file" check.zip
+          sha256sum "$file"
