@@ -1,0 +1,60 @@
+name: Package NightFall Worlds Update 33
+on:
+  push:
+    branches: [worlds-download-33]
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/worlds-download-33'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: release33
+          persist-credentials: false
+      - name: Assemble and check every game file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download worlds-update-32 --repo "$GITHUB_REPOSITORY" --pattern NightFall-Worlds-Update-32.zip
+          echo '487048e214cc68a7fc121a35d21d682b546f7ae20fd6ae19f24294ab4c19d009  NightFall-Worlds-Update-32.zip' | sha256sum -c
+          cat release33/delta.zip > overlay.zip
+          echo 'c3da3d1bf8fe3dbad0b537d3cd92c2f3551837af9a4705debf408e823bd75ff4  overlay.zip' | sha256sum -c
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import json,hashlib
+          name='NightFall-Worlds-Update-33.zip'
+          base=ZipFile('NightFall-Worlds-Update-32.zip')
+          overlay=ZipFile('overlay.zip')
+          assert hashlib.sha256(overlay.read('manifest.json')).hexdigest()=='577e6308a322b70375699ed7e11fb11dd62731faef816680a843df00de460143'
+          m=json.loads(overlay.read('manifest.json'))
+          assert m['version']==33 and len(m['files'])==158
+          with ZipFile(name,'w',ZIP_DEFLATED,compresslevel=6) as out:
+              out.writestr('manifest.json',overlay.read('manifest.json'))
+              for n,h in m['files'].items():
+                  data=(overlay if n in overlay.namelist() else base).read(n)
+                  assert hashlib.sha256(data).hexdigest()==h,n
+                  out.writestr(n,data)
+          with ZipFile(name) as z:
+              assert all(hashlib.sha256(z.read(n)).hexdigest()==h for n,h in m['files'].items())
+          PY
+      - name: Test startup and interiors in Chrome
+        run: |
+          set -eu
+          unzip -q NightFall-Worlds-Update-33.zip -d site
+          npm install --no-save --ignore-scripts playwright-core@1.51.1
+          python3 -m http.server 8282 -b 127.0.0.1 -d site >/tmp/nf.log 2>&1 &
+          node release33/smoke.cjs
+      - name: Publish verified Android update and check download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=NightFall-Worlds-Update-33.zip
+          gh release create worlds-update-33 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "NightFall Worlds Update 33" --notes "Download NightFall-Worlds-Update-33.zip and import it through the in-game updater. Free survival sandbox. Shove nearby infected, throw stones to divert them, and use Take all in town rooms."
+          curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/worlds-update-33/$file" -o check.zip
+          cmp "$file" check.zip
+          sha256sum "$file"
