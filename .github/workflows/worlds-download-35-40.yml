@@ -1,0 +1,38 @@
+name: Publish NightFall Worlds updates 35 to 40
+on:
+  push:
+    branches: [worlds-download-35-40]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: publish35-40
+          persist-credentials: false
+      - name: Restore the six exact ZIP files and verify all manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download worlds-update-34 --repo "$GITHUB_REPOSITORY" --pattern NightFall-Worlds-Update-34.zip
+          cat publish35-40/part[0-4] > assets.zip
+          echo '0db3e8612734217c0699fe9e9e0100226e5514590a1dc9cedf41ec1bf3a87d78  assets.zip' | sha256sum -c
+          python3 publish35-40/restore.py
+      - name: Upload and compare release digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for n in 35 36 37 38 39 40; do
+            file="NightFall-Worlds-Update-$n.zip"
+            tag="worlds-update-$n"
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "NightFall Worlds Update $n" --notes "Download $file and import it through Admin → Import ZIP in NightFall Worlds. Keep the ZIP intact."
+            fi
+            digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[0].digest')
+            test "$digest" = "sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+          done
