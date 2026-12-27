@@ -129,7 +129,7 @@ jobs:
           import zipfile,hashlib,pathlib
           p=pathlib.Path('output/NightFall-Worlds-43.apk')
           with zipfile.ZipFile(p) as z:
-              assert hashlib.sha436(z.read('assets/bundled-content.zip')).hexdigest()==hashlib.sha436(pathlib.Path('input/NightFall-Worlds-Update-43.zip').read_bytes()).hexdigest()
+              assert hashlib.sha256(z.read('assets/bundled-content.zip')).hexdigest()==hashlib.sha256(pathlib.Path('input/NightFall-Worlds-Update-43.zip').read_bytes()).hexdigest()
           print('PASS embedded content is byte-identical to verified internal bundle')
           PY
       - name: Publish and verify standalone download
