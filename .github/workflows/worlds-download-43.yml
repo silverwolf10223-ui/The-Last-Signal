@@ -1,0 +1,33 @@
+name: Publish NightFall Worlds Update 43
+on:
+  push:
+    branches: [worlds-download-43]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: publish43
+          persist-credentials: false
+      - name: Assemble and check the original ZIP and every manifest entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download worlds-update-37 --repo "$GITHUB_REPOSITORY" --pattern NightFall-Worlds-Update-37.zip
+          python3 publish43/restore.py
+      - name: Publish and verify the download digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=NightFall-Worlds-Update-43.zip
+          tag=worlds-update-43
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "NightFall Worlds Update 43" --notes "Fixes the Update 42 ground-cover loading crash and improves save and renderer diagnostics. Import the intact ZIP through Admin → Import ZIP in NightFall Worlds."
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | select(.name=="NightFall-Worlds-Update-43.zip") | .digest' | grep -Fx "sha256:$(sha256sum "$file" | cut -d' ' -f1)"
