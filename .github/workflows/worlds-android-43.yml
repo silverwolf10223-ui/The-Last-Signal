@@ -1,0 +1,145 @@
+name: Build NightFall Worlds 43 standalone
+on:
+  push:
+    branches: [worlds-android-43]
+    paths: ['.github/workflows/worlds-android-43.yml']
+permissions:
+  contents: write
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve verified v0.13 and reconstruct renderer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p project input output
+          gh release download worlds-v0.13-apk --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-v0.13-Update.zip' --dir input
+          echo '05e17fde2c42f4274d20afdce7e64fe77f36ec7584568b91828e2892573b0ebe  input/NightFall-Worlds-v0.13-Update.zip' | sha256sum -c
+          unzip -q worlds-visual-source.zip -d project
+          mkdir -p project/android/app/src/main/assets/visual
+          python worlds-stability/patch.py
+          # Recreate v0.12 textual anchors for the v0.13 renderer patch.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/android/app/src/main/assets/index.html')
+          s=p.read_text().replace('<script src="render.js"></script>','<script src="visual/runtime.js"></script><script src="render.js"></script>').replace('</body>','<script src="visual/bootstrap.js"></script></body>')
+          p.write_text(s)
+          PY
+          python worlds-next/patch.py
+          python worlds-next/native.py
+          # Exact released content overrides reconstructed textual files.
+          unzip -oq input/NightFall-Worlds-v0.13-Update.zip -d project/android/app/src/main/assets
+          # Restore maintained creator source after the released archive overwrites it.
+          cp worlds-next/creator.js project/android/app/src/main/assets/visual/creator.js
+          python worlds-gameplay/apply.py
+          python worlds-recovery/patch.py
+          python -m pip install pillow
+          python worlds-polish/patch.py
+          python worlds-movement/patch.py
+          python worlds-movement/polish.py
+          python worlds-living/patch.py
+          python worlds-quality/patch.py
+          python worlds-functional/patch.py
+          python worlds-survival/patch.py
+          python worlds-npcs/patch.py
+          python worlds-settlement/patch.py
+          python worlds-progression/patch.py
+          python worlds-campaign/patch.py
+          python worlds-audit/patch.py
+          python worlds-death/patch.py
+          python worlds-finish/patch.py
+          python worlds-ready/patch.py
+          python worlds-foraging/patch.py
+          python worlds-pack/patch.py
+          python worlds-discovery/patch.py
+          python worlds-market/patch.py
+          python worlds-completion/patch.py
+      - name: Fetch complete game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download worlds-update-43 --repo "$GITHUB_REPOSITORY" --pattern 'NightFall-Worlds-Update-43.zip' --dir input
+          echo '49c2bec31a5070ba0e0dba9c1615a02398d02feb69ff399c4cbc569c66fc31b1  input/NightFall-Worlds-Update-43.zip' | sha256sum -c
+      - name: Verify native extraction and install offline assets
+        run: |
+          cat >/tmp/VerifyWorlds.java <<'JAVA'
+          import java.io.*;
+          import com.nightfall.survival.LargeUpdate;
+          public class VerifyWorlds { public static void main(String[] a)throws Exception{try(InputStream in=new FileInputStream(a[0])){LargeUpdate.extract(in,new File(a[1]),null);}}}
+          JAVA
+          mkdir -p /tmp/nfcheck extracted
+          javac -d /tmp/nfcheck project/android/app/src/main/java/com/nightfall/survival/LargeUpdate.java /tmp/VerifyWorlds.java
+          java -Xmx32m -cp /tmp/nfcheck VerifyWorlds input/NightFall-Worlds-Update-43.zip extracted
+          python - <<'PY'
+          from pathlib import Path
+          import json,shutil,zipfile,re,hashlib
+          r=Path('project/android/app/src/main/assets')
+          z=Path('input/NightFall-Worlds-Update-43.zip')
+          m=json.loads(Path('extracted/manifest.json').read_bytes())
+          assert m['version']==43 and m['game']=='nightfall-worlds' and len(m['files'])==158
+          for path,h in m['files'].items():
+              assert hashlib.sha256((Path('extracted')/path).read_bytes()).hexdigest()==h
+          java=Path('project/android/app/src/main/java/com/nightfall/survival/MainActivity.java')
+          s=java.read_text()
+          s,n=re.subn(r'BUNDLED_CONTENT\s*=\s*\d+\b','BUNDLED_CONTENT=43',s)
+          assert n==1
+          assert 'gpuUtilizationSource' in s and 'wall-lastWall>=500' in s
+          java.write_text(s)
+          gradle=Path('project/android/app/build.gradle')
+          s=gradle.read_text()
+          s,n=re.subn(r'versionCode\s+\d+\b','versionCode 43',s)
+          assert n==1
+          s,n=re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '0.43.0-rebuild-dev'",s)
+          assert n==1,'Expected one Android versionName'
+          s,n=re.subn(r'defaultConfig\s*\{', 'defaultConfig { applicationIdSuffix ".standalone43"; ',s)
+          assert n==1
+          gradle.write_text(s)
+          manifest=r.parent/'AndroidManifest.xml'
+          manifest.write_text(re.sub(r'android:label="[^"]+"','android:label="Worlds 43"',manifest.read_text()))
+          shutil.rmtree(r)
+          r.mkdir()
+          shutil.copyfile(z,r/'bundled-content.zip')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile and verify native Android APK without releasing
+        run: |
+          gradle -p project/android assembleDebug
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk output/NightFall-Worlds-43.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/NightFall-Worlds-43.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/NightFall-Worlds-43.apk
+          python - <<'PY'
+          import zipfile,hashlib,pathlib
+          p=pathlib.Path('output/NightFall-Worlds-43.apk')
+          with zipfile.ZipFile(p) as z:
+              assert hashlib.sha436(z.read('assets/bundled-content.zip')).hexdigest()==hashlib.sha436(pathlib.Path('input/NightFall-Worlds-Update-43.zip').read_bytes()).hexdigest()
+          print('PASS embedded content is byte-identical to verified internal bundle')
+          PY
+      - name: Publish and verify standalone download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd output
+          file=NightFall-Worlds-43.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$file" > info.txt
+          grep -E "^package: name='[^']+.standalone43' versionCode='43'" info.txt
+          gh release create worlds-apk-43 "$file" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --latest=false --title "NightFall Worlds 43 — Standalone Android" --notes "Full offline game. Separate installation with independent saves. Leave the original app installed. Signed debug build for testing."
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/worlds-apk-43" --jq '.assets[0].digest' | grep -Fx "sha256:$(sha256sum "$file" | cut -d' ' -f1)"
